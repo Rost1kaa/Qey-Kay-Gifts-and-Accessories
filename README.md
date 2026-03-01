@@ -1,36 +1,175 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Qey - საჩუქრები და აქსესუარები
 
-## Getting Started
+## ქართული
+`Qey` არის Next.js + TypeScript-ზე აწყობილი თანამედროვე e-commerce პლატფორმა Georgian UI-ით.
 
-First, run the development server:
+### ტექნოლოგიები
+- Next.js (App Router)
+- TypeScript
+- Tailwind CSS
+- React Hook Form + Zod
+- Supabase (Postgres, Auth, RLS)
+- UniPAY Hosted Checkout (Webhook verification + idempotency)
 
+### სწრაფი გაშვება
+1. დამოკიდებულებები:
+```bash
+npm install
+```
+2. გარემო ცვლადები:
+```bash
+cp .env.example .env.local
+```
+3. პროექტის გაშვება:
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### პროექტის ჩონჩხი
+```text
+.
+├─ app/
+│  ├─ admin/
+│  ├─ api/
+│  ├─ auth/
+│  ├─ cart/
+│  ├─ category/
+│  ├─ checkout/
+│  ├─ dashboard/
+│  ├─ modern-tech/
+│  ├─ products/
+│  ├─ profile/
+│  ├─ wishlist/
+│  ├─ globals.css
+│  ├─ layout.tsx
+│  └─ page.tsx
+├─ components/
+│  ├─ admin/
+│  ├─ auth/
+│  ├─ cart/
+│  ├─ layout/
+│  ├─ products/
+│  └─ ui/
+├─ docs/
+├─ lib/
+├─ public/images/
+├─ supabase/
+│  ├─ migrations/
+│  └─ seed.sql
+├─ .env.example
+└─ README.md
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Schema Visualizer (ERD)
+```mermaid
+erDiagram
+  CATEGORIES {
+    uuid id PK
+    text name_ka
+    text slug
+    uuid parent_id FK
+  }
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+  PRODUCTS {
+    uuid id PK
+    text name_ka
+    text slug
+    text description_ka
+    numeric price_gel
+    uuid category_id FK
+    uuid subcategory_id FK
+    boolean featured
+    int stock
+    timestamptz created_at
+  }
 
-## Learn More
+  PRODUCT_IMAGES {
+    uuid id PK
+    uuid product_id FK
+    text url
+    int sort_order
+  }
 
-To learn more about Next.js, take a look at the following resources:
+  ORDERS {
+    uuid id PK
+    uuid user_id
+    numeric total_gel
+    text status
+    text payment_provider
+    text payment_intent_id
+    timestamptz created_at
+  }
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+  ORDER_ITEMS {
+    uuid id PK
+    uuid order_id FK
+    uuid product_id FK
+    int qty
+    numeric unit_price_gel
+  }
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+  PAGE_VIEWS {
+    uuid id PK
+    text path
+    uuid product_id FK
+    uuid user_id
+    text anon_id
+    timestamptz ts
+  }
 
-## Deploy on Vercel
+  PAYMENT_EVENTS {
+    uuid id PK
+    text provider
+    text event_id UK
+    jsonb payload_json
+    timestamptz created_at
+  }
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+  CATEGORIES ||--o{ CATEGORIES : parent_of
+  CATEGORIES ||--o{ PRODUCTS : has_products
+  CATEGORIES ||--o{ PRODUCTS : has_subcategory_products
+  PRODUCTS ||--o{ PRODUCT_IMAGES : has_images
+  ORDERS ||--o{ ORDER_ITEMS : contains
+  PRODUCTS ||--o{ ORDER_ITEMS : ordered_as
+  PRODUCTS ||--o{ PAGE_VIEWS : viewed_as_product
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### დოკუმენტაცია
+- `docs/ASSUMPTIONS.md`
+- `docs/LOCAL_DEV.md`
+- `docs/PAYMENTS_UNIPAY.md`
+- `docs/ANALYTICS.md`
+- `docs/SECURITY.md`
+
+---
+
+## English
+`Qey` is a modern Georgian-first e-commerce platform built with Next.js + TypeScript.
+
+### Stack
+- Next.js (App Router)
+- TypeScript
+- Tailwind CSS
+- React Hook Form + Zod
+- Supabase (Postgres, Auth, RLS)
+- UniPAY Hosted Checkout (Webhook verification + idempotency)
+
+### Quick Start
+1. Install dependencies:
+```bash
+npm install
+```
+2. Configure environment:
+```bash
+cp .env.example .env.local
+```
+3. Start development server:
+```bash
+npm run dev
+```
+
+### Project Skeleton
+See the structure section above (`პროექტის ჩონჩხი`).
+
+### Schema Visualizer
+See the `Schema Visualizer (ERD)` section above.
