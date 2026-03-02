@@ -1,4 +1,4 @@
-import { AppLink } from "@/components/ui/AppLink";
+﻿import { AppLink } from "@/components/ui/AppLink";
 
 interface CheckoutSuccessPageProps {
   searchParams: Promise<{ order_id?: string; invoice_id?: string; source?: string }>;
@@ -9,17 +9,17 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
 
   return (
     <div className="border border-[#e1e1e1] bg-white p-10">
-      <h1 className="font-editorial text-5xl text-[#111111]">გადახდის გვერდიდან დაბრუნება</h1>
+      <h1 className="font-editorial text-5xl text-[#111111]">áƒ’áƒáƒ“áƒáƒ®áƒ“áƒ˜áƒ¡ áƒ’áƒ•áƒ”áƒ áƒ“áƒ˜áƒ“áƒáƒœ áƒ“áƒáƒ‘áƒ áƒ£áƒœáƒ”áƒ‘áƒ</h1>
       <p className="mt-4 text-sm text-[#555555]">
-        შეკვეთა: {params.order_id ?? "-"} | ინვოისი: {params.invoice_id ?? "-"}
+        áƒ¨áƒ”áƒ™áƒ•áƒ”áƒ—áƒ: {params.order_id ?? "-"} | áƒ˜áƒœáƒ•áƒáƒ˜áƒ¡áƒ˜: {params.invoice_id ?? "-"}
       </p>
-      <p className="mt-3 text-sm text-[#555555]">საბოლოო სტატუსი დადასტურდება მხოლოდ UniPAY ვებჰუკით.</p>
+      <p className="mt-3 text-sm text-[#555555]">áƒ¡áƒáƒ‘áƒáƒšáƒáƒ áƒ¡áƒ¢áƒáƒ¢áƒ£áƒ¡áƒ˜ áƒ“áƒáƒ“áƒáƒ¡áƒ¢áƒ£áƒ áƒ“áƒ”áƒ‘áƒ áƒ›áƒ®áƒáƒšáƒáƒ“ UniPAY áƒ•áƒ”áƒ‘áƒ°áƒ£áƒ™áƒ˜áƒ—.</p>
       <div className="mt-7 flex flex-wrap gap-3">
-        <AppLink href="/dashboard" variant="pill" tone="light" className="uppercase tracking-[0.12em]">
-          ჩემი შეკვეთები
+        <AppLink href="/account" variant="pill" tone="light" className="uppercase tracking-[0.12em]">
+          áƒ©áƒ”áƒ›áƒ˜ áƒ¨áƒ”áƒ™áƒ•áƒ”áƒ—áƒ”áƒ‘áƒ˜
         </AppLink>
         <AppLink href="/" variant="outline" tone="light" className="uppercase tracking-[0.12em]">
-          მთავარზე დაბრუნება
+          áƒ›áƒ—áƒáƒ•áƒáƒ áƒ–áƒ” áƒ“áƒáƒ‘áƒ áƒ£áƒœáƒ”áƒ‘áƒ
         </AppLink>
       </div>
     </div>

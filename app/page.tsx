@@ -1,17 +1,19 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import { Gem, Gift, Sparkles } from "lucide-react";
 
 import { ProductGrid } from "@/components/products/product-grid";
+import { ReviewCard } from "@/components/reviews/review-card";
+import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AppLink } from "@/components/ui/AppLink";
-import { getCachedCategoryTree, getCachedProductsList } from "@/lib/data/cached";
+import { getCachedCategoryTree, getCachedProductsList, getCachedPublishedReviews } from "@/lib/data/cached";
 
 export default async function HomePage() {
-  const [categories, featured, allProducts] = await Promise.all([
+  const [categories, featured, allProducts, publishedReviews] = await Promise.all([
     getCachedCategoryTree(),
     getCachedProductsList({ featured: true, sort: "newest" }),
     getCachedProductsList({ sort: "newest" }),
+    getCachedPublishedReviews(8),
   ]);
 
   const newArrivals = allProducts.slice(0, 8);
@@ -20,7 +22,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-24 pb-8">
       <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
-        <article className="relative min-h-[540px] overflow-hidden border border-[#ececec]">
+        <article className="relative min-h-[540px] overflow-hidden border border-neutral-200">
           <Image
             src={heroProducts[0]?.images[0]?.url ?? "/images/products/linen-gold.svg"}
             alt="მთავარი კოლექცია"
@@ -37,19 +39,14 @@ export default async function HomePage() {
             <p className="max-w-xl text-sm leading-7 text-white/85 sm:text-base">
               მინიმალისტური ფორმა, მაღალი ხარისხის მასალა და თანამედროვე ქართული ხასიათი ერთ სივრცეში.
             </p>
-            <AppLink
-              href="/products"
-             
-              variant="outline" tone="dark"
-              className="uppercase tracking-[0.15em]"
-            >
+            <AppLink href="/products" variant="outline" tone="dark" className="uppercase tracking-[0.15em]">
               კოლექციის ნახვა
             </AppLink>
           </div>
         </article>
 
         <div className="grid gap-5">
-          <article className="relative min-h-[260px] overflow-hidden border border-[#ececec]">
+          <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
             <Image
               src={heroProducts[1]?.images[0]?.url ?? "/images/products/canvas-blush.svg"}
               alt="აქსესუარების კოლექცია"
@@ -59,19 +56,13 @@ export default async function HomePage() {
             <div className="absolute inset-0 bg-black/40" />
             <div className="absolute bottom-7 left-7 right-7 space-y-3 text-white">
               <h2 className="font-editorial text-3xl">აქსესუარების ხაზი</h2>
-              <AppLink
-                href="/category/aqsesuarebi"
-               
-                variant="outline" tone="dark"
-                
-                className="uppercase tracking-[0.12em]"
-              >
+              <AppLink href="/category/aqsesuarebi" variant="outline" tone="dark" className="uppercase tracking-[0.12em]">
                 აქსესუარები
               </AppLink>
             </div>
           </article>
 
-          <article className="relative min-h-[260px] overflow-hidden border border-[#ececec]">
+          <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
             <Image
               src={heroProducts[2]?.images[0]?.url ?? "/images/products/mosaic-light.svg"}
               alt="ხელნაკეთი კოლექცია"
@@ -83,9 +74,8 @@ export default async function HomePage() {
               <h2 className="font-editorial text-3xl">ხელნაკეთი ნამუშევრები</h2>
               <AppLink
                 href="/category/xelnaketi-suvenirebi-da-naxatebi"
-               
-                variant="outline" tone="light"
-                
+                variant="outline"
+                tone="light"
                 className="uppercase tracking-[0.12em]"
               >
                 ხელნაკეთი ხაზები
@@ -98,7 +88,7 @@ export default async function HomePage() {
       <section className="space-y-8 text-center">
         <div className="space-y-3">
           <h2 className="font-editorial text-4xl text-black">ჩვენი კოლექციები</h2>
-          <p className="text-sm text-[#555555]">სადაც ელეგანტურობა ხვდება ხელოვნებას</p>
+          <p className="text-sm text-neutral-600">სადაც ელეგანტურობა ხვდება ხელოვნებას</p>
         </div>
 
         <div className="mx-auto grid max-w-4xl gap-5 sm:grid-cols-3">
@@ -112,7 +102,7 @@ export default async function HomePage() {
               <AppLink
                 key={item.label}
                 href={item.href}
-                className="group flex flex-col items-center gap-4 border border-[#ececec] bg-white px-5 py-7 text-black no-underline transition duration-200 hover:scale-[1.02] hover:border-black hover:bg-neutral-50 hover:text-black"
+                className="group flex flex-col items-center gap-4 border border-neutral-200 bg-white px-5 py-7 text-black no-underline transition duration-200 hover:scale-[1.02] hover:border-black hover:bg-neutral-50 hover:text-black"
               >
                 <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-black text-black transition group-hover:bg-black group-hover:text-white">
                   <Icon size={20} />
@@ -128,7 +118,7 @@ export default async function HomePage() {
             <AppLink
               key={category.id}
               href={`/category/${category.slug}`}
-              className="border border-[#ececec] bg-white px-4 py-4 text-black no-underline transition hover:border-black hover:bg-neutral-50 hover:text-black"
+              className="border border-neutral-200 bg-white px-4 py-4 text-black no-underline transition hover:border-black hover:bg-neutral-50 hover:text-black"
             >
               {category.name_ka}
             </AppLink>
@@ -157,7 +147,7 @@ export default async function HomePage() {
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <article className="relative min-h-[460px] overflow-hidden border border-[#ececec]">
+        <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
           <Image src="/images/products/gift-warm.svg" alt="კამპანია ერთი" fill className="object-cover" />
           <div className="absolute inset-0 bg-black/35" />
           <div className="absolute bottom-8 left-8 right-8 space-y-3 text-white">
@@ -169,11 +159,11 @@ export default async function HomePage() {
           </div>
         </article>
 
-        <article className="relative min-h-[460px] overflow-hidden border border-[#ececec]">
+        <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
           <Image src="/images/products/atelier-soft.svg" alt="კამპანია ორი" fill className="object-cover" />
           <div className="absolute inset-0 bg-white/75" />
           <div className="absolute bottom-8 left-8 right-8 space-y-3 text-black">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#555555]">კამპანია 02</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-600">კამპანია 02</p>
             <h3 className="font-editorial text-4xl">მოდური საჩუქრების ხაზი</h3>
             <Button variant="outline-light" size="sm" className="uppercase tracking-[0.12em]">
               ნახვა
@@ -184,38 +174,27 @@ export default async function HomePage() {
 
       <section className="space-y-10 text-center">
         <div className="space-y-2">
-          <p className="text-xs uppercase tracking-[0.16em] text-[#555555]">შეფასებები</p>
+          <p className="text-xs uppercase tracking-[0.16em] text-neutral-600">შეფასებები</p>
           <h2 className="font-editorial text-4xl text-black">რას ამბობენ ჩვენზე</h2>
         </div>
 
-        <div className="mx-auto max-w-3xl border border-[#ececec] bg-white px-8 py-12">
-          <Image
-            src="/images/products/crystal-cream.svg"
-            alt="კლიენტი"
-            width={96}
-            height={96}
-            className="mx-auto h-24 w-24 rounded-full border border-[#ededed] object-cover"
-          />
-          <blockquote className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-black">
-            „დახვეწილი შეფუთვა, მარტივი შეკვეთა და პრემიუმ ხარისხი. ზუსტად ის, რაც მინდოდა საჩუქრისთვის.“
-          </blockquote>
-          <p className="mt-4 text-xs uppercase tracking-[0.14em] text-[#555555]">ანა, თბილისი</p>
-
-          <div className="mt-8 flex items-center justify-center gap-3">
-            <Button type="button" variant="outline-light" size="icon" className="h-9 w-9" aria-label="წინა შეფასება">
-              ←
-            </Button>
-            <Button type="button" variant="outline-light" size="icon" className="h-9 w-9" aria-label="შემდეგი შეფასება">
-              →
-            </Button>
+        {publishedReviews.length === 0 ? (
+          <div className="mx-auto max-w-3xl border border-neutral-200 bg-white px-8 py-12">
+            <p className="text-base text-neutral-600">ჯერჯერობით გამოქვეყნებული შეფასებები არ არის.</p>
           </div>
-        </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {publishedReviews.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
+          </div>
+        )}
       </section>
 
-      <section className="border border-[#ececec] bg-[#f9f9f9] px-6 py-14 text-center">
-        <p className="text-xs uppercase tracking-[0.16em] text-[#555555]">სიახლეები</p>
+      <section className="border border-neutral-200 bg-neutral-50 px-6 py-14 text-center">
+        <p className="text-xs uppercase tracking-[0.16em] text-neutral-600">სიახლეები</p>
         <h2 className="mt-3 font-editorial text-4xl text-black">ახალი კოლექციები პირდაპირ ელფოსტაზე</h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm text-[#555555]">
+        <p className="mx-auto mt-3 max-w-xl text-sm text-neutral-600">
           გამოიწერე სიახლეები, სტილის ინსპირაცია და დახურული შეთავაზებები.
         </p>
 

@@ -17,10 +17,13 @@ import type {
   Order,
   OrderItem,
   OrderWithItems,
+  Profile,
   Product,
   ProductFilters,
   ProductImage,
   ProductWithImages,
+  Review,
+  ReviewWithAuthor,
   UserRole,
 } from "@/lib/types";
 
@@ -172,6 +175,45 @@ async function mapOrder(order: Order): Promise<OrderWithItems> {
       };
     }),
   };
+}
+
+async function mapReviewsWithAuthors(reviews: Review[]): Promise<ReviewWithAuthor[]> {
+  if (reviews.length === 0) {
+    return [];
+  }
+
+  const client = getClientOrThrow();
+  const userIds = Array.from(new Set(reviews.map((review) => review.user_id).filter((id): id is string => Boolean(id))));
+
+  let profilesById = new Map<string, { email: string | null; full_name: string | null }>();
+
+  if (userIds.length > 0) {
+    const profilesResult = await client
+      .from("profiles")
+      .select("id,email,full_name")
+      .in("id", userIds);
+
+    if (profilesResult.error) {
+      throw profilesResult.error;
+    }
+
+    profilesById = new Map(
+      (profilesResult.data ?? []).map((profile: { id: string; email: string | null; full_name: string | null }) => [
+        profile.id,
+        { email: profile.email, full_name: profile.full_name },
+      ]),
+    );
+  }
+
+  return reviews.map((review) => {
+    const profile = review.user_id ? profilesById.get(review.user_id) : undefined;
+
+    return {
+      ...review,
+      user_email: profile?.email ?? null,
+      user_full_name: profile?.full_name ?? null,
+    };
+  });
 }
 
 export const supabaseRepository: Repository = {
@@ -719,5 +761,163 @@ export const supabaseRepository: Repository = {
     }
 
     return "customer";
+  },
+
+  async getProfileByUserId(userId) {
+    const client = getClientOrThrow();
+    const result = await client.from("profiles").select("*").eq("id", userId).maybeSingle();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return (result.data as Profile | null) ?? null;
+  },
+
+  async upsertProfile(userId, email, input) {
+    if (!email) {
+      throw new Error("Profile cannot be created without email");
+    }
+
+    const client = getClientOrThrow();
+    const payload = {
+      id: userId,
+      email,
+      full_name: input.full_name ?? null,
+      phone: input.phone ?? null,
+      location_text: input.location_text ?? null,
+      updated_at: new Date().toISOString(),
+    };
+
+    const result = await client
+      .from("profiles")
+      .upsert(payload, { onConflict: "id" })
+      .select("*")
+      .single();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return result.data as Profile;
+  },
+
+  async getReviewByOrderId(orderId) {
+    const client = getClientOrThrow();
+    const result = await client.from("reviews").select("*").eq("order_id", orderId).maybeSingle();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return (result.data as Review | null) ?? null;
+  },
+
+  async createReview(input) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("reviews")
+      .insert({
+        order_id: input.orderId,
+        user_id: input.userId,
+        rating: input.rating,
+        body: input.body,
+      })
+      .select("*")
+      .single();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return result.data as Review;
+  },
+
+  async listReviewsByUser(userId) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("reviews")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return (result.data ?? []) as Review[];
+  },
+
+  async listPublishedReviews(limit = 8) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("reviews")
+      .select("*")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return mapReviewsWithAuthors((result.data ?? []) as Review[]);
+  },
+
+  async listRecentReviews(limit = 100) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("reviews")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return mapReviewsWithAuthors((result.data ?? []) as Review[]);
+  },
+
+  async updateReviewModeration(reviewId, input) {
+    const client = getClientOrThrow();
+    const payload: Record<string, unknown> = {};
+
+    if (input.is_published !== undefined) {
+      payload.is_published = input.is_published;
+    }
+    if (input.admin_note !== undefined) {
+      payload.admin_note = input.admin_note;
+    }
+
+    if (Object.keys(payload).length === 0) {
+      const existing = await client.from("reviews").select("*").eq("id", reviewId).maybeSingle();
+      if (existing.error) {
+        throw existing.error;
+      }
+      return (existing.data as Review | null) ?? null;
+    }
+
+    const result = await client
+      .from("reviews")
+      .update(payload)
+      .eq("id", reviewId)
+      .select("*")
+      .maybeSingle();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return (result.data as Review | null) ?? null;
+  },
+
+  async deleteReview(reviewId) {
+    const client = getClientOrThrow();
+    const result = await client.from("reviews").delete().eq("id", reviewId);
+
+    if (result.error) {
+      throw result.error;
+    }
   },
 };

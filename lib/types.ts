@@ -1,4 +1,10 @@
-export type OrderStatus = "pending_payment" | "paid" | "failed" | "canceled";
+export type OrderStatus =
+  | "pending_payment"
+  | "paid"
+  | "failed"
+  | "canceled"
+  | "shipped"
+  | "delivered";
 
 export type UserRole = "customer" | "admin";
 
@@ -90,7 +96,27 @@ export interface Profile {
   id: string;
   email: string;
   role: UserRole;
+  full_name: string | null;
+  phone: string | null;
+  location_text: string | null;
+  updated_at: string;
   created_at: string;
+}
+
+export interface Review {
+  id: string;
+  order_id: string;
+  user_id: string | null;
+  rating: number;
+  body: string;
+  admin_note: string | null;
+  is_published: boolean;
+  created_at: string;
+}
+
+export interface ReviewWithAuthor extends Review {
+  user_email: string | null;
+  user_full_name: string | null;
 }
 
 export interface ProductFilters {
@@ -126,4 +152,5 @@ export interface LocalDatabaseShape {
   payment_events: PaymentEvent[];
   app_logs: AppLog[];
   profiles: Profile[];
+  reviews: Review[];
 }

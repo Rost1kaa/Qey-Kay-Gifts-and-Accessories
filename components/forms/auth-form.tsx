@@ -131,7 +131,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
 
-        router.push("/dashboard");
+        router.push("/account");
         router.refresh();
         return;
       }

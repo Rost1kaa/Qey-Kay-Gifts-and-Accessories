@@ -1,78 +1,88 @@
-import { AdminCategoryManager } from "@/components/admin/admin-category-manager";
-import { AdminProductManager } from "@/components/admin/admin-product-manager";
+﻿import { BarChart3, Boxes, ClipboardList, MessageSquareQuote, Shapes } from "lucide-react";
+
 import { AppLink } from "@/components/ui/AppLink";
-import { canAccessAdminPage } from "@/lib/auth/admin";
 import { getRepository } from "@/lib/data/repository";
 import { formatGel } from "@/lib/utils";
 
-const statusLabelMap: Record<string, string> = {
-  pending_payment: "მოლოდინში",
-  paid: "გადახდილი",
-  failed: "წარუმატებელი",
-  canceled: "გაუქმებული",
-};
-
-function orderStatusLabel(status: string) {
-  return statusLabelMap[status] ?? status;
-}
-
-export default async function AdminPage() {
-  const allowed = await canAccessAdminPage();
-
-  if (!allowed) {
-    return (
-      <div className="border border-red-200 bg-red-50 p-8">
-        <h1 className="text-3xl text-red-900">403 - მხოლოდ ადმინისტრატორისთვის</h1>
-        <p className="mt-2 text-red-800/80">ამ გვერდისთვის საჭიროა ადმინისტრატორის როლი.</p>
-      </div>
-    );
-  }
-
+export default async function AdminDashboardPage() {
   const repository = getRepository();
-  const [categories, products, recentOrders] = await Promise.all([
-    repository.getCategories(),
-    repository.listProducts({ sort: "newest" }),
-    repository.listRecentOrders(8),
+  const [counters, recentOrders, reviews] = await Promise.all([
+    repository.getCounters(),
+    repository.listRecentOrders(6),
+    repository.listRecentReviews(6),
   ]);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ececec] pb-5">
-        <h1 className="font-editorial text-5xl text-[#111111]">ადმინისტრატორის პანელი</h1>
-        <AppLink href="/admin/monitoring" variant="outline" tone="light"  className="uppercase tracking-[0.12em]">
+    <div className="space-y-6">
+      <header className="border-b border-neutral-200 pb-4">
+        <h1 className="font-editorial text-5xl text-black">ადმინ პანელი</h1>
+      </header>
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article className="border border-neutral-200 bg-white p-4 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">პროდუქტები</p>
+          <p className="mt-2 text-3xl font-semibold text-black">{counters.products}</p>
+        </article>
+        <article className="border border-neutral-200 bg-white p-4 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">კატეგორიები</p>
+          <p className="mt-2 text-3xl font-semibold text-black">{counters.categories}</p>
+        </article>
+        <article className="border border-neutral-200 bg-white p-4 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">გადახდილი შეკვეთები</p>
+          <p className="mt-2 text-3xl font-semibold text-black">{counters.paidOrders}</p>
+        </article>
+        <article className="border border-neutral-200 bg-white p-4 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">შემოსავალი</p>
+          <p className="mt-2 text-3xl font-semibold text-black">{formatGel(counters.totalRevenueGel)}</p>
+        </article>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <AppLink href="/admin/products" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
+          <Boxes size={16} />
+          პროდუქტები
+        </AppLink>
+        <AppLink href="/admin/categories" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
+          <Shapes size={16} />
+          კატეგორიები
+        </AppLink>
+        <AppLink href="/admin/orders" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
+          <ClipboardList size={16} />
+          შეკვეთები
+        </AppLink>
+        <AppLink href="/admin/reviews" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
+          <MessageSquareQuote size={16} />
+          შეფასებები
+        </AppLink>
+        <AppLink href="/admin/monitoring" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
+          <BarChart3 size={16} />
           მონიტორინგი
         </AppLink>
-      </div>
+      </section>
 
-      <section className="border border-[#ececec] bg-white p-6">
-        <h2 className="font-editorial text-3xl text-[#111111]">შეკვეთები</h2>
-        <div className="mt-4 space-y-2">
-          {recentOrders.length === 0 ? <p className="text-sm text-[#555555]">შეკვეთები არ არის.</p> : null}
+      <section className="grid gap-4 lg:grid-cols-2">
+        <article className="space-y-3 border border-neutral-200 bg-white p-5 shadow-sm">
+          <h2 className="font-editorial text-2xl text-black">ბოლო შეკვეთები</h2>
           {recentOrders.map((order) => (
-            <div
-              key={order.id}
-              className="flex flex-wrap items-center justify-between gap-2 border border-[#efefef] px-3 py-2 text-sm"
-            >
-              <span className="font-medium text-[#111111]">#{order.id.slice(0, 8)}</span>
-              <span className="text-[#111111]">{formatGel(Number(order.total_gel))}</span>
-              <span className="border border-black px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-black">
-                {orderStatusLabel(order.status)}
-              </span>
+            <div key={order.id} className="flex items-center justify-between border-b border-neutral-100 pb-2 text-sm last:border-b-0">
+              <span className="text-neutral-600">#{order.id.slice(0, 8)}</span>
+              <span className="font-medium text-black">{formatGel(Number(order.total_gel))}</span>
             </div>
           ))}
-        </div>
-      </section>
+          {recentOrders.length === 0 ? <p className="text-sm text-neutral-500">შეკვეთები არ არის.</p> : null}
+        </article>
 
-      <section className="space-y-4">
-        <h2 className="font-editorial text-3xl text-[#111111]">კატეგორიების მართვა</h2>
-        <AdminCategoryManager initialCategories={categories} />
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="font-editorial text-3xl text-[#111111]">პროდუქტების მართვა</h2>
-        <AdminProductManager categories={categories} initialProducts={products} />
+        <article className="space-y-3 border border-neutral-200 bg-white p-5 shadow-sm">
+          <h2 className="font-editorial text-2xl text-black">ბოლო შეფასებები</h2>
+          {reviews.map((review) => (
+            <div key={review.id} className="border-b border-neutral-100 pb-2 text-sm last:border-b-0">
+              <p className="line-clamp-2 text-black">{review.body}</p>
+              <p className="mt-1 text-xs text-neutral-500">{review.user_full_name || review.user_email || "უცნობი"}</p>
+            </div>
+          ))}
+          {reviews.length === 0 ? <p className="text-sm text-neutral-500">შეფასებები არ არის.</p> : null}
+        </article>
       </section>
     </div>
   );
 }
-

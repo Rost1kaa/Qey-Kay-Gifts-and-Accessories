@@ -9,8 +9,11 @@ import type {
   OrderWithItems,
   PageView,
   PaymentEvent,
+  Profile,
   ProductFilters,
   ProductWithImages,
+  Review,
+  ReviewWithAuthor,
   UserRole,
 } from "@/lib/types";
 
@@ -69,6 +72,24 @@ export interface Counters {
   totalRevenueGel: number;
 }
 
+export interface UpdateProfileInput {
+  full_name?: string | null;
+  phone?: string | null;
+  location_text?: string | null;
+}
+
+export interface CreateReviewInput {
+  orderId: string;
+  userId: string;
+  rating: number;
+  body: string;
+}
+
+export interface ReviewModerationInput {
+  is_published?: boolean;
+  admin_note?: string | null;
+}
+
 export interface Repository {
   getCategories(): Promise<Category[]>;
   getCategoryBySlug(slug: string): Promise<Category | null>;
@@ -108,4 +129,15 @@ export interface Repository {
 
   listProductsByIds(items: CartItemInput[]): Promise<ProductWithImages[]>;
   getUserRole(userId: string, email?: string | null): Promise<UserRole>;
+
+  getProfileByUserId(userId: string): Promise<Profile | null>;
+  upsertProfile(userId: string, email: string | null, input: UpdateProfileInput): Promise<Profile>;
+
+  getReviewByOrderId(orderId: string): Promise<Review | null>;
+  createReview(input: CreateReviewInput): Promise<Review>;
+  listReviewsByUser(userId: string): Promise<Review[]>;
+  listPublishedReviews(limit?: number): Promise<ReviewWithAuthor[]>;
+  listRecentReviews(limit?: number): Promise<ReviewWithAuthor[]>;
+  updateReviewModeration(reviewId: string, input: ReviewModerationInput): Promise<Review | null>;
+  deleteReview(reviewId: string): Promise<void>;
 }

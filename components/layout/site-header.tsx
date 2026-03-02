@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 
 import { ChevronDown, Heart, Menu, Search, Shield, ShoppingBag, UserRound, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { CartSummaryBadge } from "@/components/cart/cart-summary-badge";
 import { Button } from "@/components/ui/button";
 import { AppLink } from "@/components/ui/AppLink";
-import { CartSummaryBadge } from "@/components/cart/cart-summary-badge";
 import type { CategoryTreeNode } from "@/lib/types";
 
 interface SiteHeaderProps {
@@ -39,7 +39,7 @@ function orderedChildren(category: CategoryTreeNode) {
 }
 
 const iconButtonClass =
-  "inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-black no-underline hover:border-[#d8d8d8] hover:bg-[#f5f5f5] hover:text-black";
+  "inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-black no-underline hover:border-neutral-300 hover:bg-neutral-100 hover:text-black";
 
 export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: SiteHeaderProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -56,7 +56,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
   }, [categories]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#ebebeb] bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="relative flex h-20 items-center justify-between">
           <Button
@@ -64,7 +64,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             variant="ghost"
             size="icon"
             onClick={() => setIsMobileOpen((current) => !current)}
-            className="border border-[#e9e9e9] lg:hidden"
+            className="border border-neutral-200 lg:hidden"
             aria-label={isMobileOpen ? "მენიუს დახურვა" : "მენიუს გახსნა"}
             aria-expanded={isMobileOpen}
           >
@@ -75,7 +75,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
 
           <AppLink
             href="/"
-            className="absolute left-1/2 -translate-x-1/2 text-2xl font-semibold tracking-[0.28em] text-[#111111] no-underline hover:text-[#111111] sm:text-[2rem]"
+            className="absolute left-1/2 -translate-x-1/2 text-2xl font-semibold tracking-[0.28em] text-black no-underline hover:text-black sm:text-[2rem]"
             aria-label="QEY მთავარი"
           >
             QEY
@@ -87,7 +87,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             </AppLink>
 
             {isAdmin ? (
-              <AppLink href="/admin" className={iconButtonClass} aria-label={"\u10d0\u10d3\u10db\u10d8\u10dc \u10de\u10d0\u10dc\u10d4\u10da\u10d8"}>
+              <AppLink href="/admin" className={iconButtonClass} aria-label="ადმინ პანელი">
                 <Shield size={18} />
               </AppLink>
             ) : null}
@@ -107,36 +107,33 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           </div>
         </div>
 
-        <nav className="hidden border-t border-[#f1f1f1] lg:block" aria-label="მთავარი ნავიგაცია">
-          <ul className="flex h-14 items-center justify-center gap-8 text-sm text-[#111111] xl:gap-10">
+        <nav className="hidden border-t border-neutral-100 lg:block" aria-label="მთავარი ნავიგაცია">
+          <ul className="flex h-14 items-center justify-center gap-8 text-sm text-black xl:gap-10">
             <li>
-              <AppLink href="/" className="no-underline hover:text-[#555555]">
+              <AppLink href="/" className="no-underline hover:text-neutral-600">
                 მთავარი
               </AppLink>
             </li>
             <li>
-              <AppLink href="/products" className="no-underline hover:text-[#555555]">
+              <AppLink href="/products" className="no-underline hover:text-neutral-600">
                 პროდუქტები
               </AppLink>
             </li>
 
             {dropdownCategories.map((category) => (
               <li key={category.id} className="group relative h-full">
-                <AppLink
-                  href={`/category/${category.slug}`}
-                  className="flex h-full items-center gap-1 no-underline hover:text-[#555555]"
-                >
+                <AppLink href={`/category/${category.slug}`} className="flex h-full items-center gap-1 no-underline hover:text-neutral-600">
                   {category.name_ka}
                   <ChevronDown size={14} />
                 </AppLink>
 
                 <div className="pointer-events-none absolute left-1/2 top-full z-40 w-72 -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
-                  <div className="border border-[#ececec] bg-white p-2 shadow-[0_16px_36px_rgba(17,17,17,0.08)]">
+                  <div className="border border-neutral-200 bg-white p-2 shadow-[0_16px_36px_rgba(17,17,17,0.08)]">
                     {category.children.map((child) => (
                       <AppLink
                         key={child.id}
                         href={`/category/${category.slug}/${child.slug}`}
-                        className="block px-3 py-2 text-sm no-underline hover:bg-[#f7f7f7] hover:text-[#111111]"
+                        className="block px-3 py-2 text-sm no-underline hover:bg-neutral-100 hover:text-black"
                       >
                         {child.name_ka}
                       </AppLink>
@@ -147,7 +144,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             ))}
 
             <li>
-              <AppLink href="/#contact" className="no-underline hover:text-[#555555]">
+              <AppLink href="/#contact" className="no-underline hover:text-neutral-600">
                 კონტაქტი
               </AppLink>
             </li>
@@ -155,7 +152,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
         </nav>
 
         <div
-          className={`overflow-hidden border-t border-[#f1f1f1] transition-all duration-300 lg:hidden ${
+          className={`overflow-hidden border-t border-neutral-100 transition-all duration-300 lg:hidden ${
             isMobileOpen ? "max-h-[38rem] opacity-100" : "max-h-0 opacity-0"
           }`}
         >
@@ -167,11 +164,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                 </AppLink>
               </li>
               <li>
-                <AppLink
-                  href="/products"
-                  className="block px-3 py-2 text-sm no-underline"
-                  onClick={() => setIsMobileOpen(false)}
-                >
+                <AppLink href="/products" className="block px-3 py-2 text-sm no-underline" onClick={() => setIsMobileOpen(false)}>
                   პროდუქტები
                 </AppLink>
               </li>
@@ -192,12 +185,12 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                     </Button>
 
                     <div className={`grid transition-all duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                      <ul className="overflow-hidden border-l border-[#efefef] pl-4">
+                      <ul className="overflow-hidden border-l border-neutral-200 pl-4">
                         {category.children.map((child) => (
                           <li key={child.id}>
                             <AppLink
                               href={`/category/${category.slug}/${child.slug}`}
-                              className="block px-3 py-2 text-sm no-underline text-[#555555]"
+                              className="block px-3 py-2 text-sm no-underline text-neutral-600"
                               onClick={() => {
                                 setIsMobileOpen(false);
                                 setOpenMobileDropdown(null);
@@ -214,11 +207,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               })}
 
               <li>
-                <AppLink
-                  href="/#contact"
-                  className="block px-3 py-2 text-sm no-underline"
-                  onClick={() => setIsMobileOpen(false)}
-                >
+                <AppLink href="/#contact" className="block px-3 py-2 text-sm no-underline" onClick={() => setIsMobileOpen(false)}>
                   კონტაქტი
                 </AppLink>
               </li>
@@ -229,4 +218,3 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
     </header>
   );
 }
-

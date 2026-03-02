@@ -45,3 +45,32 @@ export const loginSchema = z.object({
 export const signupSchema = loginSchema.extend({
   fullName: z.string().min(2).max(120).optional(),
 });
+
+export const profileUpdateSchema = z.object({
+  full_name: z.string().trim().min(2).max(120).nullable().optional(),
+  phone: z.string().trim().min(6).max(32).nullable().optional(),
+  location_text: z.string().trim().min(2).max(160).nullable().optional(),
+  email: z.string().email().optional(),
+});
+
+export const passwordUpdateSchema = z
+  .object({
+    currentPassword: z.string().min(6),
+    newPassword: z.string().min(8),
+    confirmPassword: z.string().min(8),
+  })
+  .refine((value) => value.newPassword === value.confirmPassword, {
+    message: "პაროლები არ ემთხვევა",
+    path: ["confirmPassword"],
+  });
+
+export const reviewCreateSchema = z.object({
+  orderId: z.string().uuid(),
+  rating: z.number().int().min(1).max(5),
+  body: z.string().trim().min(8).max(1000),
+});
+
+export const reviewModerationSchema = z.object({
+  is_published: z.boolean().optional(),
+  admin_note: z.string().trim().max(500).nullable().optional(),
+});

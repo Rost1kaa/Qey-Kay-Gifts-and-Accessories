@@ -18,10 +18,10 @@ function buildLoginRedirect(requestUrl: URL, errorMessage?: string) {
 
 function resolveRedirectPath(nextParam: string | null) {
   if (!nextParam) {
-    return "/dashboard";
+    return "/account";
   }
 
-  return nextParam.startsWith("/") ? nextParam : "/dashboard";
+  return nextParam.startsWith("/") ? nextParam : "/account";
 }
 
 export async function GET(request: Request) {

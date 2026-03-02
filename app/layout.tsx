@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Noto_Sans_Georgian, Noto_Serif_Georgian } from "next/font/google";
 import { Suspense } from "react";
 
@@ -36,7 +36,7 @@ export default async function RootLayout({
 }>) {
   const [categories, currentUser] = await Promise.all([getCachedCategoryTree(), getCurrentUser()]);
   const isAdmin = await getIsAdmin(currentUser);
-  const accountHref = currentUser ? "/dashboard" : "/auth/signup";
+  const accountHref = currentUser ? "/account" : "/auth/signup";
   const accountLabel = currentUser ? "კაბინეტი" : "რეგისტრაცია";
 
   return (
