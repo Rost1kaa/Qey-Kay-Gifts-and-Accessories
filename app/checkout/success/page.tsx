@@ -1,0 +1,28 @@
+import { AppLink } from "@/components/ui/AppLink";
+
+interface CheckoutSuccessPageProps {
+  searchParams: Promise<{ order_id?: string; invoice_id?: string; source?: string }>;
+}
+
+export default async function CheckoutSuccessPage({ searchParams }: CheckoutSuccessPageProps) {
+  const params = await searchParams;
+
+  return (
+    <div className="border border-[#e1e1e1] bg-white p-10">
+      <h1 className="font-editorial text-5xl text-[#111111]">გადახდის გვერდიდან დაბრუნება</h1>
+      <p className="mt-4 text-sm text-[#555555]">
+        შეკვეთა: {params.order_id ?? "-"} | ინვოისი: {params.invoice_id ?? "-"}
+      </p>
+      <p className="mt-3 text-sm text-[#555555]">საბოლოო სტატუსი დადასტურდება მხოლოდ UniPAY ვებჰუკით.</p>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <AppLink href="/dashboard" variant="pill" tone="light" className="uppercase tracking-[0.12em]">
+          ჩემი შეკვეთები
+        </AppLink>
+        <AppLink href="/" variant="outline" tone="light" className="uppercase tracking-[0.12em]">
+          მთავარზე დაბრუნება
+        </AppLink>
+      </div>
+    </div>
+  );
+}
+

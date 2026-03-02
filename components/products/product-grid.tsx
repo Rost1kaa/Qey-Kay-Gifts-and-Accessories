@@ -1,0 +1,25 @@
+import { ProductCard } from "@/components/products/product-card";
+import type { ProductWithImages } from "@/lib/types";
+
+interface ProductGridProps {
+  products: ProductWithImages[];
+  emptyMessage?: string;
+}
+
+export function ProductGrid({ products, emptyMessage }: ProductGridProps) {
+  if (products.length === 0) {
+    return (
+      <div className="border border-dashed border-[#d6d6d6] bg-white px-6 py-14 text-center text-sm text-[#555555]">
+        {emptyMessage ?? "ამ ფილტრებით პროდუქტი ვერ მოიძებნა."}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      {products.map((product) => (
+        <ProductCard key={product.id} product={product} />
+      ))}
+    </div>
+  );
+}

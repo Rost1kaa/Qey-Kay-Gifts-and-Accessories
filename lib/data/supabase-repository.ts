@@ -1,0 +1,723 @@
+import { randomUUID } from "node:crypto";
+
+import { adminEmailSet } from "@/lib/env";
+import type {
+  CreateCategoryInput,
+  CreateProductInput,
+  Repository,
+  UpdateCategoryInput,
+  UpdateProductInput,
+} from "@/lib/data/repository-types";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import type {
+  AppLog,
+  Category,
+  CategoryTreeNode,
+  CreateOrderInput,
+  Order,
+  OrderItem,
+  OrderWithItems,
+  Product,
+  ProductFilters,
+  ProductImage,
+  ProductWithImages,
+  UserRole,
+} from "@/lib/types";
+
+function buildCategoryTree(categories: Category[]): CategoryTreeNode[] {
+  const byId = new Map<string, CategoryTreeNode>();
+  categories.forEach((category) => byId.set(category.id, { ...category, children: [] }));
+
+  const roots: CategoryTreeNode[] = [];
+  byId.forEach((category) => {
+    if (!category.parent_id) {
+      roots.push(category);
+      return;
+    }
+    const parent = byId.get(category.parent_id);
+    if (parent) {
+      parent.children.push(category);
+    }
+  });
+
+  return roots;
+}
+
+function getClientOrThrow() {
+  const client = createSupabaseAdminClient();
+  if (!client) {
+    throw new Error("Supabase is not configured");
+  }
+  return client;
+}
+
+async function fetchAllProductsAndMeta() {
+  const client = getClientOrThrow();
+
+  const [productsResult, categoriesResult, imagesResult] = await Promise.all([
+    client.from("products").select("*").order("created_at", { ascending: false }),
+    client.from("categories").select("*"),
+    client.from("product_images").select("*").order("sort_order", { ascending: true }),
+  ]);
+
+  if (productsResult.error) {
+    throw productsResult.error;
+  }
+  if (categoriesResult.error) {
+    throw categoriesResult.error;
+  }
+  if (imagesResult.error) {
+    throw imagesResult.error;
+  }
+
+  return {
+    products: productsResult.data as Product[],
+    categories: categoriesResult.data as Category[],
+    images: imagesResult.data as ProductImage[],
+  };
+}
+
+function enrichProducts(
+  products: Product[],
+  categories: Category[],
+  images: ProductImage[],
+): ProductWithImages[] {
+  const categoriesById = new Map(categories.map((category) => [category.id, category]));
+
+  return products.map((product) => ({
+    ...product,
+    price_gel: Number(product.price_gel),
+    stock: Number(product.stock),
+    images: images
+      .filter((image) => image.product_id === product.id)
+      .sort((a, b) => a.sort_order - b.sort_order),
+    category: categoriesById.get(product.category_id),
+    subcategory: product.subcategory_id ? categoriesById.get(product.subcategory_id) ?? null : null,
+  }));
+}
+
+function applyFilters(products: ProductWithImages[], filters: ProductFilters = {}) {
+  let next = [...products];
+
+  if (filters.categorySlug) {
+    next = next.filter((product) => product.category?.slug === filters.categorySlug);
+  }
+  if (filters.subcategorySlug) {
+    next = next.filter((product) => product.subcategory?.slug === filters.subcategorySlug);
+  }
+  if (typeof filters.featured === "boolean") {
+    next = next.filter((product) => product.featured === filters.featured);
+  }
+  if (filters.search) {
+    const query = filters.search.toLowerCase();
+    next = next.filter(
+      (product) =>
+        product.name_ka.toLowerCase().includes(query) ||
+        product.description_ka.toLowerCase().includes(query),
+    );
+  }
+  if (typeof filters.minPrice === "number") {
+    next = next.filter((product) => Number(product.price_gel) >= filters.minPrice!);
+  }
+  if (typeof filters.maxPrice === "number") {
+    next = next.filter((product) => Number(product.price_gel) <= filters.maxPrice!);
+  }
+
+  if (filters.sort === "price_asc") {
+    next.sort((a, b) => Number(a.price_gel) - Number(b.price_gel));
+  } else if (filters.sort === "price_desc") {
+    next.sort((a, b) => Number(b.price_gel) - Number(a.price_gel));
+  } else {
+    next.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  return next;
+}
+
+async function mapOrder(order: Order): Promise<OrderWithItems> {
+  const client = getClientOrThrow();
+  const itemsResult = await client.from("order_items").select("*").eq("order_id", order.id);
+
+  if (itemsResult.error) {
+    throw itemsResult.error;
+  }
+
+  const items = (itemsResult.data ?? []) as OrderItem[];
+  const productIds = items.map((item) => item.product_id);
+
+  let products: Product[] = [];
+  if (productIds.length > 0) {
+    const productsResult = await client.from("products").select("*").in("id", productIds);
+    if (productsResult.error) {
+      throw productsResult.error;
+    }
+    products = (productsResult.data ?? []) as Product[];
+  }
+
+  const productById = new Map(products.map((product) => [product.id, product]));
+
+  return {
+    ...order,
+    total_gel: Number(order.total_gel),
+    items: items.map((item) => {
+      const product = productById.get(item.product_id);
+      if (!product) {
+        throw new Error(`Missing product ${item.product_id} for order ${order.id}`);
+      }
+      return {
+        ...item,
+        qty: Number(item.qty),
+        unit_price_gel: Number(item.unit_price_gel),
+        product,
+      };
+    }),
+  };
+}
+
+export const supabaseRepository: Repository = {
+  async getCategories() {
+    const client = getClientOrThrow();
+    const result = await client.from("categories").select("*").order("name_ka", { ascending: true });
+    if (result.error) {
+      throw result.error;
+    }
+    return result.data as Category[];
+  },
+
+  async getCategoryBySlug(slug) {
+    const client = getClientOrThrow();
+    const result = await client.from("categories").select("*").eq("slug", slug).maybeSingle();
+    if (result.error) {
+      throw result.error;
+    }
+    return (result.data as Category | null) ?? null;
+  },
+
+  async getCategoryTree() {
+    return buildCategoryTree(await this.getCategories());
+  },
+
+  async createCategory(input: CreateCategoryInput) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("categories")
+      .insert({
+        name_ka: input.name_ka,
+        slug: input.slug,
+        parent_id: input.parent_id,
+      })
+      .select("*")
+      .single();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return result.data as Category;
+  },
+
+  async updateCategory(id: string, input: UpdateCategoryInput) {
+    const client = getClientOrThrow();
+    const payload: Record<string, unknown> = {};
+
+    if (input.name_ka !== undefined) {
+      payload.name_ka = input.name_ka;
+    }
+    if (input.slug !== undefined) {
+      payload.slug = input.slug;
+    }
+    if (input.parent_id !== undefined) {
+      payload.parent_id = input.parent_id;
+    }
+
+    const result = await client
+      .from("categories")
+      .update(payload)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return (result.data as Category | null) ?? null;
+  },
+
+  async deleteCategory(id: string) {
+    const client = getClientOrThrow();
+    const result = await client.from("categories").delete().eq("id", id);
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async listProducts(filters = {}) {
+    const { products, categories, images } = await fetchAllProductsAndMeta();
+    return applyFilters(enrichProducts(products, categories, images), filters);
+  },
+
+  async getProductBySlug(slug) {
+    const { products, categories, images } = await fetchAllProductsAndMeta();
+    const product = products.find((entry) => entry.slug === slug);
+    if (!product) {
+      return null;
+    }
+    return enrichProducts([product], categories, images)[0] ?? null;
+  },
+
+  async getProductById(id) {
+    const { products, categories, images } = await fetchAllProductsAndMeta();
+    const product = products.find((entry) => entry.id === id);
+    if (!product) {
+      return null;
+    }
+    return enrichProducts([product], categories, images)[0] ?? null;
+  },
+
+  async listProductSlugs() {
+    const client = getClientOrThrow();
+    const result = await client.from("products").select("slug");
+    if (result.error) {
+      throw result.error;
+    }
+    return (result.data ?? []) as Array<{ slug: string }>;
+  },
+
+  async createProduct(input: CreateProductInput) {
+    const client = getClientOrThrow();
+    const insertResult = await client
+      .from("products")
+      .insert({
+        name_ka: input.name_ka,
+        slug: input.slug,
+        description_ka: input.description_ka,
+        price_gel: input.price_gel,
+        category_id: input.category_id,
+        subcategory_id: input.subcategory_id,
+        featured: input.featured,
+        stock: input.stock,
+      })
+      .select("id")
+      .single();
+
+    if (insertResult.error) {
+      throw insertResult.error;
+    }
+
+    if (input.image_url) {
+      const imageInsert = await client.from("product_images").insert({
+        product_id: insertResult.data.id,
+        url: input.image_url,
+        sort_order: 0,
+      });
+
+      if (imageInsert.error) {
+        throw imageInsert.error;
+      }
+    }
+
+    const created = await this.getProductById(insertResult.data.id);
+    if (!created) {
+      throw new Error("Failed to load created product");
+    }
+    return created;
+  },
+
+  async updateProduct(id, input: UpdateProductInput) {
+    const client = getClientOrThrow();
+    const payload: Record<string, unknown> = {};
+
+    Object.entries(input).forEach(([key, value]) => {
+      if (key === "image_url") {
+        return;
+      }
+      if (value !== undefined) {
+        payload[key] = value;
+      }
+    });
+
+    if (Object.keys(payload).length > 0) {
+      const updateResult = await client.from("products").update(payload).eq("id", id);
+      if (updateResult.error) {
+        throw updateResult.error;
+      }
+    }
+
+    if (input.image_url) {
+      const existing = await client
+        .from("product_images")
+        .select("id")
+        .eq("product_id", id)
+        .eq("sort_order", 0)
+        .maybeSingle();
+
+      if (existing.error) {
+        throw existing.error;
+      }
+
+      if (existing.data?.id) {
+        const updateImage = await client
+          .from("product_images")
+          .update({ url: input.image_url })
+          .eq("id", existing.data.id);
+        if (updateImage.error) {
+          throw updateImage.error;
+        }
+      } else {
+        const createImage = await client
+          .from("product_images")
+          .insert({ product_id: id, sort_order: 0, url: input.image_url });
+        if (createImage.error) {
+          throw createImage.error;
+        }
+      }
+    }
+
+    return this.getProductById(id);
+  },
+
+  async deleteProduct(id) {
+    const client = getClientOrThrow();
+    const [removeImages, removeProduct] = await Promise.all([
+      client.from("product_images").delete().eq("product_id", id),
+      client.from("products").delete().eq("id", id),
+    ]);
+
+    if (removeImages.error) {
+      throw removeImages.error;
+    }
+    if (removeProduct.error) {
+      throw removeProduct.error;
+    }
+  },
+
+  async createOrder(input: CreateOrderInput) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .insert({
+        user_id: input.userId,
+        total_gel: input.totalGel,
+        status: input.status,
+        payment_provider: input.paymentProvider,
+      })
+      .select("*")
+      .single();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return { ...result.data, total_gel: Number(result.data.total_gel) } as Order;
+  },
+
+  async addOrderItems(orderId, items) {
+    const client = getClientOrThrow();
+    const result = await client.from("order_items").insert(
+      items.map((item) => ({
+        order_id: orderId,
+        product_id: item.productId,
+        qty: item.qty,
+        unit_price_gel: item.unitPrice,
+      })),
+    );
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async updateOrderPaymentIntent(orderId, paymentIntentId) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .update({ payment_intent_id: paymentIntentId })
+      .eq("id", orderId);
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async updateOrderStatus(orderId, status) {
+    const client = getClientOrThrow();
+    const result = await client.from("orders").update({ status }).eq("id", orderId);
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async getOrderById(orderId) {
+    const client = getClientOrThrow();
+    const result = await client.from("orders").select("*").eq("id", orderId).maybeSingle();
+    if (result.error) {
+      throw result.error;
+    }
+    if (!result.data) {
+      return null;
+    }
+    return mapOrder(result.data as Order);
+  },
+
+  async getOrderByPaymentIntent(paymentIntentId) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .select("*")
+      .eq("payment_intent_id", paymentIntentId)
+      .maybeSingle();
+
+    if (result.error) {
+      throw result.error;
+    }
+    if (!result.data) {
+      return null;
+    }
+    return mapOrder(result.data as Order);
+  },
+
+  async listOrdersByUser(userId) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    const mapped = await Promise.all(((result.data ?? []) as Order[]).map((order) => mapOrder(order)));
+    return mapped;
+  },
+
+  async listRecentOrders(limit = 20) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    const mapped = await Promise.all(((result.data ?? []) as Order[]).map((order) => mapOrder(order)));
+    return mapped;
+  },
+
+  async insertPaymentEvent(event) {
+    const client = getClientOrThrow();
+    const eventId = randomUUID();
+
+    const insert = await client
+      .from("payment_events")
+      .insert({
+        id: eventId,
+        provider: event.provider,
+        event_id: event.event_id,
+        payload_json: event.payload_json,
+      })
+      .select("*")
+      .maybeSingle();
+
+    if (insert.error) {
+      if (insert.error.code === "23505") {
+        return { inserted: false };
+      }
+      throw insert.error;
+    }
+
+    return { inserted: true, record: insert.data ?? undefined };
+  },
+
+  async listRecentPaymentEvents(limit = 30) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("payment_events")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return result.data ?? [];
+  },
+
+  async trackPageView(view) {
+    const client = getClientOrThrow();
+    const result = await client.from("page_views").insert(view);
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async listDailyPageViews(days) {
+    const client = getClientOrThrow();
+    const since = new Date();
+    since.setUTCDate(since.getUTCDate() - days + 1);
+
+    const result = await client
+      .from("page_views")
+      .select("ts")
+      .gte("ts", since.toISOString())
+      .order("ts", { ascending: true });
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    const grouped = new Map<string, number>();
+    (result.data ?? []).forEach((entry: { ts: string }) => {
+      const day = entry.ts.slice(0, 10);
+      grouped.set(day, (grouped.get(day) ?? 0) + 1);
+    });
+
+    return Array.from(grouped.entries()).map(([day, views]) => ({ day, views }));
+  },
+
+  async listTrendingProducts(limit) {
+    const client = getClientOrThrow();
+    const pageViews = await client.from("page_views").select("product_id").not("product_id", "is", null);
+    if (pageViews.error) {
+      throw pageViews.error;
+    }
+
+    const viewMap = new Map<string, number>();
+    (pageViews.data ?? []).forEach((entry: { product_id: string | null }) => {
+      if (!entry.product_id) {
+        return;
+      }
+      viewMap.set(entry.product_id, (viewMap.get(entry.product_id) ?? 0) + 1);
+    });
+
+    const top = Array.from(viewMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit);
+
+    if (top.length === 0) {
+      return [];
+    }
+
+    const products = await client.from("products").select("id, slug, name_ka").in(
+      "id",
+      top.map(([id]) => id),
+    );
+
+    if (products.error) {
+      throw products.error;
+    }
+
+    const byId = new Map((products.data ?? []).map((product) => [product.id, product]));
+
+    return top
+      .map(([productId, views]) => {
+        const product = byId.get(productId);
+        if (!product) {
+          return null;
+        }
+        return {
+          productId,
+          slug: product.slug,
+          name_ka: product.name_ka,
+          views,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  },
+
+  async getCounters() {
+    const client = getClientOrThrow();
+    const [productsCount, categoriesCount, paidOrders] = await Promise.all([
+      client.from("products").select("id", { count: "exact", head: true }),
+      client.from("categories").select("id", { count: "exact", head: true }),
+      client.from("orders").select("total_gel", { count: "exact" }).eq("status", "paid"),
+    ]);
+
+    if (productsCount.error) {
+      throw productsCount.error;
+    }
+    if (categoriesCount.error) {
+      throw categoriesCount.error;
+    }
+    if (paidOrders.error) {
+      throw paidOrders.error;
+    }
+
+    const revenue = (paidOrders.data ?? []).reduce(
+      (acc: number, order: { total_gel: number }) => acc + Number(order.total_gel),
+      0,
+    );
+
+    return {
+      products: productsCount.count ?? 0,
+      categories: categoriesCount.count ?? 0,
+      paidOrders: paidOrders.count ?? 0,
+      totalRevenueGel: revenue,
+    };
+  },
+
+  async log(level: AppLog["level"], message, context = {}) {
+    const client = getClientOrThrow();
+    const result = await client.from("app_logs").insert({
+      level,
+      message,
+      context_json: context,
+    });
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async listRecentErrors(limit = 30) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("app_logs")
+      .select("*")
+      .eq("level", "error")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return result.data ?? [];
+  },
+
+  async listProductsByIds(items) {
+    const ids = items.map((item) => item.productId);
+    const { products, categories, images } = await fetchAllProductsAndMeta();
+    return enrichProducts(
+      products.filter((product) => ids.includes(product.id)),
+      categories,
+      images,
+    );
+  },
+
+  async getUserRole(userId, email): Promise<UserRole> {
+    const client = getClientOrThrow();
+    const profile = await client.from("profiles").select("role").eq("id", userId).maybeSingle();
+
+    if (profile.error) {
+      throw profile.error;
+    }
+
+    if (profile.data?.role === "admin") {
+      return "admin";
+    }
+
+    if (email && adminEmailSet.has(email.toLowerCase())) {
+      return "admin";
+    }
+
+    return "customer";
+  },
+};

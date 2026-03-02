@@ -1,0 +1,13 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1400" viewBox="0 0 1200 1400" fill="none">
+  <defs>
+    <linearGradient id="g5" x1="0" y1="1400" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F0D4A8"/>
+      <stop offset="1" stop-color="#FFF8EC"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#g5)"/>
+  <rect x="260" y="320" width="680" height="760" rx="42" fill="#FFF7E8" stroke="#D7B07A" stroke-width="12"/>
+  <path d="M300 760H900" stroke="#D7B07A" stroke-width="8"/>
+  <path d="M300 640H900" stroke="#D7B07A" stroke-width="8"/>
+  <text x="340" y="1010" fill="#6D4A1A" font-size="82" font-family="serif">Gift Warm</text>
+</svg>

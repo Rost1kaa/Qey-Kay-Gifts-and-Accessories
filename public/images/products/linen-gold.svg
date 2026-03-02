@@ -1,0 +1,12 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1400" viewBox="0 0 1200 1400" fill="none">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1200" y2="1400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F9F0DD"/>
+      <stop offset="1" stop-color="#E6CC9D"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#g1)"/>
+  <circle cx="960" cy="290" r="210" fill="#F5DEB8" fill-opacity="0.7"/>
+  <path d="M120 980C280 860 420 860 610 980C810 1110 960 1080 1100 980V1400H120V980Z" fill="#D2B17C" fill-opacity="0.7"/>
+  <text x="120" y="190" fill="#6C4F22" font-size="86" font-family="serif">Qey Collection</text>
+</svg>

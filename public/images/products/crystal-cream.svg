@@ -1,0 +1,13 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1400" viewBox="0 0 1200 1400" fill="none">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1200" y2="1400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF8ED"/>
+      <stop offset="1" stop-color="#EED5B5"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#g2)"/>
+  <rect x="130" y="220" width="940" height="880" rx="56" fill="#FAF3E8" stroke="#E1C59E" stroke-width="10"/>
+  <circle cx="420" cy="640" r="180" fill="#F2DFC2"/>
+  <circle cx="760" cy="640" r="180" fill="#EBCB9A"/>
+  <text x="175" y="340" fill="#7B5A2B" font-size="72" font-family="serif">Crystal Cream</text>
+</svg>

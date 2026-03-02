@@ -1,0 +1,37 @@
+# PRODUCTION_ENV
+
+Required keys:
+
+## Core
+- `NEXT_PUBLIC_SITE_URL`
+- `DATA_PROVIDER` (set to `supabase` for deployment)
+- `REVALIDATE_SECRET`
+
+## Supabase
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+## Admin
+- `ADMIN_EMAILS` (comma-separated list)
+- `ALLOW_LOCAL_ADMIN=false` (production default)
+
+## Auth/CAPTCHA
+- `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`
+- `RECAPTCHA_SECRET_KEY` (only if server-side recaptcha verification is enabled)
+
+## UniPAY
+- `UNIPAY_API_BASE_URL`
+- `UNIPAY_CLIENT_ID`
+- `UNIPAY_CLIENT_SECRET`
+- `UNIPAY_APP_ID`
+- `UNIPAY_WEBHOOK_SECRET`
+- `UNIPAY_NOTIFY_URL`
+- `UNIPAY_REDIRECT_URL`
+- `UNIPAY_PRICE_CURRENCY`
+- `UNIPAY_LANG`
+- `UNIPAY_MOCK_MODE=true` (kept enabled for now per current requirement)
+
+## Notes
+- Catalog data is Supabase-only. Missing Supabase keys will fail fast with config error.
+- Keep secrets server-only; never expose service role keys to browser.

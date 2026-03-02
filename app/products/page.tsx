@@ -1,0 +1,48 @@
+import { ProductFiltersForm } from "@/components/products/product-filters-form";
+import { ProductGrid } from "@/components/products/product-grid";
+import { getCachedCategoryTree, getCachedProductsList } from "@/lib/data/cached";
+
+interface ProductsPageProps {
+  searchParams: Promise<{
+    q?: string;
+    category?: string;
+    subcategory?: string;
+    sort?: "newest" | "price_asc" | "price_desc";
+    featured?: string;
+    min?: string;
+    max?: string;
+  }>;
+}
+
+export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+  const params = await searchParams;
+  const [categories, products] = await Promise.all([
+    getCachedCategoryTree(),
+    getCachedProductsList({
+      search: params.q,
+      categorySlug: params.category,
+      subcategorySlug: params.subcategory,
+      sort: params.sort || "newest",
+      featured: params.featured === "1" ? true : undefined,
+      minPrice: params.min ? Number(params.min) : undefined,
+      maxPrice: params.max ? Number(params.max) : undefined,
+    }),
+  ]);
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-3 border-b border-[#ececec] pb-6">
+        <h1 className="font-editorial text-5xl text-[#111111]">პროდუქტები</h1>
+        <p className="max-w-2xl text-sm text-[#555555]">
+          თანამედროვე ქართული ბუტიკის კურირებული კატალოგი. ფილტრებით მარტივად მოძებნე ზუსტად ის დიზაინი, რასაც ეძებ.
+        </p>
+      </div>
+
+      <ProductFiltersForm categories={categories} />
+
+      <p className="text-xs uppercase tracking-[0.12em] text-[#555555]">ნაპოვნია {products.length} პროდუქტი</p>
+
+      <ProductGrid products={products} emptyMessage="ამ პირობებით პროდუქტები არ მოიძებნა." />
+    </div>
+  );
+}

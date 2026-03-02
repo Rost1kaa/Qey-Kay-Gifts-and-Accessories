@@ -1,0 +1,64 @@
+import { z } from "zod";
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  REVALIDATE_SECRET: z.string().default("local-revalidate-secret"),
+  ADMIN_EMAILS: z.string().default("admin@example.com"),
+  DATA_PROVIDER: z.enum(["auto", "supabase"]).default("supabase"),
+  ALLOW_LOCAL_ADMIN: z
+    .preprocess((value) => value === "true" || value === true, z.boolean())
+    .default(false),
+  UNIPAY_API_BASE_URL: z.string().url().default("https://sandbox-api.unipayment.io"),
+  UNIPAY_CLIENT_ID: z.string().optional(),
+  UNIPAY_CLIENT_SECRET: z.string().optional(),
+  UNIPAY_APP_ID: z.string().optional(),
+  UNIPAY_WEBHOOK_SECRET: z.string().default("local-unipay-webhook-secret"),
+  UNIPAY_REDIRECT_URL: z.string().url().optional(),
+  UNIPAY_NOTIFY_URL: z.string().url().optional(),
+  UNIPAY_LANG: z.string().default("ka"),
+  UNIPAY_PRICE_CURRENCY: z.string().default("GEL"),
+  UNIPAY_MOCK_MODE: z
+    .preprocess((value) => value !== "false" && value !== false, z.boolean())
+    .default(true),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error("Invalid environment variables", parsed.error.format());
+  throw new Error("Invalid environment variables");
+}
+
+export const env = parsed.data;
+
+export const isSupabaseConfigured =
+  !!env.NEXT_PUBLIC_SUPABASE_URL &&
+  !!env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
+  !!env.SUPABASE_SERVICE_ROLE_KEY;
+
+export const isProduction = env.NODE_ENV === "production";
+
+export const requiredSupabaseEnvKeys = [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+] as const;
+
+export function getMissingSupabaseEnvKeys() {
+  return requiredSupabaseEnvKeys.filter((key) => !env[key]);
+}
+
+export function getSupabaseConfigErrorMessage() {
+  const missing = getMissingSupabaseEnvKeys();
+  return `Supabase configuration missing. Set: ${missing.join(", ")}.`;
+}
+
+export const adminEmailSet = new Set(
+  env.ADMIN_EMAILS.split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);

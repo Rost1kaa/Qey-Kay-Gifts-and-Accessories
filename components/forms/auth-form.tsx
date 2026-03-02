@@ -1,0 +1,220 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { PasswordStrength } from "@/components/auth/PasswordStrength";
+import { RecaptchaField } from "@/components/forms/recaptcha-field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { isSupabaseBrowserConfigured, publicEnv } from "@/lib/public-env";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { loginSchema, signupSchema } from "@/lib/validation";
+
+type Mode = "login" | "signup";
+
+interface AuthFormProps {
+  mode: Mode;
+}
+
+const schemaByMode: Record<Mode, typeof loginSchema | typeof signupSchema> = {
+  login: loginSchema,
+  signup: signupSchema,
+};
+
+type LoginValues = z.infer<typeof loginSchema>;
+type SignupValues = z.infer<typeof signupSchema>;
+type Values = LoginValues & Partial<SignupValues>;
+
+function GoogleIcon() {
+  return (
+    <span className="inline-flex h-5 w-5 items-center justify-center" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-5 w-5">
+        <path
+          fill="#EA4335"
+          d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6 0-3.3 2.7-6 5.9-6 1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.6 14.6 2.7 12 2.7 6.9 2.7 2.8 6.8 2.8 12S6.9 21.3 12 21.3c6.9 0 9.1-4.8 9.1-7.2 0-.5 0-.9-.1-1.3H12z"
+        />
+        <path
+          fill="#34A853"
+          d="M3.9 7.5l3.2 2.3C7.9 8.1 9.8 6.7 12 6.7c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.6 14.6 2.7 12 2.7 8 2.7 4.6 5 3 8.4l.9-.9z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M12 21.3c2.5 0 4.7-.8 6.3-2.3l-2.9-2.3c-.8.6-1.9 1.1-3.4 1.1-3.9 0-5.2-2.6-5.4-3.9l-3.1 2.4C5 19.2 8.2 21.3 12 21.3z"
+        />
+        <path
+          fill="#4285F4"
+          d="M21.1 14.1c.1-.4.1-.8.1-1.3s0-.9-.1-1.3H12v2.5h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6 0-1 .2-2 .7-2.8L3.9 7.5C3.1 8.9 2.8 10.4 2.8 12c0 5.2 4.1 9.3 9.2 9.3 6.9 0 9.1-4.8 9.1-7.2z"
+        />
+      </svg>
+    </span>
+  );
+}
+
+export function AuthForm({ mode }: AuthFormProps) {
+  const router = useRouter();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordValue, setPasswordValue] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [soonMessageOpen, setSoonMessageOpen] = useState(false);
+
+  const form = useForm<Values>({
+    resolver: zodResolver(schemaByMode[mode]),
+    defaultValues: {
+      email: "",
+      password: "",
+      fullName: "",
+    },
+  });
+
+  const passwordField = form.register("password");
+
+  async function onSubmit(values: Values) {
+    setServerError(null);
+    setSuccess(null);
+
+    if (!publicEnv.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || !captchaToken) {
+      setServerError("CAPTCHA ვერიფიკაცია სავალდებულოა.");
+      return;
+    }
+
+    if (!isSupabaseBrowserConfigured) {
+      setServerError("ავტორიზაციის სერვისი დროებით მიუწვდომელია.");
+      return;
+    }
+
+    const client = createSupabaseBrowserClient();
+    setIsSubmitting(true);
+
+    try {
+      if (mode === "login") {
+        const { error } = await client.auth.signInWithPassword({
+          email: values.email,
+          password: values.password,
+        });
+
+        if (error) {
+          setServerError("შესვლა ვერ განხორციელდა. გადაამოწმე მონაცემები.");
+          return;
+        }
+
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
+
+      const { error } = await client.auth.signUp({
+        email: values.email,
+        password: values.password,
+        options: {
+          emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/login`,
+          data: {
+            full_name: values.fullName,
+          },
+        },
+      });
+
+      if (error) {
+        setServerError("რეგისტრაცია ვერ განხორციელდა. სცადე ხელახლა.");
+        return;
+      }
+
+      setSuccess("ანგარიში შეიქმნა. შეამოწმე ელფოსტა დასადასტურებლად.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleGoogleSoon() {
+    setSoonMessageOpen(true);
+    window.setTimeout(() => setSoonMessageOpen(false), 1800);
+  }
+
+  return (
+    <>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 border border-[#ececec] bg-white p-6 sm:p-7">
+        {mode === "signup" ? (
+          <label className="block space-y-1 text-sm text-[#111111]">
+            <span>სახელი</span>
+            <Input {...form.register("fullName")} placeholder="შეიყვანე სახელი" />
+          </label>
+        ) : null}
+
+        <label className="block space-y-1 text-sm text-[#111111]">
+          <span>ელფოსტა</span>
+          <Input type="email" {...form.register("email")} placeholder="მაგ: name@email.com" />
+        </label>
+
+        <label className="block space-y-1 text-sm text-[#111111]">
+          <span>პაროლი</span>
+          <div className="relative">
+            <Input
+              type={showPassword ? "text" : "password"}
+              {...passwordField}
+              placeholder="შეიყვანე პაროლი"
+              className="pr-11"
+              onChange={(event) => {
+                passwordField.onChange(event);
+                setPasswordValue(event.target.value);
+              }}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowPassword((current) => !current)}
+              className="absolute inset-y-0 right-0 h-full w-11 border-transparent text-[#555555] hover:bg-transparent hover:text-black"
+              aria-label={showPassword ? "პაროლის დამალვა" : "პაროლის ჩვენება"}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </Button>
+          </div>
+
+          {mode === "signup" ? <PasswordStrength value={passwordValue} className="pt-2" /> : null}
+        </label>
+
+        <div className="space-y-2">
+          <p className="text-sm text-[#111111]">უსაფრთხოების გადამოწმება</p>
+          <RecaptchaField onTokenChange={setCaptchaToken} />
+        </div>
+
+        {serverError ? <p className="text-sm text-red-700">{serverError}</p> : null}
+        {success ? <p className="text-sm text-emerald-700">{success}</p> : null}
+
+        <Button type="submit" variant="primary" fullWidth disabled={isSubmitting} className="uppercase tracking-[0.12em]">
+          {isSubmitting ? "იტვირთება..." : mode === "login" ? "შესვლა" : "რეგისტრაცია"}
+        </Button>
+
+        <div className="flex items-center gap-3 text-xs text-[#777777]">
+          <span className="h-px flex-1 bg-[#e5e5e5]" />
+          <span>ან</span>
+          <span className="h-px flex-1 bg-[#e5e5e5]" />
+        </div>
+
+        <Button
+          type="button"
+          variant="outline-light"
+          fullWidth
+          onClick={handleGoogleSoon}
+          className="gap-2.5 tracking-[0.01em]"
+        >
+          <GoogleIcon />
+          <span>გაგრძელება Google-ით</span>
+        </Button>
+      </form>
+
+      {soonMessageOpen ? (
+        <div className="pointer-events-none fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 border border-black bg-black px-4 py-2 text-sm text-white">
+          მალე დაემატება
+        </div>
+      ) : null}
+    </>
+  );
+}

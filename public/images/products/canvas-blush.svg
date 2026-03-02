@@ -1,0 +1,14 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1400" viewBox="0 0 1200 1400" fill="none">
+  <defs>
+    <linearGradient id="g6" x1="0" y1="0" x2="1200" y2="1400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF9F0"/>
+      <stop offset="1" stop-color="#E6C7A4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#g6)"/>
+  <path d="M110 1120C250 970 410 930 610 1040C780 1130 930 1130 1090 1020" stroke="#B98B53" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="380" cy="520" r="120" fill="#F1D7B1"/>
+  <circle cx="700" cy="490" r="180" fill="#E6BF8D"/>
+  <circle cx="920" cy="620" r="120" fill="#F5E4C9"/>
+  <text x="170" y="1320" fill="#6C4B1F" font-size="78" font-family="serif">Canvas Blush</text>
+</svg>
