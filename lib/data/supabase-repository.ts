@@ -27,6 +27,18 @@ import type {
   UserRole,
 } from "@/lib/types";
 
+function isMissingRelationError(error: unknown, relation: string) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "42P01" &&
+    "message" in error &&
+    typeof (error as { message?: string }).message === "string" &&
+    (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase())
+  );
+}
+
 function buildCategoryTree(categories: Category[]): CategoryTreeNode[] {
   const byId = new Map<string, CategoryTreeNode>();
   categories.forEach((category) => byId.set(category.id, { ...category, children: [] }));
@@ -807,6 +819,9 @@ export const supabaseRepository: Repository = {
     const result = await client.from("reviews").select("*").eq("order_id", orderId).maybeSingle();
 
     if (result.error) {
+      if (isMissingRelationError(result.error, "reviews")) {
+        return null;
+      }
       throw result.error;
     }
 
@@ -827,6 +842,11 @@ export const supabaseRepository: Repository = {
       .single();
 
     if (result.error) {
+      if (isMissingRelationError(result.error, "reviews")) {
+        throw new Error(
+          "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+        );
+      }
       throw result.error;
     }
 
@@ -842,6 +862,9 @@ export const supabaseRepository: Repository = {
       .order("created_at", { ascending: false });
 
     if (result.error) {
+      if (isMissingRelationError(result.error, "reviews")) {
+        return [];
+      }
       throw result.error;
     }
 
@@ -858,6 +881,9 @@ export const supabaseRepository: Repository = {
       .limit(limit);
 
     if (result.error) {
+      if (isMissingRelationError(result.error, "reviews")) {
+        return [];
+      }
       throw result.error;
     }
 
@@ -873,6 +899,9 @@ export const supabaseRepository: Repository = {
       .limit(limit);
 
     if (result.error) {
+      if (isMissingRelationError(result.error, "reviews")) {
+        return [];
+      }
       throw result.error;
     }
 
@@ -893,6 +922,11 @@ export const supabaseRepository: Repository = {
     if (Object.keys(payload).length === 0) {
       const existing = await client.from("reviews").select("*").eq("id", reviewId).maybeSingle();
       if (existing.error) {
+        if (isMissingRelationError(existing.error, "reviews")) {
+          throw new Error(
+            "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+          );
+        }
         throw existing.error;
       }
       return (existing.data as Review | null) ?? null;
@@ -906,6 +940,11 @@ export const supabaseRepository: Repository = {
       .maybeSingle();
 
     if (result.error) {
+      if (isMissingRelationError(result.error, "reviews")) {
+        throw new Error(
+          "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+        );
+      }
       throw result.error;
     }
 
@@ -917,6 +956,11 @@ export const supabaseRepository: Repository = {
     const result = await client.from("reviews").delete().eq("id", reviewId);
 
     if (result.error) {
+      if (isMissingRelationError(result.error, "reviews")) {
+        throw new Error(
+          "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+        );
+      }
       throw result.error;
     }
   },
