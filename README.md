@@ -177,3 +177,4 @@ See the structure section above (`პროექტის ჩონჩხი`).
 See the `Schema Visualizer (ERD)` section above.
 # Qey-Website
 # Qey--------
+# Qey-Kay-Gifts-and-Accessories
