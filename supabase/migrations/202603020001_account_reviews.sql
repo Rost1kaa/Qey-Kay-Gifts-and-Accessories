@@ -12,7 +12,7 @@ BEGIN
   ) THEN
     ALTER TYPE public.order_status ADD VALUE 'shipped';
   END IF;
-END
+END 
 $$;
 
 DO $$
@@ -75,7 +75,8 @@ FOR INSERT WITH CHECK (
     FROM public.orders o
     WHERE o.id = reviews.order_id
       AND o.user_id = auth.uid()
-      AND o.status = 'delivered'
+      -- use text cast so migration can run in one transaction in SQL Editor
+      AND o.status::text = 'delivered'
   )
   AND NOT EXISTS (
     SELECT 1

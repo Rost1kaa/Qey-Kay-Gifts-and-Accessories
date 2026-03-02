@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { CartSummaryBadge } from "@/components/cart/cart-summary-badge";
 import { Button } from "@/components/ui/button";
 import { AppLink } from "@/components/ui/AppLink";
+import { HANDMADE_CATEGORY_SLUG, sortSubcategories, sortTopLevelCategories } from "@/lib/category-order";
 import type { CategoryTreeNode } from "@/lib/types";
 
 interface SiteHeaderProps {
@@ -13,29 +14,6 @@ interface SiteHeaderProps {
   accountHref: string;
   accountLabel: string;
   isAdmin: boolean;
-}
-
-const dropdownMenuOrder = [
-  "sakopatsxovrebo-nivtebi",
-  "aqsesuarebi",
-  "xelnaketi-suvenirebi-da-naxatebi",
-] as const;
-
-const childOrder: Record<string, string[]> = {
-  "sakopatsxovrebo-nivtebi": ["supra", "chika"],
-  aqsesuarebi: ["sharfi", "chanta"],
-  "xelnaketi-suvenirebi-da-naxatebi": ["suvenirebi", "naxatebi"],
-};
-
-function orderedChildren(category: CategoryTreeNode) {
-  const order = childOrder[category.slug] ?? [];
-  return [...category.children].sort((a, b) => {
-    const aIndex = order.indexOf(a.slug);
-    const bIndex = order.indexOf(b.slug);
-    const safeA = aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex;
-    const safeB = bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex;
-    return safeA - safeB;
-  });
 }
 
 const iconButtonClass =
@@ -46,13 +24,11 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
   const [openMobileDropdown, setOpenMobileDropdown] = useState<string | null>(null);
 
   const dropdownCategories = useMemo(() => {
-    return dropdownMenuOrder
-      .map((slug) => categories.find((category) => category.slug === slug))
-      .filter((category): category is CategoryTreeNode => Boolean(category))
-      .map((category) => ({
-        ...category,
-        children: orderedChildren(category),
-      }));
+    return sortTopLevelCategories(categories).map((category) => ({
+      ...category,
+      children:
+        category.slug === HANDMADE_CATEGORY_SLUG ? [] : sortSubcategories(category.slug, category.children),
+    }));
   }, [categories]);
 
   return (
@@ -120,28 +96,42 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               </AppLink>
             </li>
 
-            {dropdownCategories.map((category) => (
-              <li key={category.id} className="group relative h-full">
-                <AppLink href={`/category/${category.slug}`} className="flex h-full items-center gap-1 no-underline hover:text-neutral-600">
-                  {category.name_ka}
-                  <ChevronDown size={14} />
-                </AppLink>
+            {dropdownCategories.map((category) => {
+              const hasChildren = category.children.length > 0;
 
-                <div className="pointer-events-none absolute left-1/2 top-full z-40 w-72 -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
-                  <div className="border border-neutral-200 bg-white p-2 shadow-[0_16px_36px_rgba(17,17,17,0.08)]">
-                    {category.children.map((child) => (
-                      <AppLink
-                        key={child.id}
-                        href={`/category/${category.slug}/${child.slug}`}
-                        className="block px-3 py-2 text-sm no-underline hover:bg-neutral-100 hover:text-black"
-                      >
-                        {child.name_ka}
-                      </AppLink>
-                    ))}
+              if (!hasChildren) {
+                return (
+                  <li key={category.id} className="relative h-full">
+                    <AppLink href={`/category/${category.slug}`} className="flex h-full items-center no-underline hover:text-neutral-600">
+                      {category.name_ka}
+                    </AppLink>
+                  </li>
+                );
+              }
+
+              return (
+                <li key={category.id} className="group relative h-full">
+                  <AppLink href={`/category/${category.slug}`} className="flex h-full items-center gap-1 no-underline hover:text-neutral-600">
+                    {category.name_ka}
+                    <ChevronDown size={14} />
+                  </AppLink>
+
+                  <div className="pointer-events-none absolute left-1/2 top-full z-40 w-72 -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
+                    <div className="border border-neutral-200 bg-white p-2 shadow-[0_16px_36px_rgba(17,17,17,0.08)]">
+                      {category.children.map((child) => (
+                        <AppLink
+                          key={child.id}
+                          href={`/category/${category.slug}/${child.slug}`}
+                          className="block px-3 py-2 text-sm no-underline hover:bg-neutral-100 hover:text-black"
+                        >
+                          {child.name_ka}
+                        </AppLink>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
 
             <li>
               <AppLink href="/#contact" className="no-underline hover:text-neutral-600">
@@ -171,6 +161,22 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
 
               {dropdownCategories.map((category) => {
                 const isOpen = openMobileDropdown === category.slug;
+                const hasChildren = category.children.length > 0;
+
+                if (!hasChildren) {
+                  return (
+                    <li key={category.id}>
+                      <AppLink
+                        href={`/category/${category.slug}`}
+                        className="block px-3 py-2 text-sm no-underline"
+                        onClick={() => setIsMobileOpen(false)}
+                      >
+                        {category.name_ka}
+                      </AppLink>
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={category.id}>
                     <Button

@@ -1,4 +1,4 @@
--- Seed only categories.
+﻿-- Seed only categories.
 -- Products and product_images are intentionally NOT seeded.
 
 insert into public.categories (id, name_ka, slug, parent_id)
@@ -9,9 +9,7 @@ values
   ('22222222-2222-4222-8222-222222222221', 'აქსესუარები', 'aqsesuarebi', null),
   ('22222222-2222-4222-8222-222222222222', 'შარფი', 'sharfi', '22222222-2222-4222-8222-222222222221'),
   ('22222222-2222-4222-8222-222222222223', 'ჩანთა', 'chanta', '22222222-2222-4222-8222-222222222221'),
-  ('33333333-3333-4333-8333-333333333331', 'ხელნაკეთი სუვენირები და ნახატები', 'xelnaketi-suvenirebi-da-naxatebi', null),
-  ('33333333-3333-4333-8333-333333333332', 'სუვენირები', 'suvenirebi', '33333333-3333-4333-8333-333333333331'),
-  ('33333333-3333-4333-8333-333333333333', 'ნახატები', 'naxatebi', '33333333-3333-4333-8333-333333333331')
+  ('33333333-3333-4333-8333-333333333331', 'ხელნაკეთი სუვენირები და ნახატები', 'xelnaketi-suvenirebi-da-naxatebi', null)
 on conflict (id) do update set
   name_ka = excluded.name_ka,
   slug = excluded.slug,
