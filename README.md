@@ -140,6 +140,8 @@ erDiagram
 - `docs/PAYMENTS_UNIPAY.md`
 - `docs/ANALYTICS.md`
 - `docs/SECURITY.md`
+- `docs/UPLOADS.md`
+- `docs/PRODUCTION_ENV.md`
 
 ---
 
@@ -173,3 +175,4 @@ See the structure section above (`პროექტის ჩონჩხი`).
 
 ### Schema Visualizer
 See the `Schema Visualizer (ERD)` section above.
+# Qey-Website
