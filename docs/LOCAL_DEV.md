@@ -15,6 +15,8 @@ DATA_PROVIDER=supabase
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
+NEXT_PUBLIC_RECAPTCHA_SITE_KEY=...
+RECAPTCHA_SECRET_KEY=...
 ADMIN_EMAILS=admin@example.com
 UNIPAY_MOCK_MODE=true
 REVALIDATE_SECRET=change-me
@@ -43,6 +45,14 @@ npm run db:clear-products
 npm run typecheck
 npm run lint
 ```
+
+## 7) Google OAuth setup (Supabase)
+In Supabase Dashboard:
+1. Authentication -> Providers -> Google -> Enable.
+2. Add redirect URL for local:
+   - `http://localhost:3000/auth/callback`
+3. Add redirect URL for production:
+   - `https://YOUR_DOMAIN/auth/callback`
 
 ## Notes
 - Cart and wishlist state are stored in browser `localStorage`.

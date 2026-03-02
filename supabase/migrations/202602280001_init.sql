@@ -1,9 +1,22 @@
 -- Enable UUID generation
 create extension if not exists pgcrypto;
 
--- Roles and helper checks
-create type public.order_status as enum ('pending_payment', 'paid', 'failed', 'canceled');
-create type public.user_role as enum ('customer', 'admin');
+-- Roles and helper checks (idempotent for SQL editor reruns)
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'order_status' and typnamespace = 'public'::regnamespace) then
+    create type public.order_status as enum ('pending_payment', 'paid', 'failed', 'canceled');
+  end if;
+end
+$$;
+
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'user_role' and typnamespace = 'public'::regnamespace) then
+    create type public.user_role as enum ('customer', 'admin');
+  end if;
+end
+$$;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -122,48 +135,62 @@ alter table public.payment_events enable row level security;
 alter table public.app_logs enable row level security;
 
 -- profiles policies
-create policy if not exists "profiles_select_own" on public.profiles
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own" on public.profiles
 for select using (auth.uid() = id or public.is_admin());
 
-create policy if not exists "profiles_update_own" on public.profiles
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own" on public.profiles
 for update using (auth.uid() = id or public.is_admin()) with check (auth.uid() = id or public.is_admin());
 
-create policy if not exists "profiles_insert_own" on public.profiles
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own" on public.profiles
 for insert with check (auth.uid() = id or public.is_admin());
 
 -- categories + products public read
-create policy if not exists "categories_public_read" on public.categories
+drop policy if exists "categories_public_read" on public.categories;
+create policy "categories_public_read" on public.categories
 for select using (true);
 
-create policy if not exists "products_public_read" on public.products
+drop policy if exists "products_public_read" on public.products;
+create policy "products_public_read" on public.products
 for select using (true);
 
-create policy if not exists "product_images_public_read" on public.product_images
+drop policy if exists "product_images_public_read" on public.product_images;
+create policy "product_images_public_read" on public.product_images
 for select using (true);
 
-create policy if not exists "categories_admin_manage" on public.categories
+drop policy if exists "categories_admin_manage" on public.categories;
+create policy "categories_admin_manage" on public.categories
 for all using (public.is_admin()) with check (public.is_admin());
 
-create policy if not exists "products_admin_manage" on public.products
+drop policy if exists "products_admin_manage" on public.products;
+create policy "products_admin_manage" on public.products
 for all using (public.is_admin()) with check (public.is_admin());
 
-create policy if not exists "product_images_admin_manage" on public.product_images
+drop policy if exists "product_images_admin_manage" on public.product_images;
+create policy "product_images_admin_manage" on public.product_images
 for all using (public.is_admin()) with check (public.is_admin());
 
 -- orders and order items
-create policy if not exists "orders_owner_select" on public.orders
+drop policy if exists "orders_owner_select" on public.orders;
+create policy "orders_owner_select" on public.orders
 for select using (auth.uid() = user_id or public.is_admin());
 
-create policy if not exists "orders_auth_insert" on public.orders
+drop policy if exists "orders_auth_insert" on public.orders;
+create policy "orders_auth_insert" on public.orders
 for insert with check (auth.role() = 'authenticated');
 
-create policy if not exists "orders_owner_update" on public.orders
+drop policy if exists "orders_owner_update" on public.orders;
+create policy "orders_owner_update" on public.orders
 for update using (auth.uid() = user_id or public.is_admin()) with check (auth.uid() = user_id or public.is_admin());
 
-create policy if not exists "orders_admin_manage" on public.orders
+drop policy if exists "orders_admin_manage" on public.orders;
+create policy "orders_admin_manage" on public.orders
 for delete using (public.is_admin());
 
-create policy if not exists "order_items_owner_select" on public.order_items
+drop policy if exists "order_items_owner_select" on public.order_items;
+create policy "order_items_owner_select" on public.order_items
 for select using (
   exists (
     select 1 from public.orders o
@@ -172,26 +199,33 @@ for select using (
   )
 );
 
-create policy if not exists "order_items_auth_insert" on public.order_items
+drop policy if exists "order_items_auth_insert" on public.order_items;
+create policy "order_items_auth_insert" on public.order_items
 for insert with check (auth.role() = 'authenticated' or public.is_admin());
 
-create policy if not exists "order_items_admin_manage" on public.order_items
+drop policy if exists "order_items_admin_manage" on public.order_items;
+create policy "order_items_admin_manage" on public.order_items
 for all using (public.is_admin()) with check (public.is_admin());
 
 -- page views can be inserted anonymously for analytics, read by admins
-create policy if not exists "page_views_insert_any" on public.page_views
+drop policy if exists "page_views_insert_any" on public.page_views;
+create policy "page_views_insert_any" on public.page_views
 for insert with check (true);
 
-create policy if not exists "page_views_admin_read" on public.page_views
+drop policy if exists "page_views_admin_read" on public.page_views;
+create policy "page_views_admin_read" on public.page_views
 for select using (public.is_admin());
 
 -- payment events: service role/admin only
-create policy if not exists "payment_events_admin_read" on public.payment_events
+drop policy if exists "payment_events_admin_read" on public.payment_events;
+create policy "payment_events_admin_read" on public.payment_events
 for select using (public.is_admin());
 
-create policy if not exists "payment_events_admin_manage" on public.payment_events
+drop policy if exists "payment_events_admin_manage" on public.payment_events;
+create policy "payment_events_admin_manage" on public.payment_events
 for all using (public.is_admin()) with check (public.is_admin());
 
 -- app logs for admin observability
-create policy if not exists "app_logs_admin_manage" on public.app_logs
+drop policy if exists "app_logs_admin_manage" on public.app_logs;
+create policy "app_logs_admin_manage" on public.app_logs
 for all using (public.is_admin()) with check (public.is_admin());

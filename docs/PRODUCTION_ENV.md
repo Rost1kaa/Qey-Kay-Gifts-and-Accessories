@@ -18,7 +18,12 @@ Required keys:
 
 ## Auth/CAPTCHA
 - `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`
-- `RECAPTCHA_SECRET_KEY` (only if server-side recaptcha verification is enabled)
+- `RECAPTCHA_SECRET_KEY`
+
+## Supabase OAuth Redirects
+Configure in Supabase Dashboard -> Authentication -> Providers -> Google:
+- `https://YOUR_DOMAIN/auth/callback` (production)
+- `http://localhost:3000/auth/callback` (local)
 
 ## UniPAY
 - `UNIPAY_API_BASE_URL`
