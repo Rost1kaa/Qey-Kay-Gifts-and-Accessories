@@ -28,6 +28,9 @@ export interface Product {
   category_id: string;
   subcategory_id: string | null;
   featured: boolean;
+  is_new: boolean;
+  is_sale: boolean;
+  sale_percent: number | null;
   stock: number;
   created_at: string;
 }
@@ -123,6 +126,9 @@ export interface ProductFilters {
   categorySlug?: string;
   subcategorySlug?: string;
   featured?: boolean;
+  isNew?: boolean;
+  isSale?: boolean;
+  isHit?: boolean;
   search?: string;
   minPrice?: number;
   maxPrice?: number;

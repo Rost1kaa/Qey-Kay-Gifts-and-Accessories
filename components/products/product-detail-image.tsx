@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
 import { useCart } from "@/components/providers/cart-provider";
 import { ImageCartOverlay } from "@/components/ui/image-cart-overlay";
+import { SmartImage } from "@/components/ui/smart-image";
 
 interface ProductDetailImageProps {
   product: {
@@ -38,7 +38,7 @@ export function ProductDetailImage({ product }: ProductDetailImageProps) {
 
   return (
     <div className="group relative overflow-hidden border border-neutral-200 bg-white">
-      <Image
+      <SmartImage
         src={product.imageUrl}
         alt={product.name}
         width={880}
@@ -55,4 +55,3 @@ export function ProductDetailImage({ product }: ProductDetailImageProps) {
     </div>
   );
 }
-

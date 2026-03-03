@@ -1,11 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
 import { useCart } from "@/components/providers/cart-provider";
+import { ProductBadges } from "@/components/products/product-badges";
 import { AppLink } from "@/components/ui/AppLink";
 import { ImageCartOverlay } from "@/components/ui/image-cart-overlay";
+import { SmartImage } from "@/components/ui/smart-image";
+import { getDiscountedPrice } from "@/lib/product-pricing";
 import type { ProductWithImages } from "@/lib/types";
 import { formatGel } from "@/lib/utils";
 
@@ -18,13 +20,15 @@ export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
   const [isAdded, setIsAdded] = useState(false);
 
+  const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
+
   function handleAddToCart() {
     addItem(
       {
         productId: product.id,
         slug: product.slug,
         name: product.name_ka,
-        priceGel: Number(product.price_gel),
+        priceGel: discountedPrice ?? Number(product.price_gel),
         imageUrl: image,
       },
       1,
@@ -42,7 +46,7 @@ export function ProductCard({ product }: ProductCardProps) {
           className="block h-full w-full cursor-pointer no-underline"
           aria-label={product.name_ka}
         >
-          <Image
+          <SmartImage
             src={image}
             alt={product.name_ka}
             fill
@@ -51,11 +55,13 @@ export function ProductCard({ product }: ProductCardProps) {
           />
         </AppLink>
 
-        {product.featured ? (
-          <span className="absolute left-3 top-3 bg-black px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
-            ფასდაკლება
-          </span>
-        ) : null}
+        <ProductBadges
+          featured={product.featured}
+          isNew={product.is_new}
+          isSale={product.is_sale}
+          salePercent={product.sale_percent}
+          className="absolute left-3 top-3"
+        />
 
         <ImageCartOverlay
           onAddToCart={handleAddToCart}
@@ -65,7 +71,7 @@ export function ProductCard({ product }: ProductCardProps) {
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-[#555555]">
+        <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-600">
           {product.subcategory?.name_ka || product.category?.name_ka}
         </p>
 
@@ -78,9 +84,15 @@ export function ProductCard({ product }: ProductCardProps) {
           </AppLink>
         </h3>
 
-        <p className="mt-auto text-sm font-semibold text-black">{formatGel(Number(product.price_gel))}</p>
+        {discountedPrice ? (
+          <div className="mt-auto space-y-0.5">
+            <p className="text-sm font-semibold text-black">{formatGel(discountedPrice)}</p>
+            <p className="text-xs text-neutral-500 line-through">{formatGel(Number(product.price_gel))}</p>
+          </div>
+        ) : (
+          <p className="mt-auto text-sm font-semibold text-black">{formatGel(Number(product.price_gel))}</p>
+        )}
       </div>
     </article>
   );
 }
-

@@ -8,6 +8,7 @@ import type {
   UpdateCategoryInput,
   UpdateProductInput,
 } from "@/lib/data/repository-types";
+import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
   AppLog,
@@ -103,8 +104,15 @@ function enrichProducts(
     ...product,
     price_gel: Number(product.price_gel),
     stock: Number(product.stock),
+    is_new: Boolean((product as Partial<Product>).is_new),
+    is_sale: Boolean((product as Partial<Product>).is_sale),
+    sale_percent: typeof product.sale_percent === "number" ? Number(product.sale_percent) : null,
     images: images
       .filter((image) => image.product_id === product.id)
+      .map((image) => ({
+        ...image,
+        url: normalizeImageUrl(image.url) ?? "/images/products/mosaic-light.svg",
+      }))
       .sort((a, b) => a.sort_order - b.sort_order),
     category: categoriesById.get(product.category_id),
     subcategory: product.subcategory_id ? categoriesById.get(product.subcategory_id) ?? null : null,
@@ -122,6 +130,15 @@ function applyFilters(products: ProductWithImages[], filters: ProductFilters = {
   }
   if (typeof filters.featured === "boolean") {
     next = next.filter((product) => product.featured === filters.featured);
+  }
+  if (typeof filters.isHit === "boolean") {
+    next = next.filter((product) => product.featured === filters.isHit);
+  }
+  if (typeof filters.isNew === "boolean") {
+    next = next.filter((product) => product.is_new === filters.isNew);
+  }
+  if (typeof filters.isSale === "boolean") {
+    next = next.filter((product) => product.is_sale === filters.isSale);
   }
   if (filters.search) {
     const query = filters.search.toLowerCase();
@@ -340,6 +357,12 @@ export const supabaseRepository: Repository = {
 
   async createProduct(input: CreateProductInput) {
     const client = getClientOrThrow();
+    const normalizedImageUrl = input.image_url ? normalizeImageUrl(input.image_url) : null;
+
+    if (input.image_url && !normalizedImageUrl) {
+      throw new Error("სურათის ბმული არასწორია.");
+    }
+
     const insertResult = await client
       .from("products")
       .insert({
@@ -350,6 +373,9 @@ export const supabaseRepository: Repository = {
         category_id: input.category_id,
         subcategory_id: input.subcategory_id,
         featured: input.featured,
+        is_new: input.is_new,
+        is_sale: input.is_sale,
+        sale_percent: input.sale_percent,
         stock: input.stock,
       })
       .select("id")
@@ -359,10 +385,10 @@ export const supabaseRepository: Repository = {
       throw insertResult.error;
     }
 
-    if (input.image_url) {
+    if (normalizedImageUrl) {
       const imageInsert = await client.from("product_images").insert({
         product_id: insertResult.data.id,
-        url: input.image_url,
+        url: normalizedImageUrl,
         sort_order: 0,
       });
 
@@ -380,6 +406,12 @@ export const supabaseRepository: Repository = {
 
   async updateProduct(id, input: UpdateProductInput) {
     const client = getClientOrThrow();
+    const normalizedImageUrl =
+      input.image_url === undefined ? undefined : input.image_url ? normalizeImageUrl(input.image_url) : null;
+    if (input.image_url && !normalizedImageUrl) {
+      throw new Error("სურათის ბმული არასწორია.");
+    }
+
     const payload: Record<string, unknown> = {};
 
     Object.entries(input).forEach(([key, value]) => {
@@ -398,7 +430,7 @@ export const supabaseRepository: Repository = {
       }
     }
 
-    if (input.image_url) {
+    if (normalizedImageUrl) {
       const existing = await client
         .from("product_images")
         .select("id")
@@ -413,7 +445,7 @@ export const supabaseRepository: Repository = {
       if (existing.data?.id) {
         const updateImage = await client
           .from("product_images")
-          .update({ url: input.image_url })
+          .update({ url: normalizedImageUrl })
           .eq("id", existing.data.id);
         if (updateImage.error) {
           throw updateImage.error;
@@ -421,7 +453,7 @@ export const supabaseRepository: Repository = {
       } else {
         const createImage = await client
           .from("product_images")
-          .insert({ product_id: id, sort_order: 0, url: input.image_url });
+          .insert({ product_id: id, sort_order: 0, url: normalizedImageUrl });
         if (createImage.error) {
           throw createImage.error;
         }

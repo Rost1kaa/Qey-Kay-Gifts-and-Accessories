@@ -1,4 +1,3 @@
-﻿import Image from "next/image";
 import { Gem, Gift, Sparkles } from "lucide-react";
 
 import { ProductGrid } from "@/components/products/product-grid";
@@ -6,13 +5,16 @@ import { ReviewCard } from "@/components/reviews/review-card";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getCachedCategoryTree, getCachedProductsList, getCachedPublishedReviews } from "@/lib/data/cached";
+import { SmartImage } from "@/components/ui/smart-image";
+import { getCachedPublishedReviews } from "@/lib/data/cached";
+import { getCatalogCategories } from "@/lib/data/categories";
+import { getCatalogProducts } from "@/lib/data/products";
 
 export default async function HomePage() {
   const [categories, featured, allProducts, publishedReviews] = await Promise.all([
-    getCachedCategoryTree(),
-    getCachedProductsList({ featured: true, sort: "newest" }),
-    getCachedProductsList({ sort: "newest" }),
+    getCatalogCategories(),
+    getCatalogProducts({ featured: true, sort: "newest" }),
+    getCatalogProducts({ sort: "newest" }),
     getCachedPublishedReviews(8),
   ]);
 
@@ -23,7 +25,7 @@ export default async function HomePage() {
     <div className="space-y-24 pb-8">
       <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
         <article className="relative min-h-[540px] overflow-hidden border border-neutral-200">
-          <Image
+          <SmartImage
             src={heroProducts[0]?.images[0]?.url ?? "/images/products/linen-gold.svg"}
             alt="მთავარი კოლექცია"
             fill
@@ -47,7 +49,7 @@ export default async function HomePage() {
 
         <div className="grid gap-5">
           <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
-            <Image
+            <SmartImage
               src={heroProducts[1]?.images[0]?.url ?? "/images/products/canvas-blush.svg"}
               alt="აქსესუარების კოლექცია"
               fill
@@ -63,7 +65,7 @@ export default async function HomePage() {
           </article>
 
           <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
-            <Image
+            <SmartImage
               src={heroProducts[2]?.images[0]?.url ?? "/images/products/mosaic-light.svg"}
               alt="ხელნაკეთი კოლექცია"
               fill
@@ -148,7 +150,7 @@ export default async function HomePage() {
 
       <section className="grid gap-5 lg:grid-cols-2">
         <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
-          <Image src="/images/products/gift-warm.svg" alt="კამპანია ერთი" fill className="object-cover" />
+          <SmartImage src="/images/products/gift-warm.svg" alt="კამპანია ერთი" fill className="object-cover" />
           <div className="absolute inset-0 bg-black/35" />
           <div className="absolute bottom-8 left-8 right-8 space-y-3 text-white">
             <p className="text-[11px] uppercase tracking-[0.14em] text-white/75">კამპანია 01</p>
@@ -160,7 +162,7 @@ export default async function HomePage() {
         </article>
 
         <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
-          <Image src="/images/products/atelier-soft.svg" alt="კამპანია ორი" fill className="object-cover" />
+          <SmartImage src="/images/products/atelier-soft.svg" alt="კამპანია ორი" fill className="object-cover" />
           <div className="absolute inset-0 bg-white/75" />
           <div className="absolute bottom-8 left-8 right-8 space-y-3 text-black">
             <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-600">კამპანია 02</p>

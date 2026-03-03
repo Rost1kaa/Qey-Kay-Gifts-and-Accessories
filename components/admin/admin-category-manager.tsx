@@ -6,6 +6,7 @@ import { type FormEvent, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, selectClassName } from "@/components/ui/input";
 import { HANDMADE_CATEGORY_SLUG, sortSubcategories, sortTopLevelCategories } from "@/lib/category-order";
+import { slugifyKa } from "@/lib/slugifyKa";
 import type { Category } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -38,12 +39,10 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
 
   const [createType, setCreateType] = useState<CreateType>("top");
   const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
   const [parentId, setParentId] = useState("");
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
-  const [editSlug, setEditSlug] = useState("");
   const [editParentId, setEditParentId] = useState("");
 
   const [message, setMessage] = useState<string | null>(null);
@@ -53,7 +52,15 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
   }, [categories]);
 
   const subcategories = useMemo(() => {
-    return sortSubcategoriesWithParents(categories.filter((category) => Boolean(category.parent_id)), topLevelCategories);
+    const filtered = categories.filter((category) => {
+      if (!category.parent_id) {
+        return false;
+      }
+      const parent = topLevelCategories.find((top) => top.id === category.parent_id);
+      return parent?.slug !== HANDMADE_CATEGORY_SLUG;
+    });
+
+    return sortSubcategoriesWithParents(filtered, topLevelCategories);
   }, [categories, topLevelCategories]);
 
   const parentById = useMemo(() => {
@@ -74,7 +81,6 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
 
   function resetCreateForm() {
     setName("");
-    setSlug("");
     setParentId("");
     setCreateType("top");
   }
@@ -106,7 +112,6 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
       },
       body: JSON.stringify({
         name_ka: name.trim(),
-        slug: slug.trim() || undefined,
         parent_id: createType === "sub" ? parentId : null,
       }),
     });
@@ -126,7 +131,6 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
   function startEdit(category: Category) {
     setEditingId(category.id);
     setEditName(category.name_ka);
-    setEditSlug(category.slug);
     setEditParentId(category.parent_id ?? "");
     setMessage(null);
   }
@@ -134,7 +138,6 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
   function cancelEdit() {
     setEditingId(null);
     setEditName("");
-    setEditSlug("");
     setEditParentId("");
   }
 
@@ -164,7 +167,6 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
       },
       body: JSON.stringify({
         name_ka: editName.trim(),
-        slug: editSlug.trim() || undefined,
         parent_id: category.parent_id ? editParentId : null,
       }),
     });
@@ -238,7 +240,9 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
                     {isEditing ? (
                       <>
                         <Input value={editName} onChange={(event) => setEditName(event.target.value)} />
-                        <Input value={editSlug} onChange={(event) => setEditSlug(event.target.value)} />
+                        <p className="rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
+                          /{slugifyKa(editName)}
+                        </p>
                       </>
                     ) : (
                       <>
@@ -298,7 +302,9 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
                     {isEditing ? (
                       <>
                         <Input value={editName} onChange={(event) => setEditName(event.target.value)} />
-                        <Input value={editSlug} onChange={(event) => setEditSlug(event.target.value)} />
+                        <p className="rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
+                          /{slugifyKa(editName)}
+                        </p>
                         <select
                           value={editParentId}
                           onChange={(event) => setEditParentId(event.target.value)}
@@ -389,7 +395,9 @@ export function AdminCategoryManager({ initialCategories }: AdminCategoryManager
           </div>
 
           <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="სახელი" />
-          <Input value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="ლათინური slug" />
+          <p className="rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
+            /{slugifyKa(name)}
+          </p>
 
           {createType === "sub" ? (
             <select value={parentId} onChange={(event) => setParentId(event.target.value)} className={cn(selectClassName)}>

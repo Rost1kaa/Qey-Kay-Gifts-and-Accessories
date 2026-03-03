@@ -5,7 +5,7 @@ export interface UploadResult {
 
 export interface StorageAdapter {
   uploadProductImage(options: {
-    filename: string;
+    extension: string;
     contentType: string;
     body: Buffer;
   }): Promise<UploadResult>;

@@ -25,6 +25,9 @@ export interface CreateProductInput {
   category_id: string;
   subcategory_id: string | null;
   featured: boolean;
+  is_new: boolean;
+  is_sale: boolean;
+  sale_percent: number | null;
   stock: number;
   image_url?: string;
 }
@@ -37,6 +40,9 @@ export interface UpdateProductInput {
   category_id?: string;
   subcategory_id?: string | null;
   featured?: boolean;
+  is_new?: boolean;
+  is_sale?: boolean;
+  sale_percent?: number | null;
   stock?: number;
   image_url?: string;
 }

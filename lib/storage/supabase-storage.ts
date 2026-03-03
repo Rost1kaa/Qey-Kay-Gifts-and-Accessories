@@ -1,23 +1,59 @@
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { randomUUID } from "node:crypto";
+
+import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import type { StorageAdapter } from "@/lib/storage/types";
 
 export class SupabaseStorageAdapter implements StorageAdapter {
   private readonly bucket = "product-images";
+  private bucketReady = false;
+
+  private async ensureBucket() {
+    if (this.bucketReady) {
+      return;
+    }
+
+    const client = createSupabaseAdminClient();
+    const listResult = await client.storage.listBuckets();
+
+    if (listResult.error) {
+      throw new Error(`Storage bucket list error: ${listResult.error.message}`);
+    }
+
+    const exists = (listResult.data ?? []).some((bucket) => bucket.name === this.bucket);
+    if (!exists) {
+      const createResult = await client.storage.createBucket(this.bucket, {
+        public: true,
+        fileSizeLimit: 5 * 1024 * 1024,
+        allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+      });
+
+      if (createResult.error) {
+        throw new Error(
+          `Bucket "${this.bucket}" does not exist. Create it in Supabase Storage. Details: ${createResult.error.message}`,
+        );
+      }
+    }
+
+    this.bucketReady = true;
+  }
 
   async uploadProductImage(options: {
-    filename: string;
+    extension: string;
     contentType: string;
     body: Buffer;
   }) {
-    const client = createSupabaseAdminClient();
-    if (!client) {
-      throw new Error("Supabase admin client is not configured");
-    }
+    await this.ensureBucket();
 
-    const objectPath = `products/${Date.now()}-${options.filename.replace(/[^a-zA-Z0-9.-]/g, "-")}`;
+    const client = createSupabaseAdminClient();
+
+    const now = new Date();
+    const year = now.getUTCFullYear().toString();
+    const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+    const objectPath = `products/${year}/${month}/${randomUUID()}.${options.extension}`;
+
     const upload = await client.storage
       .from(this.bucket)
-      .upload(objectPath, options.body, { contentType: options.contentType });
+      .upload(objectPath, options.body, { contentType: options.contentType, upsert: false });
 
     if (upload.error) {
       throw upload.error;

@@ -1,6 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+import { slugifyKa } from "@/lib/slugifyKa";
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
@@ -15,12 +17,7 @@ export function formatGel(value: number) {
 }
 
 export function toSlug(input: string) {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
+  return slugifyKa(input);
 }
 
 export function safeJsonParse<T>(value: string, fallback: T): T {

@@ -1,4 +1,4 @@
-﻿import { revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { isAdminRequest } from "@/lib/auth/session";
@@ -10,12 +10,12 @@ export const runtime = "nodejs";
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const isAdmin = await isAdminRequest();
   if (!isAdmin) {
-    return NextResponse.json({ error: "áƒ¬áƒ•áƒ“áƒáƒ›áƒ áƒáƒ™áƒ áƒ«áƒáƒšáƒ£áƒšáƒ˜áƒ." }, { status: 403 });
+    return NextResponse.json({ error: "წვდომა აკრძალულია." }, { status: 403 });
   }
 
   const parsed = reviewModerationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "áƒáƒ áƒáƒ¡áƒ¬áƒáƒ áƒ˜ áƒ›áƒáƒ“áƒ”áƒ áƒáƒªáƒ˜áƒ˜áƒ¡ áƒ›áƒáƒœáƒáƒªáƒ”áƒ›áƒ”áƒ‘áƒ˜." }, { status: 400 });
+    return NextResponse.json({ error: "მოდერაციის მონაცემები არასწორია." }, { status: 400 });
   }
 
   const { id } = await params;
@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   });
 
   if (!updated) {
-    return NextResponse.json({ error: "áƒ¨áƒ”áƒ¤áƒáƒ¡áƒ”áƒ‘áƒ áƒ•áƒ”áƒ  áƒ›áƒáƒ˜áƒ«áƒ”áƒ‘áƒœáƒ." }, { status: 404 });
+    return NextResponse.json({ error: "შეფასება ვერ მოიძებნა." }, { status: 404 });
   }
 
   const hydrated = (await repository.listRecentReviews(300)).find((entry) => entry.id === id) ?? null;
@@ -39,7 +39,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const isAdmin = await isAdminRequest();
   if (!isAdmin) {
-    return NextResponse.json({ error: "áƒ¬áƒ•áƒ“áƒáƒ›áƒ áƒáƒ™áƒ áƒ«áƒáƒšáƒ£áƒšáƒ˜áƒ." }, { status: 403 });
+    return NextResponse.json({ error: "წვდომა აკრძალულია." }, { status: 403 });
   }
 
   const { id } = await params;

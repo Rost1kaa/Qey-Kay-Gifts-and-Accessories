@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
-import { ProductGrid } from "@/components/products/product-grid";
+import { ProductBadges } from "@/components/products/product-badges";
 import { ProductDetailImage } from "@/components/products/product-detail-image";
+import { ProductGrid } from "@/components/products/product-grid";
 import { WishlistButton } from "@/components/products/wishlist-button";
 import { ProductPageView } from "@/components/providers/product-page-view";
 import { AppLink } from "@/components/ui/AppLink";
-import { getCachedProductById, getCachedProductsList } from "@/lib/data/cached";
 import { getRepository } from "@/lib/data/repository";
+import { getCatalogProductById, getCatalogProducts } from "@/lib/data/products";
+import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
 
 interface ProductDetailPageProps {
@@ -27,9 +29,9 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     notFound();
   }
 
-  const product = (await getCachedProductById(rawProduct.id)) ?? rawProduct;
+  const product = (await getCatalogProductById(rawProduct.id)) ?? rawProduct;
   const related = (
-    await getCachedProductsList({
+    await getCatalogProducts({
       categorySlug: product.category?.slug,
       sort: "newest",
     })
@@ -38,12 +40,13 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     .slice(0, 4);
 
   const image = product.images[0]?.url ?? "/images/products/mosaic-light.svg";
+  const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
 
   return (
     <div className="space-y-14">
       <ProductPageView path={`/products/${product.slug}`} productId={product.id} />
 
-      <div className="grid gap-10 border border-[#ececec] bg-white p-6 lg:grid-cols-[1fr_0.9fr] lg:p-10">
+      <div className="grid gap-10 border border-neutral-200 bg-white p-6 lg:grid-cols-[1fr_0.9fr] lg:p-10">
         <ProductDetailImage
           product={{
             id: product.id,
@@ -55,14 +58,31 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         />
 
         <div className="space-y-5">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[#555555]">
-            {product.category?.name_ka} / {product.subcategory?.name_ka ?? "ყველა"}
+          <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-600">
+            {product.category?.name_ka}
+            {product.subcategory?.name_ka ? ` / ${product.subcategory.name_ka}` : ""}
           </p>
-          <h1 className="font-editorial text-5xl text-[#111111]">{product.name_ka}</h1>
-          <p className="text-3xl font-semibold text-[#111111]">{formatGel(Number(product.price_gel))}</p>
-          <p className="text-sm leading-8 text-[#555555]">{product.description_ka}</p>
+          <h1 className="font-editorial text-5xl text-black">{product.name_ka}</h1>
 
-          <div className="border border-[#ececec] px-4 py-3 text-xs uppercase tracking-[0.12em] text-[#555555]">
+          <ProductBadges
+            featured={product.featured}
+            isNew={product.is_new}
+            isSale={product.is_sale}
+            salePercent={product.sale_percent}
+          />
+
+          {discountedPrice ? (
+            <div className="space-y-1">
+              <p className="text-3xl font-semibold text-black">{formatGel(discountedPrice)}</p>
+              <p className="text-sm text-neutral-500 line-through">{formatGel(Number(product.price_gel))}</p>
+            </div>
+          ) : (
+            <p className="text-3xl font-semibold text-black">{formatGel(Number(product.price_gel))}</p>
+          )}
+
+          <p className="text-sm leading-8 text-neutral-600">{product.description_ka}</p>
+
+          <div className="border border-neutral-200 px-4 py-3 text-xs uppercase tracking-[0.12em] text-neutral-600">
             მარაგი: {product.stock} ერთეული
           </div>
 
@@ -73,7 +93,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                 id: product.id,
                 slug: product.slug,
                 name: product.name_ka,
-                priceGel: Number(product.price_gel),
+                priceGel: discountedPrice ?? Number(product.price_gel),
                 imageUrl: image,
               }}
             />
@@ -86,8 +106,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
       </div>
 
       <section className="space-y-6">
-        <h2 className="font-editorial text-4xl text-[#111111]">მსგავსი პროდუქტები</h2>
-        <ProductGrid products={related} emptyMessage="მსგავსი პროდუქტი ჯერ არ გვაქვს." />
+        <h2 className="font-editorial text-4xl text-black">მსგავსი პროდუქტები</h2>
+        <ProductGrid products={related} emptyMessage="მსგავსი პროდუქტები ჯერ არ არის." />
       </section>
     </div>
   );

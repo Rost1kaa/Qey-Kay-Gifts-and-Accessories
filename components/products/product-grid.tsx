@@ -9,7 +9,7 @@ interface ProductGridProps {
 export function ProductGrid({ products, emptyMessage }: ProductGridProps) {
   if (products.length === 0) {
     return (
-      <div className="border border-dashed border-[#d6d6d6] bg-white px-6 py-14 text-center text-sm text-[#555555]">
+      <div className="border border-dashed border-neutral-300 bg-white px-6 py-14 text-center text-sm text-neutral-600">
         {emptyMessage ?? "ამ ფილტრებით პროდუქტი ვერ მოიძებნა."}
       </div>
     );

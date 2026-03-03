@@ -1,39 +1,93 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isAdminRequest } from "@/lib/auth/session";
+import { HANDMADE_CATEGORY_SLUG } from "@/lib/category-order";
 import { getRepository } from "@/lib/data/repository";
+import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { applyRevalidation } from "@/lib/revalidation";
+import { slugifyKa, uniqueSlug } from "@/lib/slugifyKa";
 import { productCreateSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  const isAdmin = await isAdminRequest();
-  if (!isAdmin) {
-    return NextResponse.json({ error: "წვდომა აკრძალულია" }, { status: 403 });
-  }
+function jsonError(status: number, error: string, detail?: string) {
+  return NextResponse.json({ error, detail }, { status });
+}
 
-  const products = await getRepository().listProducts({ sort: "newest" });
-  return NextResponse.json({ products });
+export async function GET() {
+  try {
+    const isAdmin = await isAdminRequest();
+    if (!isAdmin) {
+      return jsonError(403, "წვდომა აკრძალულია.");
+    }
+
+    const products = await getRepository().listProducts({ sort: "newest" });
+    return NextResponse.json({ products });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "უცნობი შეცდომა";
+    console.error("[admin-products:get] failed", error);
+    return jsonError(500, "პროდუქტების ჩატვირთვა ვერ შესრულდა.", detail);
+  }
 }
 
 export async function POST(request: NextRequest) {
-  const isAdmin = await isAdminRequest();
-  if (!isAdmin) {
-    return NextResponse.json({ error: "წვდომა აკრძალულია" }, { status: 403 });
+  try {
+    const isAdmin = await isAdminRequest();
+    if (!isAdmin) {
+      return jsonError(403, "წვდომა აკრძალულია.");
+    }
+
+    const parsed = productCreateSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return jsonError(400, "არასწორი მონაცემები.");
+    }
+
+    const payload = parsed.data;
+    const repository = getRepository();
+    const categories = await repository.getCategories();
+    const parentCategory = categories.find((entry) => entry.id === payload.category_id && !entry.parent_id);
+    if (!parentCategory) {
+      return jsonError(400, "კატეგორია არასწორია.");
+    }
+
+    if (payload.subcategory_id) {
+      const subcategory = categories.find((entry) => entry.id === payload.subcategory_id);
+      if (!subcategory || subcategory.parent_id !== payload.category_id) {
+        return jsonError(400, "ქვექატეგორია არასწორია.");
+      }
+    }
+
+    if (parentCategory.slug === HANDMADE_CATEGORY_SLUG && payload.subcategory_id) {
+      return jsonError(400, "ამ კატეგორიას ქვექატეგორიები არ აქვს.");
+    }
+
+    const productSlugs = await repository.listProductSlugs();
+    const slugBase = slugifyKa(payload.slug || payload.name_ka);
+    const slug = uniqueSlug(slugBase, productSlugs.map((entry) => entry.slug));
+    const imageUrl = payload.image_url?.trim() ? normalizeImageUrl(payload.image_url) : null;
+
+    if (payload.image_url?.trim() && !imageUrl) {
+      return jsonError(400, "სურათის ბმული არასწორია. გამოიყენეთ პირდაპირი სურათის URL (jpg/png/webp).");
+    }
+
+    const created = await repository.createProduct({
+      ...payload,
+      slug,
+      subcategory_id: payload.subcategory_id ?? null,
+      image_url: imageUrl ?? undefined,
+      sale_percent: payload.is_sale ? payload.sale_percent ?? null : null,
+    });
+
+    applyRevalidation({
+      productId: created.id,
+      productSlug: created.slug,
+      categorySlug: created.category?.slug,
+    });
+
+    return NextResponse.json({ product: created }, { status: 201 });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "უცნობი შეცდომა";
+    console.error("[admin-products:create] failed", error);
+    return jsonError(500, "პროდუქტის დამატება ვერ შესრულდა.", detail);
   }
-
-  const payload = productCreateSchema.parse(await request.json());
-  const created = await getRepository().createProduct({
-    ...payload,
-    subcategory_id: payload.subcategory_id ?? null,
-  });
-
-  applyRevalidation({
-    productId: created.id,
-    productSlug: created.slug,
-    categorySlug: created.category?.slug,
-  });
-
-  return NextResponse.json({ product: created }, { status: 201 });
 }

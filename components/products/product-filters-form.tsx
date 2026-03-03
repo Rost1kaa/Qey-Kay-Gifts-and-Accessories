@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input, selectClassName } from "@/components/ui/input";
+import { HANDMADE_CATEGORY_SLUG, sortSubcategories, sortTopLevelCategories } from "@/lib/category-order";
 import type { CategoryTreeNode } from "@/lib/types";
 
 interface ProductFiltersFormProps {
@@ -17,17 +18,22 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
   const searchParams = useSearchParams();
 
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const sortedCategories = useMemo(() => sortTopLevelCategories(categories), [categories]);
 
   const options = useMemo(() => {
     const list: Array<{ label: string; value: string }> = [];
-    categories.forEach((category) => {
+    sortedCategories.forEach((category) => {
       list.push({ label: category.name_ka, value: category.slug });
-      category.children.forEach((child) => {
+      if (category.slug === HANDMADE_CATEGORY_SLUG) {
+        return;
+      }
+
+      sortSubcategories(category.slug, category.children).forEach((child) => {
         list.push({ label: `${category.name_ka} / ${child.name_ka}`, value: `${category.slug}:${child.slug}` });
       });
     });
     return list;
-  }, [categories]);
+  }, [sortedCategories]);
 
   function update(params: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString());
@@ -44,7 +50,7 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
   }
 
   return (
-    <div className="border border-[#ededed] bg-white p-4 sm:p-5">
+    <div className="border border-neutral-200 bg-white p-4 sm:p-5">
       <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr_1fr_auto]">
         <Input
           value={search}
@@ -96,7 +102,38 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
           ფილტრი
         </Button>
       </div>
+
+      <div className="mt-4 flex flex-wrap gap-4 text-sm text-black">
+        <label className="inline-flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-black"
+            checked={searchParams.get("new") === "1"}
+            onChange={(event) => update({ new: event.target.checked ? "1" : null })}
+          />
+          <span>ახალი</span>
+        </label>
+
+        <label className="inline-flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-black"
+            checked={searchParams.get("sale") === "1"}
+            onChange={(event) => update({ sale: event.target.checked ? "1" : null })}
+          />
+          <span>ფასდაკლება</span>
+        </label>
+
+        <label className="inline-flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-black"
+            checked={searchParams.get("hit") === "1"}
+            onChange={(event) => update({ hit: event.target.checked ? "1" : null })}
+          />
+          <span>ჰიტი</span>
+        </label>
+      </div>
     </div>
   );
 }
-

@@ -1,24 +1,28 @@
 # UPLOADS
 
-## Current storage mode
-- Product image uploads use host disk storage.
-- Upload endpoint: `POST /api/uploads/image`
-- Saved path format: `public/uploads/yyyy/mm/<unique>.<ext>`
-- Returned URL format: `/uploads/yyyy/mm/<filename>`
+## მიმდინარე რეჟიმი
+- პროდუქტის სურათები იტვირთება **Supabase Storage**-ში.
+- endpoint: `POST /api/uploads/image`
+- bucket: `product-images`
+- path: `products/yyyy/mm/<uuid>.<ext>`
+- პასუხი: `{ "url": "<publicUrl>", "path": "<objectPath>" }`
 
-## Validation
-- Accepted types: `image/jpeg`, `image/png`, `image/webp`
-- Max file size: `5MB`
-- Endpoint is admin-protected.
+## ვალიდაცია
+- ტიპები: `image/jpeg`, `image/png`, `image/webp`
+- მაქსიმალური ზომა: `5MB`
+- endpoint მხოლოდ ადმინისთვისაა ხელმისაწვდომი.
 
-## Integration flow
-1. Admin selects file in product create/edit form.
-2. Client uploads file to `/api/uploads/image`.
-3. API returns `{ url }`.
-4. Form saves `image_url` into product payload.
-5. URL is stored in `product_images.url` in Supabase.
+## საჭირო ENV
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
 
-## Deployment note
-- Host-disk storage works only when deployment environment has persistent disk.
-- Vercel server filesystem is ephemeral; uploaded files are not durable there.
-- For Vercel or serverless environments, migrate uploads to object storage (S3-compatible or Supabase Storage).
+თუ bucket `product-images` არ არსებობს, სერვერი დააბრუნებს გასაგებ შეცდომას.
+
+## UX ნაკადი
+1. ადმინი ირჩევს ფაილს პროდუქტის ფორმაში.
+2. frontend აგზავნის `multipart/form-data` payload-ს (`file` ველი).
+3. backend ატვირთავს ფაილს Supabase Storage-ში.
+4. მიღებული `url` ინახება `product_images.url` ველში.
+
+## Vercel compatibility
+- ეს მიდგომა სრულად თავსებადია Vercel-თან, რადგან ფაილი ინახება გარე object storage-ში და არა ლოკალურ დისკზე.

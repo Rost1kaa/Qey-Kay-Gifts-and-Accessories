@@ -1,6 +1,7 @@
 import { ProductFiltersForm } from "@/components/products/product-filters-form";
 import { ProductGrid } from "@/components/products/product-grid";
-import { getCachedCategoryTree, getCachedProductsList } from "@/lib/data/cached";
+import { getCatalogCategories } from "@/lib/data/categories";
+import { getCatalogProducts } from "@/lib/data/products";
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -9,6 +10,9 @@ interface ProductsPageProps {
     subcategory?: string;
     sort?: "newest" | "price_asc" | "price_desc";
     featured?: string;
+    hit?: string;
+    sale?: string;
+    new?: string;
     min?: string;
     max?: string;
   }>;
@@ -17,13 +21,16 @@ interface ProductsPageProps {
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const params = await searchParams;
   const [categories, products] = await Promise.all([
-    getCachedCategoryTree(),
-    getCachedProductsList({
+    getCatalogCategories(),
+    getCatalogProducts({
       search: params.q,
       categorySlug: params.category,
       subcategorySlug: params.subcategory,
       sort: params.sort || "newest",
       featured: params.featured === "1" ? true : undefined,
+      isHit: params.hit === "1" ? true : undefined,
+      isSale: params.sale === "1" ? true : undefined,
+      isNew: params.new === "1" ? true : undefined,
       minPrice: params.min ? Number(params.min) : undefined,
       maxPrice: params.max ? Number(params.max) : undefined,
     }),
@@ -31,16 +38,16 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   return (
     <div className="space-y-8">
-      <div className="space-y-3 border-b border-[#ececec] pb-6">
-        <h1 className="font-editorial text-5xl text-[#111111]">პროდუქტები</h1>
-        <p className="max-w-2xl text-sm text-[#555555]">
-          თანამედროვე ქართული ბუტიკის კურირებული კატალოგი. ფილტრებით მარტივად მოძებნე ზუსტად ის დიზაინი, რასაც ეძებ.
+      <div className="space-y-3 border-b border-neutral-200 pb-6">
+        <h1 className="font-editorial text-5xl text-black">პროდუქტები</h1>
+        <p className="max-w-2xl text-sm text-neutral-600">
+          აღმოაჩინე ქართული ბუტიკის კურირებული კატალოგი. გამოიყენე ფილტრები და სწრაფად იპოვე სასურველი სტილი.
         </p>
       </div>
 
       <ProductFiltersForm categories={categories} />
 
-      <p className="text-xs uppercase tracking-[0.12em] text-[#555555]">ნაპოვნია {products.length} პროდუქტი</p>
+      <p className="text-xs uppercase tracking-[0.12em] text-neutral-600">ნაპოვნია {products.length} პროდუქტი</p>
 
       <ProductGrid products={products} emptyMessage="ამ პირობებით პროდუქტები არ მოიძებნა." />
     </div>

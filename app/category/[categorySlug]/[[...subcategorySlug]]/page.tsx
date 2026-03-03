@@ -2,8 +2,10 @@ import { notFound } from "next/navigation";
 
 import { ProductGrid } from "@/components/products/product-grid";
 import { AppLink } from "@/components/ui/AppLink";
-import { getCachedCategoryBySlug, getCachedProductsList } from "@/lib/data/cached";
+import { HANDMADE_CATEGORY_SLUG, sortSubcategories } from "@/lib/category-order";
+import { getCatalogCategoryBySlug } from "@/lib/data/categories";
 import { getRepository } from "@/lib/data/repository";
+import { getCatalogProducts } from "@/lib/data/products";
 
 interface CategoryPageProps {
   params: Promise<{
@@ -17,7 +19,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const repository = getRepository();
   const categories = await repository.getCategories();
 
-  const category = await getCachedCategoryBySlug(categorySlug);
+  const category = await getCatalogCategoryBySlug(categorySlug);
   if (!category || category.parent_id) {
     notFound();
   }
@@ -31,20 +33,26 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     notFound();
   }
 
-  const products = await getCachedProductsList({
+  const products = await getCatalogProducts({
     categorySlug,
     subcategorySlug: subcategory?.slug,
     sort: "newest",
   });
 
-  const children = categories.filter((entry) => entry.parent_id === category.id);
+  const children =
+    category.slug === HANDMADE_CATEGORY_SLUG
+      ? []
+      : sortSubcategories(
+          category.slug,
+          categories.filter((entry) => entry.parent_id === category.id),
+        );
 
   return (
     <div className="space-y-8">
-      <div className="space-y-5 border-b border-[#ececec] pb-6">
-        <p className="text-xs uppercase tracking-[0.14em] text-[#555555]">კატეგორია</p>
-        <h1 className="font-editorial text-5xl text-[#111111]">{subcategory?.name_ka ?? category.name_ka}</h1>
-        <p className="text-sm text-[#555555]">{products.length} პროდუქტი</p>
+      <div className="space-y-5 border-b border-neutral-200 pb-6">
+        <p className="text-xs uppercase tracking-[0.14em] text-neutral-600">კატეგორია</p>
+        <h1 className="font-editorial text-5xl text-black">{subcategory?.name_ka ?? category.name_ka}</h1>
+        <p className="text-sm text-neutral-600">{products.length} პროდუქტი</p>
 
         <div className="flex flex-wrap gap-2">
           <AppLink
@@ -69,8 +77,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         </div>
       </div>
 
-      <ProductGrid products={products} emptyMessage="ამ კატეგორიაში პროდუქტი ჯერ არ არის." />
+      <ProductGrid products={products} emptyMessage="ამ კატეგორიაში პროდუქტები ჯერ არ არის." />
     </div>
   );
 }
-

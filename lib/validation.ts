@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const imageUrlSchema = z.string().refine((value) => value.startsWith("/") || /^https?:\/\//i.test(value), {
-  message: "Invalid image URL",
+  message: "სურათის URL არასწორია.",
 });
 
 export const checkoutCreateSchema = z.object({
@@ -23,19 +23,40 @@ export const revalidateSchema = z.object({
   path: z.string().optional(),
 });
 
-export const productCreateSchema = z.object({
+const productBaseSchema = z.object({
   name_ka: z.string().min(2),
-  slug: z.string().min(2),
+  slug: z.string().min(2).optional(),
   description_ka: z.string().min(10),
   price_gel: z.number().positive(),
   category_id: z.string().uuid(),
   subcategory_id: z.string().uuid().nullable().optional(),
   featured: z.boolean(),
+  is_new: z.boolean().default(false),
+  is_sale: z.boolean().default(false),
+  sale_percent: z.number().int().min(1).max(90).nullable().optional(),
   stock: z.number().int().min(0),
   image_url: imageUrlSchema.optional(),
 });
 
-export const productUpdateSchema = productCreateSchema.partial();
+export const productCreateSchema = productBaseSchema.superRefine((value, ctx) => {
+  if (value.is_sale && !value.sale_percent) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "ფასდაკლების პროცენტი სავალდებულოა.",
+      path: ["sale_percent"],
+    });
+  }
+});
+
+export const productUpdateSchema = productBaseSchema.partial().superRefine((value, ctx) => {
+  if (value.is_sale === true && !value.sale_percent) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "ფასდაკლების პროცენტი სავალდებულოა.",
+        path: ["sale_percent"],
+      });
+  }
+});
 
 export const loginSchema = z.object({
   email: z.string().email(),
@@ -60,7 +81,7 @@ export const passwordUpdateSchema = z
     confirmPassword: z.string().min(8),
   })
   .refine((value) => value.newPassword === value.confirmPassword, {
-    message: "პაროლები არ ემთხვევა",
+    message: "პაროლები არ ემთხვევა.",
     path: ["confirmPassword"],
   });
 
