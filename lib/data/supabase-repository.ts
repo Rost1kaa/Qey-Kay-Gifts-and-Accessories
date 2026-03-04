@@ -751,6 +751,94 @@ export const supabaseRepository: Repository = {
     return Array.from(grouped.entries()).map(([day, views]) => ({ day, views }));
   },
 
+  async listTopPaths(days, limit = 10) {
+    const client = getClientOrThrow();
+    const since = new Date();
+    since.setUTCDate(since.getUTCDate() - days + 1);
+
+    const result = await client
+      .from("page_views")
+      .select("path,ts")
+      .gte("ts", since.toISOString());
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    const grouped = new Map<string, number>();
+    (result.data ?? []).forEach((entry: { path: string }) => {
+      const normalizedPath = entry.path.split("?")[0] || entry.path;
+      grouped.set(normalizedPath, (grouped.get(normalizedPath) ?? 0) + 1);
+    });
+
+    return Array.from(grouped.entries())
+      .map(([path, views]) => ({ path, views }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, limit);
+  },
+
+  async listTopProductPages(days, limit = 10) {
+    const client = getClientOrThrow();
+    const since = new Date();
+    since.setUTCDate(since.getUTCDate() - days + 1);
+
+    const viewsResult = await client
+      .from("page_views")
+      .select("product_id,ts")
+      .gte("ts", since.toISOString())
+      .not("product_id", "is", null);
+
+    if (viewsResult.error) {
+      throw viewsResult.error;
+    }
+
+    const grouped = new Map<string, number>();
+    (viewsResult.data ?? []).forEach((entry: { product_id: string | null }) => {
+      if (!entry.product_id) {
+        return;
+      }
+      grouped.set(entry.product_id, (grouped.get(entry.product_id) ?? 0) + 1);
+    });
+
+    const ranked = Array.from(grouped.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit);
+
+    if (ranked.length === 0) {
+      return [];
+    }
+
+    const productIds = ranked.map(([productId]) => productId);
+    const productsResult = await client
+      .from("products")
+      .select("id,slug,name_ka")
+      .in("id", productIds);
+
+    if (productsResult.error) {
+      throw productsResult.error;
+    }
+
+    const byId = new Map(
+      (productsResult.data ?? []).map((product: { id: string; slug: string; name_ka: string }) => [product.id, product]),
+    );
+
+    return ranked
+      .map(([productId, views]) => {
+        const product = byId.get(productId);
+        if (!product) {
+          return null;
+        }
+
+        return {
+          productId,
+          slug: product.slug,
+          name_ka: product.name_ka,
+          views,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  },
+
   async listTrendingProducts(limit) {
     const client = getClientOrThrow();
     const pageViews = await client.from("page_views").select("product_id").not("product_id", "is", null);

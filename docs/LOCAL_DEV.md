@@ -11,6 +11,7 @@ Copy `.env.example` to `.env.local` and set values.
 Minimum setup (Supabase is required):
 ```env
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_GA_MEASUREMENT_ID=
 DATA_PROVIDER=supabase
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...

@@ -72,6 +72,18 @@ export interface DailyPageView {
   views: number;
 }
 
+export interface TopPathView {
+  path: string;
+  views: number;
+}
+
+export interface TopProductView {
+  productId: string;
+  slug: string;
+  name_ka: string;
+  views: number;
+}
+
 export interface Counters {
   products: number;
   categories: number;
@@ -136,6 +148,8 @@ export interface Repository {
 
   trackPageView(view: Omit<PageView, "id" | "ts">): Promise<void>;
   listDailyPageViews(days: number): Promise<DailyPageView[]>;
+  listTopPaths(days: number, limit?: number): Promise<TopPathView[]>;
+  listTopProductPages(days: number, limit?: number): Promise<TopProductView[]>;
   listTrendingProducts(limit: number): Promise<TrendingProduct[]>;
   getCounters(): Promise<Counters>;
 

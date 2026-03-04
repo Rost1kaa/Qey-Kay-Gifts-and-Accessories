@@ -4,6 +4,7 @@ Required keys:
 
 ## Core
 - `NEXT_PUBLIC_SITE_URL`
+- `NEXT_PUBLIC_GA_MEASUREMENT_ID` (optional, GA4)
 - `DATA_PROVIDER` (set to `supabase` for deployment)
 - `REVALIDATE_SECRET`
 

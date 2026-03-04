@@ -11,6 +11,7 @@ const links = [
   { href: "/admin/categories", label: "კატეგორიები" },
   { href: "/admin/orders", label: "შეკვეთები" },
   { href: "/admin/reviews", label: "შეფასებები" },
+  { href: "/admin/analytics", label: "ანალიტიკა" },
   { href: "/admin/monitoring", label: "მონიტორინგი" },
 ];
 

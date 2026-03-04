@@ -1,4 +1,4 @@
-﻿import { BarChart3, Boxes, ClipboardList, MessageSquareQuote, Shapes } from "lucide-react";
+import { BarChart3, Boxes, ChartLine, ClipboardList, MessageSquareQuote, Shapes } from "lucide-react";
 
 import { AppLink } from "@/components/ui/AppLink";
 import { getRepository } from "@/lib/data/repository";
@@ -37,7 +37,7 @@ export default async function AdminDashboardPage() {
         </article>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <AppLink href="/admin/products" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
           <Boxes size={16} />
           პროდუქტები
@@ -53,6 +53,10 @@ export default async function AdminDashboardPage() {
         <AppLink href="/admin/reviews" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
           <MessageSquareQuote size={16} />
           შეფასებები
+        </AppLink>
+        <AppLink href="/admin/analytics" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
+          <ChartLine size={16} />
+          ანალიტიკა
         </AppLink>
         <AppLink href="/admin/monitoring" className="flex items-center gap-2 border border-neutral-200 bg-white p-4 hover:bg-neutral-50">
           <BarChart3 size={16} />
@@ -86,3 +90,4 @@ export default async function AdminDashboardPage() {
     </div>
   );
 }
+

@@ -3,6 +3,7 @@ import { Noto_Sans_Georgian, Noto_Serif_Georgian } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
 
+import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppProviders } from "@/components/providers";
@@ -35,6 +36,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const [categories, currentUser] = await Promise.all([getCachedCategoryTree(), getCurrentUser()]);
   const isAdmin = await getIsAdmin(currentUser);
   const accountHref = currentUser ? "/account" : "/auth/signup";
@@ -43,18 +45,30 @@ export default async function RootLayout({
   return (
     <html lang="ka" suppressHydrationWarning className={`${georgianSerif.variable} ${georgianSans.variable}`}>
       <body suppressHydrationWarning className="bg-white text-[#111111] antialiased">
-        <Script async src="https://www.googletagmanager.com/gtag/js?id=G-JZ1MDNMB6J" strategy="afterInteractive" />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-JZ1MDNMB6J');
-          `}
-        </Script>
+        {gaMeasurementId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga-init" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                window.gtag = gtag;
+                gtag('js', new Date());
+                gtag('config', '${gaMeasurementId}', {
+                  anonymize_ip: true,
+                  send_page_view: false
+                });
+              `}
+            </Script>
+          </>
+        ) : null}
 
         <AppProviders>
           <Suspense fallback={null}>
+            <AnalyticsProvider />
             <PageViewTracker />
           </Suspense>
 

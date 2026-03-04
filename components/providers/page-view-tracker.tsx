@@ -22,7 +22,7 @@ export function PageViewTracker() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/api")) {
+    if (!pathname || pathname.startsWith("/api") || pathname.startsWith("/admin")) {
       return;
     }
 
