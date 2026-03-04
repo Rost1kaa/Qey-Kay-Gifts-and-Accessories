@@ -9,6 +9,7 @@ import ReCAPTCHA from "react-google-recaptcha";
 import { z } from "zod";
 
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
+import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isSupabaseBrowserConfigured, publicEnv } from "@/lib/public-env";
@@ -234,6 +235,14 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         {mode === "signup" ? <PasswordStrength value={passwordValue} className="pt-2" /> : null}
       </label>
+
+      {mode === "login" ? (
+        <div className="text-right">
+          <AppLink href="/forgot-password" className="text-sm text-black hover:text-black hover:underline">
+            დაგავიწყდათ პაროლი?
+          </AppLink>
+        </div>
+      ) : null}
 
       <div className="space-y-2">
         <p className="text-sm text-[#111111]">უსაფრთხოების გადამოწმება</p>
