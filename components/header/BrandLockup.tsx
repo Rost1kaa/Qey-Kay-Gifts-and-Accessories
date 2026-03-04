@@ -36,7 +36,7 @@ export function BrandLockup({
       />
 
       {showTagline ? (
-        <span className={cn("mt-1 text-[12px] tracking-[0.08em] text-neutral-600", taglineClassName)}>{tagline}</span>
+        <span className={cn("mt-1 text-xs leading-tight tracking-wide text-neutral-600 sm:text-sm", taglineClassName)}>{tagline}</span>
       ) : null}
     </div>
   );
