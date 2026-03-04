@@ -44,7 +44,7 @@ export default async function RootLayout({
 
   return (
     <html lang="ka" suppressHydrationWarning className={`${georgianSerif.variable} ${georgianSans.variable}`}>
-      <body suppressHydrationWarning className="bg-white text-[#111111] antialiased">
+      <body suppressHydrationWarning className="bg-white font-sans text-[#111111] antialiased">
         {gaMeasurementId ? (
           <>
             <Script
