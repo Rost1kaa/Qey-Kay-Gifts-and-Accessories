@@ -1,20 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { nanoid } from "nanoid";
 
-const ANON_KEY = "qey_anon_id";
-
-function getAnonId() {
-  const existing = localStorage.getItem(ANON_KEY);
-  if (existing) {
-    return existing;
-  }
-
-  const generated = nanoid(12);
-  localStorage.setItem(ANON_KEY, generated);
-  return generated;
-}
+import { getOrCreateAnonId } from "@/lib/analytics/anon-id";
 
 interface ProductPageViewProps {
   path: string;
@@ -31,7 +19,7 @@ export function ProductPageView({ path, productId }: ProductPageViewProps) {
       body: JSON.stringify({
         path,
         productId,
-        anonId: getAnonId(),
+        anonId: getOrCreateAnonId(),
       }),
     });
   }, [path, productId]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -12,8 +12,6 @@ import { cn } from "@/lib/utils";
 interface TestimonialsSliderProps {
   reviews: ReviewWithAuthor[];
 }
-
-type SlideDirection = 1 | -1;
 
 function getSlidesPerView(width: number) {
   if (width >= 1024) {
@@ -27,38 +25,41 @@ function getSlidesPerView(width: number) {
   return 1;
 }
 
-function getVisibleReviews(reviews: ReviewWithAuthor[], startIndex: number, count: number) {
-  if (reviews.length === 0 || count <= 0) {
+function buildPages(reviews: ReviewWithAuthor[], slidesPerView: number) {
+  if (reviews.length === 0) {
     return [];
   }
 
-  return Array.from({ length: count }, (_, offset) => reviews[(startIndex + offset) % reviews.length]);
+  const safeSlides = Math.max(1, slidesPerView);
+  const totalPages = Math.ceil(reviews.length / safeSlides);
+
+  return Array.from({ length: totalPages }, (_, pageIndex) =>
+    Array.from({ length: safeSlides }, (_, itemIndex) => {
+      const reviewIndex = (pageIndex * safeSlides + itemIndex) % reviews.length;
+      return reviews[reviewIndex];
+    }),
+  );
 }
 
-const slideVariants = {
-  enter: (direction: SlideDirection) => ({
-    opacity: 0,
-    x: direction > 0 ? 42 : -42,
-  }),
-  center: {
-    opacity: 1,
-    x: 0,
-  },
-  exit: (direction: SlideDirection) => ({
-    opacity: 0,
-    x: direction > 0 ? -42 : 42,
-  }),
-};
+function normalizeIndex(index: number, length: number) {
+  if (length <= 0) {
+    return 0;
+  }
+
+  return ((index % length) + length) % length;
+}
 
 export function TestimonialsSlider({ reviews }: TestimonialsSliderProps) {
   const shouldUseSlider = reviews.length >= 4;
-
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [direction, setDirection] = useState<SlideDirection>(1);
-  const [isPaused, setIsPaused] = useState(false);
   const [slidesPerView, setSlidesPerView] = useState(1);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
     function syncViewport() {
       setSlidesPerView(getSlidesPerView(window.innerWidth));
     }
@@ -68,51 +69,44 @@ export function TestimonialsSlider({ reviews }: TestimonialsSliderProps) {
     return () => window.removeEventListener("resize", syncViewport);
   }, []);
 
+  const pages = useMemo(() => buildPages(reviews, slidesPerView), [reviews, slidesPerView]);
+  const totalPages = pages.length;
+  const normalizedActiveIndex = normalizeIndex(activeIndex, totalPages);
+
   useEffect(() => {
-    if (!shouldUseSlider || isPaused || reviews.length === 0) {
+    if (!shouldUseSlider || isPaused || totalPages <= 1) {
       return;
     }
 
     const interval = window.setInterval(() => {
-      setDirection(1);
-      setActiveIndex((current) => (current + 1) % reviews.length);
+      setActiveIndex((current) => current + 1);
     }, 5000);
 
     return () => window.clearInterval(interval);
-  }, [isPaused, reviews.length, shouldUseSlider]);
-
-  const normalizedActiveIndex = reviews.length === 0 ? 0 : activeIndex % reviews.length;
-
-  const visibleReviews = useMemo(
-    () => (shouldUseSlider ? getVisibleReviews(reviews, normalizedActiveIndex, slidesPerView) : reviews),
-    [normalizedActiveIndex, reviews, shouldUseSlider, slidesPerView],
-  );
+  }, [isPaused, shouldUseSlider, totalPages]);
 
   function goNext() {
-    if (reviews.length === 0) {
+    if (totalPages <= 1) {
       return;
     }
 
-    setDirection(1);
-    setActiveIndex((current) => (current + 1) % reviews.length);
+    setActiveIndex((current) => (current + 1) % totalPages);
   }
 
   function goPrev() {
-    if (reviews.length === 0) {
+    if (totalPages <= 1) {
       return;
     }
 
-    setDirection(-1);
-    setActiveIndex((current) => (current - 1 + reviews.length) % reviews.length);
+    setActiveIndex((current) => current - 1);
   }
 
-  function goTo(index: number) {
-    if (index === normalizedActiveIndex || index < 0 || index >= reviews.length) {
+  function goToPage(pageIndex: number) {
+    if (totalPages <= 1) {
       return;
     }
 
-    setDirection(index > normalizedActiveIndex ? 1 : -1);
-    setActiveIndex(index);
+    setActiveIndex(pageIndex);
   }
 
   return (
@@ -135,22 +129,33 @@ export function TestimonialsSlider({ reviews }: TestimonialsSliderProps) {
           onBlurCapture={() => setIsPaused(false)}
         >
           <div className="overflow-hidden">
-            <AnimatePresence mode="wait" initial={false} custom={direction}>
-              <motion.div
-                key={`${normalizedActiveIndex}-${slidesPerView}`}
-                custom={direction}
-                variants={slideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.6, ease: "easeInOut" }}
-                className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-              >
-                {visibleReviews.map((review, index) => (
-                  <ReviewCard key={`${review.id}-${index}`} review={review} className="h-full text-left" />
-                ))}
-              </motion.div>
-            </AnimatePresence>
+            <motion.div
+              className="flex"
+              animate={{ x: `-${normalizedActiveIndex * 100}%` }}
+              transition={{
+                ease: "easeInOut",
+                duration: 0.6,
+              }}
+            >
+              {pages.map((pageReviews, pageIndex) => (
+                <div key={pageIndex} className="w-full shrink-0 px-1">
+                  <div
+                    className="grid gap-4"
+                    style={{
+                      gridTemplateColumns: `repeat(${slidesPerView}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {pageReviews.map((review, reviewIndex) => (
+                      <ReviewCard
+                        key={`${review.id}-${pageIndex}-${reviewIndex}`}
+                        review={review}
+                        className="h-full text-left"
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </motion.div>
           </div>
 
           <div className="flex items-center justify-center gap-3">
@@ -166,15 +171,15 @@ export function TestimonialsSlider({ reviews }: TestimonialsSliderProps) {
             </Button>
 
             <div className="flex items-center gap-2">
-              {reviews.map((review, index) => (
+              {Array.from({ length: totalPages }).map((_, pageIndex) => (
                 <button
-                  key={review.id}
+                  key={pageIndex}
                   type="button"
-                  onClick={() => goTo(index)}
-                  aria-label={`${index + 1} შეფასება`}
+                  onClick={() => goToPage(pageIndex)}
+                  aria-label={`${pageIndex + 1} გვერდი`}
                   className={cn(
                     "h-2.5 w-2.5 cursor-pointer rounded-full border border-black transition-colors",
-                    normalizedActiveIndex === index ? "bg-black" : "bg-white hover:bg-neutral-200",
+                    normalizedActiveIndex === pageIndex ? "bg-black" : "bg-white hover:bg-neutral-200",
                   )}
                 />
               ))}

@@ -1,21 +1,9 @@
 "use client";
 
-import { nanoid } from "nanoid";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
-const ANON_KEY = "qey_anon_id";
-
-function getAnonId() {
-  const existing = localStorage.getItem(ANON_KEY);
-  if (existing) {
-    return existing;
-  }
-
-  const generated = nanoid(12);
-  localStorage.setItem(ANON_KEY, generated);
-  return generated;
-}
+import { getOrCreateAnonId } from "@/lib/analytics/anon-id";
 
 export function PageViewTracker() {
   const pathname = usePathname();
@@ -26,7 +14,7 @@ export function PageViewTracker() {
       return;
     }
 
-    const anonId = getAnonId();
+    const anonId = getOrCreateAnonId();
     const search = searchParams?.toString();
     const fullPath = search ? `${pathname}?${search}` : pathname;
 
