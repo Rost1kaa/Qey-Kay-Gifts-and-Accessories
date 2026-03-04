@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
+
 import { ProductFiltersForm } from "@/components/products/product-filters-form";
 import { ProductGrid } from "@/components/products/product-grid";
 import { getCatalogCategories } from "@/lib/data/categories";
 import { getCatalogProducts } from "@/lib/data/products";
+
+export const metadata: Metadata = {
+  title: "პროდუქტები",
+  description: "დაათვალიერე Qey-ს პროდუქტები: საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები.",
+};
 
 interface ProductsPageProps {
   searchParams: Promise<{

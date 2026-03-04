@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ProductGrid } from "@/components/products/product-grid";
@@ -12,6 +13,43 @@ interface CategoryPageProps {
     categorySlug: string;
     subcategorySlug?: string[];
   }>;
+}
+
+export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+  const { categorySlug, subcategorySlug } = await params;
+  const repository = getRepository();
+  const category = await getCatalogCategoryBySlug(categorySlug);
+
+  if (!category || category.parent_id) {
+    return {
+      title: "კატეგორია ვერ მოიძებნა",
+      description: "მითითებული კატეგორია ვერ მოიძებნა.",
+    };
+  }
+
+  const subSlug = subcategorySlug?.[0];
+  const categories = await repository.getCategories();
+  const subcategory = subSlug
+    ? categories.find((entry) => entry.slug === subSlug && entry.parent_id === category.id)
+    : null;
+
+  const title = subcategory?.name_ka ?? category.name_ka;
+  const description = `${title} — Qey-ს კატეგორია. აღმოაჩინეთ ელეგანტური საჩუქრები და აქსესუარები.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      title,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
 }
 
 export default async function CategoryPage({ params }: CategoryPageProps) {

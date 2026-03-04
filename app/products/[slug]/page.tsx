@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { ProductBadges } from "@/components/products/product-badges";
@@ -16,6 +18,40 @@ interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
+const getRawProductBySlug = cache(async (slug: string) => getRepository().getProductBySlug(slug));
+
+export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getRawProductBySlug(slug);
+
+  if (!product) {
+    return {
+      title: "პროდუქტი ვერ მოიძებნა",
+      description: "მითითებული პროდუქტი ვერ მოიძებნა.",
+    };
+  }
+
+  const primaryImage = [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
+  const description = product.description_ka.slice(0, 160);
+
+  return {
+    title: product.name_ka,
+    description,
+    openGraph: {
+      type: "website",
+      title: product.name_ka,
+      description,
+      images: primaryImage ? [{ url: primaryImage, alt: product.name_ka }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: product.name_ka,
+      description,
+      images: primaryImage ? [primaryImage] : undefined,
+    },
+  };
+}
+
 export async function generateStaticParams() {
   const slugs = await getRepository().listProductSlugs();
   return slugs.map((entry) => ({ slug: entry.slug }));
@@ -23,7 +59,7 @@ export async function generateStaticParams() {
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { slug } = await params;
-  const rawProduct = await getRepository().getProductBySlug(slug);
+  const rawProduct = await getRawProductBySlug(slug);
 
   if (!rawProduct) {
     notFound();

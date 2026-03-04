@@ -27,8 +27,55 @@ const georgianSans = Noto_Sans_Georgian({
 });
 
 export const metadata: Metadata = {
-  title: "Qey - საჩუქრები და აქსესუარები",
-  description: "პრემიუმ ქართული ბუტიკის ონლაინ მაღაზია საჩუქრებისთვის და აქსესუარებისთვის.",
+  metadataBase: new URL("https://qey.vercel.app"),
+  title: {
+    default: "Qey • ქეი | საჩუქრები და აქსესუარები",
+    template: "%s | Qey",
+  },
+  description:
+    "Qey • ქეი — ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ უნიკალური ქართული ბუტიკური კოლექცია.",
+  keywords: [
+    "საჩუქრები",
+    "ქართული საჩუქრები",
+    "აქსესუარები",
+    "ხელნაკეთი ნივთები",
+    "gift shop georgia",
+    "boutique gifts",
+    "Qey gifts",
+  ],
+  authors: [{ name: "Qey" }],
+  creator: "Qey",
+  openGraph: {
+    type: "website",
+    locale: "ka_GE",
+    url: "https://qey.vercel.app",
+    title: "Qey • ქეი | საჩუქრები და აქსესუარები",
+    description: "აღმოაჩინეთ ელეგანტური საჩუქრები, ხელნაკეთი ნივთები და თანამედროვე აქსესუარები.",
+    siteName: "Qey",
+    images: [
+      {
+        url: "/icons/android-chrome-512x512.png",
+        width: 512,
+        height: 512,
+        alt: "Qey საჩუქრების მაღაზია",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Qey • ქეი | საჩუქრები და აქსესუარები",
+    description: "ელეგანტური საჩუქრები და უნიკალური აქსესუარები.",
+    images: ["/icons/android-chrome-512x512.png"],
+  },
+  icons: {
+    icon: [
+      { url: "/icons/favicon.ico" },
+      { url: "/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  manifest: "/icons/site.webmanifest",
 };
 
 export default async function RootLayout({

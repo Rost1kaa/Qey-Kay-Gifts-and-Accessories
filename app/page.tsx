@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Gem, Gift, Sparkles } from "lucide-react";
 
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
@@ -9,6 +10,12 @@ import { SmartImage } from "@/components/ui/smart-image";
 import { getCatalogCategories } from "@/lib/data/categories";
 import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
 import { getCatalogProducts } from "@/lib/data/products";
+
+export const metadata: Metadata = {
+  title: "მთავარი",
+  description:
+    "Qey • ქეი — ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ ქართული ბუტიკური კოლექცია.",
+};
 
 export default async function HomePage() {
   const [categories, allProducts, heroBlocks] = await Promise.all([
