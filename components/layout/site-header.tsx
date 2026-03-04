@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ChevronDown, Heart, Menu, Search, Shield, ShoppingBag, UserRound, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -70,7 +70,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               size="icon"
               onClick={() => setIsMobileOpen((current) => !current)}
               className="border border-neutral-200 lg:hidden"
-              aria-label={isMobileOpen ? "მენიუს დახურვა" : "მენიუს გახსნა"}
+              aria-label={isMobileOpen ? "áƒ›áƒ”áƒœáƒ˜áƒ£áƒ¡ áƒ“áƒáƒ®áƒ£áƒ áƒ•áƒ" : "áƒ›áƒ”áƒœáƒ˜áƒ£áƒ¡ áƒ’áƒáƒ®áƒ¡áƒœáƒ"}
               aria-expanded={isMobileOpen}
             >
               {isMobileOpen ? <X size={20} /> : <Menu size={20} />}
@@ -78,10 +78,9 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             <div className="hidden h-10 w-10 lg:block" aria-hidden="true" />
           </div>
 
-          <AppLink href="/" className="justify-self-center no-underline hover:text-black" aria-label={`${BRAND.alt} მთავარი`}>
+          <AppLink href="/" className="justify-self-center no-underline hover:text-black" aria-label={`${BRAND.alt} áƒ›áƒ—áƒáƒ•áƒáƒ áƒ˜`}>
             <BrandLockup
               logoSrc={BRAND.logoSrc}
-              fallbackLogoSrc={BRAND.fallbackLogoSrc}
               brandAlt={BRAND.alt}
               tagline={BRAND.tagline}
               taglineClassName="hidden whitespace-nowrap sm:block"
@@ -89,12 +88,12 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           </AppLink>
 
           <div className="flex items-center justify-self-end gap-1.5 sm:gap-2">
-            <AppLink href="/products" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ძიება">
+            <AppLink href="/products" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="áƒ«áƒ˜áƒ”áƒ‘áƒ">
               <Search size={20} />
             </AppLink>
 
             {isAdmin ? (
-              <AppLink href="/admin" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ადმინ პანელი">
+              <AppLink href="/admin" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="áƒáƒ“áƒ›áƒ˜áƒœ áƒžáƒáƒœáƒ”áƒšáƒ˜">
                 <Shield size={20} />
               </AppLink>
             ) : null}
@@ -103,28 +102,28 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               <UserRound size={20} />
             </AppLink>
 
-            <AppLink href="/wishlist" className={`${iconButtonClass} relative`} aria-label="რჩეულები">
+            <AppLink href="/wishlist" className={`${iconButtonClass} relative`} aria-label="áƒ áƒ©áƒ”áƒ£áƒšáƒ”áƒ‘áƒ˜">
               <Heart size={20} />
               <WishlistSummaryBadge />
             </AppLink>
 
-            <AppLink href="/cart" className={`${iconButtonClass} relative`} aria-label="კალათა">
+            <AppLink href="/cart" className={`${iconButtonClass} relative`} aria-label="áƒ™áƒáƒšáƒáƒ—áƒ">
               <ShoppingBag size={20} />
               <CartSummaryBadge />
             </AppLink>
           </div>
         </div>
 
-        <nav ref={desktopNavRef} className="hidden lg:block" aria-label="მთავარი ნავიგაცია">
+        <nav ref={desktopNavRef} className="hidden lg:block" aria-label="áƒ›áƒ—áƒáƒ•áƒáƒ áƒ˜ áƒœáƒáƒ•áƒ˜áƒ’áƒáƒªáƒ˜áƒ">
           <ul className="flex h-14 items-center justify-center gap-8 text-sm leading-7 text-black xl:gap-10">
             <li>
               <AppLink href="/" className="no-underline hover:text-neutral-600">
-                მთავარი
+                áƒ›áƒ—áƒáƒ•áƒáƒ áƒ˜
               </AppLink>
             </li>
             <li>
               <AppLink href="/products" className="no-underline hover:text-neutral-600">
-                პროდუქტები
+                áƒžáƒ áƒáƒ“áƒ£áƒ¥áƒ¢áƒ”áƒ‘áƒ˜
               </AppLink>
             </li>
 
@@ -218,7 +217,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
 
             <li>
               <AppLink href="/#contact" className="no-underline hover:text-neutral-600">
-                კონტაქტი
+                áƒ™áƒáƒœáƒ¢áƒáƒ¥áƒ¢áƒ˜
               </AppLink>
             </li>
           </ul>
@@ -229,16 +228,16 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             isMobileOpen ? "max-h-[38rem] opacity-100" : "max-h-0 opacity-0"
           }`}
         >
-          <nav className="px-1 pb-5 pt-4" aria-label="მობილური ნავიგაცია">
+          <nav className="px-1 pb-5 pt-4" aria-label="áƒ›áƒáƒ‘áƒ˜áƒšáƒ£áƒ áƒ˜ áƒœáƒáƒ•áƒ˜áƒ’áƒáƒªáƒ˜áƒ">
             <ul className="space-y-1">
               <li>
                 <AppLink href="/" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
-                  მთავარი
+                  áƒ›áƒ—áƒáƒ•áƒáƒ áƒ˜
                 </AppLink>
               </li>
               <li>
                 <AppLink href="/products" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
-                  პროდუქტები
+                  áƒžáƒ áƒáƒ“áƒ£áƒ¥áƒ¢áƒ”áƒ‘áƒ˜
                 </AppLink>
               </li>
 
@@ -311,7 +310,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
 
               <li>
                 <AppLink href="/#contact" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
-                  კონტაქტი
+                  áƒ™áƒáƒœáƒ¢áƒáƒ¥áƒ¢áƒ˜
                 </AppLink>
               </li>
             </ul>

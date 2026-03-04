@@ -1,7 +1,6 @@
 ﻿"use client";
 
 import Image from "next/image";
-import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -9,7 +8,6 @@ interface BrandLockupProps {
   logoSrc: string;
   brandAlt: string;
   tagline: string;
-  fallbackLogoSrc?: string;
   className?: string;
   logoClassName?: string;
   taglineClassName?: string;
@@ -20,29 +18,21 @@ export function BrandLockup({
   logoSrc,
   brandAlt,
   tagline,
-  fallbackLogoSrc,
   className,
   logoClassName,
   taglineClassName,
   showTagline = true,
 }: BrandLockupProps) {
-  const [currentLogoSrc, setCurrentLogoSrc] = useState(logoSrc);
-
   return (
     <div className={cn("flex flex-col items-center text-center", className)}>
       <Image
-        src={currentLogoSrc}
+        src={logoSrc}
         alt={brandAlt}
         width={240}
         height={72}
         priority
         sizes="(max-width: 640px) 128px, (max-width: 1024px) 160px, 190px"
         className={cn("h-8 w-auto select-none sm:h-9 lg:h-10", logoClassName)}
-        onError={() => {
-          if (fallbackLogoSrc && currentLogoSrc !== fallbackLogoSrc) {
-            setCurrentLogoSrc(fallbackLogoSrc);
-          }
-        }}
       />
 
       {showTagline ? (
