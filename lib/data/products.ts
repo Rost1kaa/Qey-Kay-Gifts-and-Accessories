@@ -27,3 +27,19 @@ export async function getCatalogProductById(productId: string): Promise<ProductW
   const product = await getCachedProductById(productId);
   return product ? withPrimaryImage(product) : null;
 }
+
+export function getRecentProducts(
+  products: ProductWithPrimaryImage[],
+  options: {
+    days: number;
+    limit: number;
+  },
+): ProductWithPrimaryImage[] {
+  const { days, limit } = options;
+  const since = Date.now() - days * 24 * 60 * 60 * 1000;
+
+  return products
+    .filter((product) => new Date(product.created_at).getTime() >= since)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit);
+}

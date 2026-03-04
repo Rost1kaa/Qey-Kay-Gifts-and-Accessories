@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { Gem, Gift, Sparkles } from "lucide-react";
 
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
-import { ProductGrid } from "@/components/products/product-grid";
+import { HomeProductsCarousel } from "@/components/products/home-products-carousel";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SmartImage } from "@/components/ui/smart-image";
 import { getCatalogCategories } from "@/lib/data/categories";
 import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
-import { getCatalogProducts } from "@/lib/data/products";
+import { getCatalogProducts, getRecentProducts } from "@/lib/data/products";
 
 export const metadata: Metadata = {
   title: "მთავარი",
@@ -25,7 +25,7 @@ export default async function HomePage() {
   ]);
 
   const featured = allProducts.filter((product) => product.featured);
-  const newArrivals = allProducts.slice(0, 8);
+  const newArrivals = getRecentProducts(allProducts, { days: 7, limit: 10 });
 
   return (
     <div className="space-y-24 pb-8">
@@ -140,25 +140,26 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="space-y-6">
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="font-serif text-4xl text-black">გამორჩეული არჩევანი</h2>
-          <AppLink href="/products" className="text-xs uppercase tracking-[0.12em]">
-            ყველა პროდუქტი
-          </AppLink>
-        </div>
-        <ProductGrid products={featured.slice(0, 8)} />
-      </section>
+      <HomeProductsCarousel
+        title="გამორჩეული არჩევანი"
+        products={featured}
+        viewAllHref="/products"
+        viewAllLabel="ყველა პროდუქტი"
+        emptyMessage="გამორჩეული პროდუქტები ამ ეტაპზე არ არის."
+      />
 
       <section className="border border-black bg-black px-6 py-8 text-center text-white">
         <p className="text-xs uppercase tracking-[0.18em] text-white/70">პერსონალური მომსახურება</p>
         <p className="mt-3 font-serif text-3xl">ყველა შეკვეთას მოყვება პრემიუმ შეფუთვა</p>
       </section>
 
-      <section className="space-y-6">
-        <h2 className="font-serif text-4xl text-black">ახალი შემოსულობა</h2>
-        <ProductGrid products={newArrivals} />
-      </section>
+      <HomeProductsCarousel
+        title="ახალი შემოსულობა"
+        products={newArrivals}
+        viewAllHref="/products"
+        viewAllLabel="ყველა პროდუქტი"
+        emptyMessage="ბოლო 7 დღეში დამატებული პროდუქტი ჯერ არ არის."
+      />
 
       <TestimonialsCarousel />
 
