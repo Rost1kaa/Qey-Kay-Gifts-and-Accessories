@@ -6,6 +6,9 @@ const envSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
   RECAPTCHA_SECRET_KEY: z.string().optional(),
   REVALIDATE_SECRET: z.string().default("local-revalidate-secret"),
   ADMIN_EMAILS: z.string().default("admin@example.com"),
@@ -56,6 +59,21 @@ export function getMissingSupabaseEnvKeys() {
 export function getSupabaseConfigErrorMessage() {
   const missing = getMissingSupabaseEnvKeys();
   return `Supabase configuration missing. Set: ${missing.join(", ")}.`;
+}
+
+export const requiredCloudinaryEnvKeys = [
+  "CLOUDINARY_CLOUD_NAME",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET",
+] as const;
+
+export function getMissingCloudinaryEnvKeys() {
+  return requiredCloudinaryEnvKeys.filter((key) => !env[key]);
+}
+
+export function getCloudinaryConfigErrorMessage() {
+  const missing = getMissingCloudinaryEnvKeys();
+  return `Cloudinary configuration missing. Set: ${missing.join(", ")}.`;
 }
 
 export const adminEmailSet = new Set(

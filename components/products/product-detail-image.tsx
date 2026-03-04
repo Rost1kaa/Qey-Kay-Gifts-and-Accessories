@@ -43,6 +43,8 @@ export function ProductDetailImage({ product }: ProductDetailImageProps) {
         alt={product.name}
         width={880}
         height={980}
+        optimizeWidth={1200}
+        optimizeHeight={1400}
         className="h-full w-full cursor-pointer object-cover transition duration-500 group-hover:scale-[1.02]"
         priority
       />

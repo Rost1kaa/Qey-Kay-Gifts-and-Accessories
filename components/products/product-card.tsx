@@ -51,6 +51,8 @@ export function ProductCard({ product }: ProductCardProps) {
             alt={product.name_ka}
             fill
             sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
+            optimizeWidth={800}
+            optimizeHeight={1000}
             className="object-cover transition duration-500 group-hover:scale-[1.03]"
           />
         </AppLink>

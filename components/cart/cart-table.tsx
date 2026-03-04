@@ -28,7 +28,15 @@ export function CartTable() {
             key={item.productId}
             className="grid items-center gap-4 border border-neutral-200 bg-white p-4 sm:grid-cols-[96px_1fr_auto_auto_auto]"
           >
-            <SmartImage src={item.imageUrl} alt={item.name} width={96} height={96} className="h-20 w-20 object-cover" />
+            <SmartImage
+              src={item.imageUrl}
+              alt={item.name}
+              width={96}
+              height={96}
+              optimizeWidth={240}
+              optimizeHeight={240}
+              className="h-20 w-20 object-cover"
+            />
 
             <div>
               <AppLink href={`/products/${item.slug}`} className="font-medium no-underline hover:opacity-70">

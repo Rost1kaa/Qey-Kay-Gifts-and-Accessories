@@ -1,19 +1,38 @@
+import type { UploadApiResponse } from "cloudinary";
 import { NextResponse } from "next/server";
 
 import { isAdminRequest } from "@/lib/auth/session";
-import { getStorageAdapter } from "@/lib/storage";
+import cloudinary from "@/lib/cloudinary";
+import { getMissingCloudinaryEnvKeys } from "@/lib/env";
 
 export const runtime = "nodejs";
 
 const MAX_UPLOAD_SIZE = 5 * 1024 * 1024;
-const allowedMimeTypes = new Map<string, string>([
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
-]);
+const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function jsonError(status: number, error: string, detail?: string) {
   return NextResponse.json({ error, detail }, { status });
+}
+
+function uploadToCloudinary(buffer: Buffer) {
+  return new Promise<UploadApiResponse>((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "products",
+        resource_type: "image",
+        transformation: [{ quality: "auto", fetch_format: "auto" }],
+      },
+      (error, result) => {
+        if (error || !result) {
+          reject(error ?? new Error("Cloudinary response missing result"));
+          return;
+        }
+        resolve(result);
+      },
+    );
+
+    stream.end(buffer);
+  });
 }
 
 export async function POST(request: Request) {
@@ -23,6 +42,15 @@ export async function POST(request: Request) {
       return jsonError(403, "წვდომა აკრძალულია.");
     }
 
+    const missingCloudinary = getMissingCloudinaryEnvKeys();
+    if (missingCloudinary.length > 0) {
+      return jsonError(
+        500,
+        "Cloudinary კონფიგურაცია არ არის დასრულებული.",
+        `აკლია: ${missingCloudinary.join(", ")}`,
+      );
+    }
+
     const form = await request.formData();
     const file = form.get("file");
 
@@ -30,8 +58,7 @@ export async function POST(request: Request) {
       return jsonError(400, "ფაილი ვერ მოიძებნა.");
     }
 
-    const extension = allowedMimeTypes.get(file.type);
-    if (!extension) {
+    if (!allowedMimeTypes.has(file.type)) {
       return jsonError(400, "მხარდაჭერილია მხოლოდ JPG, PNG და WEBP ფორმატები.");
     }
 
@@ -39,35 +66,17 @@ export async function POST(request: Request) {
       return jsonError(400, "ფაილის ზომა არ უნდა აჭარბებდეს 5MB-ს.");
     }
 
-    const body = Buffer.from(await file.arrayBuffer());
-    const result = await getStorageAdapter().uploadProductImage({
-      extension,
-      contentType: file.type,
-      body,
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    const uploaded = await uploadToCloudinary(buffer);
+
+    return NextResponse.json({
+      url: uploaded.secure_url,
+      public_id: uploaded.public_id,
     });
-
-    return NextResponse.json({ url: result.publicUrl, path: result.path });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "უცნობი შეცდომა";
-    const stack = error instanceof Error ? error.stack : undefined;
-    console.error("[upload-image] failed", { message, stack });
-
-    if (message.includes("product-images")) {
-      return jsonError(
-        500,
-        "Storage bucket ვერ მოიძებნა. შექმენით bucket სახელით \"product-images\" Supabase-ში.",
-        message,
-      );
-    }
-
-    if (message.includes("Supabase")) {
-      return jsonError(
-        500,
-        "Supabase კონფიგურაცია არ არის დასრულებული.",
-        message,
-      );
-    }
-
-    return jsonError(500, "სურათის ატვირთვა ვერ შესრულდა.", message);
+    const detail = error instanceof Error ? error.message : "უცნობი შეცდომა";
+    console.error("[upload-image] Cloudinary upload failed", error);
+    return jsonError(500, "სურათის ატვირთვა ვერ შესრულდა", detail);
   }
 }

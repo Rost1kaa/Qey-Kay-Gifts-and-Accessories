@@ -29,6 +29,8 @@ export default async function HomePage() {
             src={heroProducts[0]?.images[0]?.url ?? "/images/products/linen-gold.svg"}
             alt="მთავარი კოლექცია"
             fill
+            optimizeWidth={1800}
+            optimizeHeight={1200}
             className="object-cover"
             priority
           />
@@ -53,6 +55,8 @@ export default async function HomePage() {
               src={heroProducts[1]?.images[0]?.url ?? "/images/products/canvas-blush.svg"}
               alt="აქსესუარების კოლექცია"
               fill
+              optimizeWidth={1200}
+              optimizeHeight={900}
               className="object-cover"
             />
             <div className="absolute inset-0 bg-black/40" />
@@ -69,6 +73,8 @@ export default async function HomePage() {
               src={heroProducts[2]?.images[0]?.url ?? "/images/products/mosaic-light.svg"}
               alt="ხელნაკეთი კოლექცია"
               fill
+              optimizeWidth={1200}
+              optimizeHeight={900}
               className="object-cover"
             />
             <div className="absolute inset-0 bg-white/72" />
@@ -150,7 +156,14 @@ export default async function HomePage() {
 
       <section className="grid gap-5 lg:grid-cols-2">
         <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
-          <SmartImage src="/images/products/gift-warm.svg" alt="კამპანია ერთი" fill className="object-cover" />
+          <SmartImage
+            src="/images/products/gift-warm.svg"
+            alt="კამპანია ერთი"
+            fill
+            optimizeWidth={1500}
+            optimizeHeight={1000}
+            className="object-cover"
+          />
           <div className="absolute inset-0 bg-black/35" />
           <div className="absolute bottom-8 left-8 right-8 space-y-3 text-white">
             <p className="text-[11px] uppercase tracking-[0.14em] text-white/75">კამპანია 01</p>
@@ -162,7 +175,14 @@ export default async function HomePage() {
         </article>
 
         <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
-          <SmartImage src="/images/products/atelier-soft.svg" alt="კამპანია ორი" fill className="object-cover" />
+          <SmartImage
+            src="/images/products/atelier-soft.svg"
+            alt="კამპანია ორი"
+            fill
+            optimizeWidth={1500}
+            optimizeHeight={1000}
+            className="object-cover"
+          />
           <div className="absolute inset-0 bg-white/75" />
           <div className="absolute bottom-8 left-8 right-8 space-y-3 text-black">
             <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-600">კამპანია 02</p>

@@ -3,12 +3,16 @@
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 
+import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary-image";
 import { cn } from "@/lib/utils";
 
 interface SmartImageProps extends Omit<ImageProps, "src"> {
   src: string;
   fallbackSrc?: string;
   wrapperClassName?: string;
+  optimizeWidth?: number;
+  optimizeHeight?: number;
+  optimizeCrop?: "fill" | "limit";
 }
 
 export function SmartImage({
@@ -16,12 +20,20 @@ export function SmartImage({
   fallbackSrc = "/images/products/mosaic-light.svg",
   className,
   wrapperClassName,
+  optimizeWidth,
+  optimizeHeight,
+  optimizeCrop,
   alt,
   ...props
 }: SmartImageProps) {
   const [hasError, setHasError] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const resolvedSrc = hasError ? fallbackSrc : src || fallbackSrc;
+  const optimizedSrc = getCloudinaryOptimizedUrl(resolvedSrc, {
+    width: optimizeWidth,
+    height: optimizeHeight,
+    crop: optimizeCrop,
+  });
 
   return (
     <div className={cn("relative overflow-hidden", wrapperClassName)}>
@@ -34,7 +46,7 @@ export function SmartImage({
       <Image
         {...props}
         alt={alt}
-        src={resolvedSrc}
+        src={optimizedSrc}
         className={cn(className, !loaded && "opacity-0", loaded && "opacity-100", "transition-opacity duration-300")}
         onLoad={(event) => {
           props.onLoad?.(event);

@@ -16,8 +16,8 @@
 - Product cleanup can be done with `npm run db:clear-products` (keeps categories).
 
 ## Uploads
-- Admin image uploads are stored in Supabase Storage bucket `product-images`.
-- Upload object path format: `products/yyyy/mm/<uuid>.<ext>`.
+- Admin image uploads are stored in Cloudinary (`products` folder).
+- Uploading does not use local filesystem or Supabase Storage.
 
 ## Payments
 - UniPAY integration uses Hosted Checkout (`/v1.0/invoices`) with OAuth2 token retrieval (`/connect/token`).

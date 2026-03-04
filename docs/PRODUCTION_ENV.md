@@ -11,7 +11,11 @@ Required keys:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
-- Storage bucket: `product-images` (public bucket for product images)
+
+## Cloudinary
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
 
 ## Admin
 - `ADMIN_EMAILS` (comma-separated list)

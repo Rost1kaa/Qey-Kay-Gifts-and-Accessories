@@ -64,14 +64,13 @@ export function normalizeImageUrl(rawValue?: string | null) {
     return parsed.toString();
   }
 
-  if (DIRECT_IMAGE_EXTENSION.test(parsed.pathname)) {
+  if (host === "res.cloudinary.com") {
     return parsed.toString();
   }
 
-  if (host.endsWith(".supabase.co")) {
+  if (DIRECT_IMAGE_EXTENSION.test(parsed.pathname)) {
     return parsed.toString();
   }
 
   return null;
 }
-
