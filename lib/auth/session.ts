@@ -35,7 +35,8 @@ export async function getCurrentUserRole(): Promise<"customer" | "admin"> {
     return "customer";
   }
 
-  return getRepository().getUserRole(user.id, user.email);
+  const profile = await getRepository().getProfileByUserId(user.id);
+  return profile?.role === "admin" ? "admin" : "customer";
 }
 
 export async function isAdminRequest(): Promise<boolean> {
@@ -48,6 +49,6 @@ export async function isAdminRequest(): Promise<boolean> {
     return false;
   }
 
-  const role = await getRepository().getUserRole(user.id, user.email);
-  return role === "admin";
+  const profile = await getRepository().getProfileByUserId(user.id);
+  return profile?.role === "admin";
 }

@@ -26,7 +26,7 @@ export default async function HomePage() {
       <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
         <article className="relative min-h-[540px] overflow-hidden border border-neutral-200">
           <SmartImage
-            src={heroProducts[0]?.images[0]?.url ?? "/images/products/linen-gold.svg"}
+            src={heroProducts[0]?.primary_image_url ?? "/images/products/linen-gold.svg"}
             alt="მთავარი კოლექცია"
             fill
             optimizeWidth={1800}
@@ -52,7 +52,7 @@ export default async function HomePage() {
         <div className="grid gap-5">
           <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
             <SmartImage
-              src={heroProducts[1]?.images[0]?.url ?? "/images/products/canvas-blush.svg"}
+              src={heroProducts[1]?.primary_image_url ?? "/images/products/canvas-blush.svg"}
               alt="აქსესუარების კოლექცია"
               fill
               optimizeWidth={1200}
@@ -70,7 +70,7 @@ export default async function HomePage() {
 
           <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
             <SmartImage
-              src={heroProducts[2]?.images[0]?.url ?? "/images/products/mosaic-light.svg"}
+              src={heroProducts[2]?.primary_image_url ?? "/images/products/mosaic-light.svg"}
               alt="ხელნაკეთი კოლექცია"
               fill
               optimizeWidth={1200}

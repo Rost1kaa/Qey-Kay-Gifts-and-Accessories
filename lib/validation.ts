@@ -14,6 +14,24 @@ export const checkoutCreateSchema = z.object({
     )
     .min(1),
   anonId: z.string().min(3).max(64).optional(),
+  customer: z.object({
+    full_name: z.string().trim().min(2, "სახელი სავალდებულოა."),
+    phone: z
+      .string()
+      .trim()
+      .min(9, "ტელეფონის ნომერი სავალდებულოა.")
+      .regex(/^[0-9+()\-\s]+$/, "ტელეფონის ფორმატი არასწორია."),
+    country: z.literal("საქართველო"),
+    city: z.string().trim().min(2, "ქალაქი სავალდებულოა."),
+    address_line1: z.string().trim().min(4, "მისამართი სავალდებულოა."),
+    address_line2: z.string().trim().max(200).optional().or(z.literal("")),
+    notes: z.string().trim().max(500).optional().or(z.literal("")),
+  }),
+});
+
+export const adminOrderUpdateSchema = z.object({
+  fulfillment: z.enum(["new", "packing", "shipped", "delivered", "canceled"]).optional(),
+  admin_note: z.string().trim().max(500).nullable().optional(),
 });
 
 export const revalidateSchema = z.object({

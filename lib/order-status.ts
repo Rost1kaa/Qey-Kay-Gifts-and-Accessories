@@ -1,25 +1,19 @@
-﻿import type { OrderStatus } from "@/lib/types";
+import type { OrderStatus } from "@/lib/types";
 
 export const orderStatusLabelMap: Record<OrderStatus, string> = {
-  pending_payment: "მოლოდინში",
+  pending_payment: "გადახდის მოლოდინში",
   paid: "გადახდილი",
   failed: "წარუმატებელი",
   canceled: "გაუქმებული",
-  shipped: "გაგზავნილი",
-  delivered: "მიტანილი",
+  shipped: "გაგზავნილი (ძველი სტატუსი)",
+  delivered: "მიტანილი (ძველი სტატუსი)",
 };
 
 export function getOrderStatusLabel(status: OrderStatus) {
   return orderStatusLabelMap[status] ?? status;
 }
 
-const progressOrder: OrderStatus[] = ["pending_payment", "paid", "shipped", "delivered"];
-
-export function getOrderStatusStep(status: OrderStatus) {
-  const index = progressOrder.indexOf(status);
-  return index === -1 ? 0 : index;
+export function isPaidOrderStatus(status: OrderStatus) {
+  return status === "paid" || status === "shipped" || status === "delivered";
 }
 
-export function isDeliveredStatus(status: OrderStatus) {
-  return status === "delivered";
-}

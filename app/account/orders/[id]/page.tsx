@@ -1,18 +1,12 @@
-﻿import { notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 
-import { ReviewSubmitForm } from "@/components/reviews/review-submit-form";
+import { FulfillmentStatusBadge } from "@/components/orders/fulfillment-status-badge";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { ReviewSubmitForm } from "@/components/reviews/review-submit-form";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { getRepository } from "@/lib/data/repository";
-import { getOrderStatusStep, isDeliveredStatus } from "@/lib/order-status";
+import { getFulfillmentStep, getFulfillmentStatusLabel, getFulfillmentTimeline, isFulfillmentDelivered } from "@/lib/fulfillment-status";
 import { formatGel } from "@/lib/utils";
-
-const timelineSteps = [
-  { key: "pending_payment", label: "მოლოდინში" },
-  { key: "paid", label: "გადახდილი" },
-  { key: "shipped", label: "გაგზავნილი" },
-  { key: "delivered", label: "მიტანილი" },
-] as const;
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -39,8 +33,9 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
   }
 
   const existingReview = await repository.getReviewByOrderId(order.id);
-  const canReview = isDeliveredStatus(order.status) && !existingReview;
-  const currentStep = getOrderStatusStep(order.status);
+  const canReview = isFulfillmentDelivered(order.fulfillment) && !existingReview;
+  const currentStep = getFulfillmentStep(order.fulfillment);
+  const timeline = getFulfillmentTimeline();
 
   return (
     <div className="space-y-6">
@@ -49,26 +44,64 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
           <h1 className="font-editorial text-4xl text-black">შეკვეთა #{order.id.slice(0, 8)}</h1>
           <p className="mt-1 text-sm text-neutral-600">{formatDate(order.created_at)}</p>
         </div>
-        <OrderStatusBadge status={order.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          <OrderStatusBadge status={order.status} />
+          <FulfillmentStatusBadge status={order.fulfillment} />
+        </div>
       </header>
 
       <section className="space-y-4 border border-neutral-200 bg-white p-5 shadow-sm">
-        <h2 className="font-editorial text-2xl text-black">სტატუსის პროგრესი</h2>
+        <h2 className="font-editorial text-2xl text-black">მიტანის პროგრესი</h2>
         <ol className="grid gap-3 sm:grid-cols-4">
-          {timelineSteps.map((step, index) => {
-            const active = index <= currentStep;
+          {timeline.map((step, index) => {
+            const active = order.fulfillment === "canceled" ? false : index <= currentStep;
             return (
               <li
-                key={step.key}
+                key={step}
                 className={`rounded border px-3 py-2 text-sm ${
                   active ? "border-black bg-black text-white" : "border-neutral-200 bg-white text-black"
                 }`}
               >
-                {step.label}
+                {getFulfillmentStatusLabel(step)}
               </li>
             );
           })}
         </ol>
+        {order.fulfillment === "canceled" ? (
+          <p className="text-sm text-neutral-700">შეკვეთა გაუქმებულია.</p>
+        ) : null}
+      </section>
+
+      <section className="space-y-3 border border-neutral-200 bg-white p-5 shadow-sm">
+        <h2 className="font-editorial text-2xl text-black">მიწოდების ინფორმაცია</h2>
+        <dl className="grid gap-2 text-sm text-neutral-700 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">მიმღები</dt>
+            <dd className="mt-1 text-black">{order.customer_name || "-"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">ტელეფონი</dt>
+            <dd className="mt-1 text-black">{order.customer_phone || "-"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">ქვეყანა</dt>
+            <dd className="mt-1 text-black">{order.ship_country || "საქართველო"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">ქალაქი</dt>
+            <dd className="mt-1 text-black">{order.ship_city || "-"}</dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">მისამართი</dt>
+            <dd className="mt-1 text-black">
+              {[order.ship_address1, order.ship_address2].filter(Boolean).join(", ") || "-"}
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">შენიშვნა</dt>
+            <dd className="mt-1 text-black">{order.ship_notes || "-"}</dd>
+          </div>
+        </dl>
       </section>
 
       <section className="space-y-3 border border-neutral-200 bg-white p-5 shadow-sm">
@@ -77,7 +110,9 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
           {order.items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
               <span className="text-sm text-black">{item.product.name_ka}</span>
-              <span className="text-sm text-neutral-600">{item.qty} x {formatGel(Number(item.unit_price_gel))}</span>
+              <span className="text-sm text-neutral-600">
+                {item.qty} x {formatGel(Number(item.unit_price_gel))}
+              </span>
             </li>
           ))}
         </ul>
@@ -98,3 +133,4 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
     </div>
   );
 }
+

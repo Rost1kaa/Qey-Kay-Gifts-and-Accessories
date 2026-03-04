@@ -15,6 +15,7 @@ import type {
   Category,
   CategoryTreeNode,
   CreateOrderInput,
+  FulfillmentStatus,
   Order,
   OrderItem,
   OrderWithItems,
@@ -166,6 +167,25 @@ function applyFilters(products: ProductWithImages[], filters: ProductFilters = {
   return next;
 }
 
+function normalizeOrder(order: Order): Order {
+  const paidAtRaw = (order as Partial<Order>).paid_at;
+
+  return {
+    ...order,
+    total_gel: Number(order.total_gel),
+    fulfillment: ((order as Partial<Order>).fulfillment ?? "new") as FulfillmentStatus,
+    customer_name: (order as Partial<Order>).customer_name ?? null,
+    customer_phone: (order as Partial<Order>).customer_phone ?? null,
+    ship_country: (order as Partial<Order>).ship_country ?? "საქართველო",
+    ship_city: (order as Partial<Order>).ship_city ?? null,
+    ship_address1: (order as Partial<Order>).ship_address1 ?? null,
+    ship_address2: (order as Partial<Order>).ship_address2 ?? null,
+    ship_notes: (order as Partial<Order>).ship_notes ?? null,
+    admin_note: (order as Partial<Order>).admin_note ?? null,
+    paid_at: typeof paidAtRaw === "string" ? paidAtRaw : null,
+  };
+}
+
 async function mapOrder(order: Order): Promise<OrderWithItems> {
   const client = getClientOrThrow();
   const itemsResult = await client.from("order_items").select("*").eq("order_id", order.id);
@@ -187,10 +207,10 @@ async function mapOrder(order: Order): Promise<OrderWithItems> {
   }
 
   const productById = new Map(products.map((product) => [product.id, product]));
+  const normalizedOrder = normalizeOrder(order);
 
   return {
-    ...order,
-    total_gel: Number(order.total_gel),
+    ...normalizedOrder,
     items: items.map((item) => {
       const product = productById.get(item.product_id);
       if (!product) {
@@ -487,6 +507,14 @@ export const supabaseRepository: Repository = {
         total_gel: input.totalGel,
         status: input.status,
         payment_provider: input.paymentProvider,
+        customer_name: input.customer.full_name,
+        customer_phone: input.customer.phone,
+        ship_country: input.customer.country,
+        ship_city: input.customer.city,
+        ship_address1: input.customer.address_line1,
+        ship_address2: input.customer.address_line2 ?? null,
+        ship_notes: input.customer.notes ?? null,
+        fulfillment: "new",
       })
       .select("*")
       .single();
@@ -495,7 +523,7 @@ export const supabaseRepository: Repository = {
       throw result.error;
     }
 
-    return { ...result.data, total_gel: Number(result.data.total_gel) } as Order;
+    return normalizeOrder(result.data as Order);
   },
 
   async addOrderItems(orderId, items) {
@@ -533,6 +561,61 @@ export const supabaseRepository: Repository = {
     if (result.error) {
       throw result.error;
     }
+  },
+
+  async markOrderPaid(orderId) {
+    const client = getClientOrThrow();
+    const existing = await client.from("orders").select("paid_at").eq("id", orderId).maybeSingle();
+    if (existing.error) {
+      throw existing.error;
+    }
+
+    const result = await client
+      .from("orders")
+      .update({
+        status: "paid",
+        paid_at: existing.data?.paid_at ?? new Date().toISOString(),
+        fulfillment: "packing",
+      })
+      .eq("id", orderId);
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async updateOrderForAdmin(orderId, input) {
+    const client = getClientOrThrow();
+    const payload: Record<string, unknown> = {};
+
+    if (input.fulfillment !== undefined) {
+      payload.fulfillment = input.fulfillment;
+    }
+
+    if (input.admin_note !== undefined) {
+      payload.admin_note = input.admin_note;
+    }
+
+    if (Object.keys(payload).length === 0) {
+      return this.getOrderById(orderId);
+    }
+
+    const result = await client
+      .from("orders")
+      .update(payload)
+      .eq("id", orderId)
+      .select("id")
+      .maybeSingle();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    if (!result.data) {
+      return null;
+    }
+
+    return this.getOrderById(orderId);
   },
 
   async getOrderById(orderId) {

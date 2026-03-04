@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input, selectClassName } from "@/components/ui/input";
-import { HANDMADE_CATEGORY_SLUG, sortSubcategories, sortTopLevelCategories } from "@/lib/category-order";
+import { normalizeCategoryTree } from "@/lib/category-order";
 import type { CategoryTreeNode } from "@/lib/types";
 
 interface ProductFiltersFormProps {
@@ -18,22 +18,18 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
   const searchParams = useSearchParams();
 
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
-  const sortedCategories = useMemo(() => sortTopLevelCategories(categories), [categories]);
+  const normalizedCategories = useMemo(() => normalizeCategoryTree(categories), [categories]);
 
-  const options = useMemo(() => {
-    const list: Array<{ label: string; value: string }> = [];
-    sortedCategories.forEach((category) => {
-      list.push({ label: category.name_ka, value: category.slug });
-      if (category.slug === HANDMADE_CATEGORY_SLUG) {
-        return;
-      }
+  const selectedCategoryValue = useMemo(() => {
+    const category = searchParams.get("category");
+    const subcategory = searchParams.get("subcategory");
 
-      sortSubcategories(category.slug, category.children).forEach((child) => {
-        list.push({ label: `${category.name_ka} / ${child.name_ka}`, value: `${category.slug}:${child.slug}` });
-      });
-    });
-    return list;
-  }, [sortedCategories]);
+    if (!category) {
+      return "";
+    }
+
+    return subcategory ? `${category}:${subcategory}` : category;
+  }, [searchParams]);
 
   function update(params: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString());
@@ -64,32 +60,49 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
         />
 
         <select
-          defaultValue={searchParams.get("category") ?? ""}
+          value={selectedCategoryValue}
           onChange={(event) => {
             const value = event.target.value;
             if (!value) {
               update({ category: null, subcategory: null });
               return;
             }
+
             if (!value.includes(":")) {
               update({ category: value, subcategory: null });
               return;
             }
+
             const [category, subcategory] = value.split(":");
             update({ category, subcategory });
           }}
           className={selectClassName}
         >
           <option value="">ყველა კატეგორია</option>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          {normalizedCategories.map((category) => {
+            if (category.children.length === 0) {
+              return (
+                <option key={category.id} value={category.slug}>
+                  {category.name_ka}
+                </option>
+              );
+            }
+
+            return (
+              <optgroup key={category.id} label={category.name_ka}>
+                <option value={category.slug}>{category.name_ka}</option>
+                {category.children.map((child) => (
+                  <option key={child.id} value={`${category.slug}:${child.slug}`}>
+                    {child.name_ka}
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
         </select>
 
         <select
-          defaultValue={searchParams.get("sort") ?? "newest"}
+          value={searchParams.get("sort") ?? "newest"}
           onChange={(event) => update({ sort: event.target.value })}
           className={selectClassName}
         >
@@ -107,7 +120,7 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
         <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-black"
+            className="h-4 w-4 cursor-pointer accent-black"
             checked={searchParams.get("new") === "1"}
             onChange={(event) => update({ new: event.target.checked ? "1" : null })}
           />
@@ -117,7 +130,7 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
         <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-black"
+            className="h-4 w-4 cursor-pointer accent-black"
             checked={searchParams.get("sale") === "1"}
             onChange={(event) => update({ sale: event.target.checked ? "1" : null })}
           />
@@ -127,7 +140,7 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
         <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-black"
+            className="h-4 w-4 cursor-pointer accent-black"
             checked={searchParams.get("hit") === "1"}
             onChange={(event) => update({ hit: event.target.checked ? "1" : null })}
           />
@@ -137,3 +150,4 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
     </div>
   );
 }
+

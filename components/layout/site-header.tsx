@@ -1,12 +1,12 @@
-﻿"use client";
+"use client";
 
 import { ChevronDown, Heart, Menu, Search, Shield, ShoppingBag, UserRound, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CartSummaryBadge } from "@/components/cart/cart-summary-badge";
-import { Button } from "@/components/ui/button";
 import { AppLink } from "@/components/ui/AppLink";
-import { HANDMADE_CATEGORY_SLUG, sortSubcategories, sortTopLevelCategories } from "@/lib/category-order";
+import { Button } from "@/components/ui/button";
+import { normalizeCategoryTree } from "@/lib/category-order";
 import type { CategoryTreeNode } from "@/lib/types";
 
 interface SiteHeaderProps {
@@ -22,14 +22,39 @@ const iconButtonClass =
 export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: SiteHeaderProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [openMobileDropdown, setOpenMobileDropdown] = useState<string | null>(null);
+  const [openDesktopDropdown, setOpenDesktopDropdown] = useState<string | null>(null);
 
-  const dropdownCategories = useMemo(() => {
-    return sortTopLevelCategories(categories).map((category) => ({
-      ...category,
-      children:
-        category.slug === HANDMADE_CATEGORY_SLUG ? [] : sortSubcategories(category.slug, category.children),
-    }));
-  }, [categories]);
+  const navCategories = useMemo(() => normalizeCategoryTree(categories), [categories]);
+  const desktopNavRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    function handleGlobalClick(event: MouseEvent) {
+      if (!desktopNavRef.current) {
+        return;
+      }
+
+      const target = event.target as Node | null;
+      if (!target || desktopNavRef.current.contains(target)) {
+        return;
+      }
+
+      setOpenDesktopDropdown(null);
+    }
+
+    function handleGlobalKeydown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpenDesktopDropdown(null);
+      }
+    }
+
+    document.addEventListener("mousedown", handleGlobalClick);
+    document.addEventListener("keydown", handleGlobalKeydown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleGlobalClick);
+      document.removeEventListener("keydown", handleGlobalKeydown);
+    };
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
@@ -83,8 +108,8 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           </div>
         </div>
 
-        <nav className="hidden border-t border-neutral-100 lg:block" aria-label="მთავარი ნავიგაცია">
-          <ul className="flex h-14 items-center justify-center gap-8 text-sm text-black xl:gap-10">
+        <nav ref={desktopNavRef} className="hidden border-t border-neutral-100 lg:block" aria-label="მთავარი ნავიგაცია">
+          <ul className="flex h-14 items-center justify-center gap-8 text-sm leading-7 text-black xl:gap-10">
             <li>
               <AppLink href="/" className="no-underline hover:text-neutral-600">
                 მთავარი
@@ -96,13 +121,15 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               </AppLink>
             </li>
 
-            {dropdownCategories.map((category) => {
+            {navCategories.map((category) => {
               const hasChildren = category.children.length > 0;
+              const isOpen = openDesktopDropdown === category.slug;
+              const panelId = `desktop-category-panel-${category.slug}`;
 
               if (!hasChildren) {
                 return (
-                  <li key={category.id} className="relative h-full">
-                    <AppLink href={`/category/${category.slug}`} className="flex h-full items-center no-underline hover:text-neutral-600">
+                  <li key={category.id} className="relative">
+                    <AppLink href={`/category/${category.slug}`} className="inline-flex h-14 items-center no-underline hover:text-neutral-600">
                       {category.name_ka}
                     </AppLink>
                   </li>
@@ -110,19 +137,68 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               }
 
               return (
-                <li key={category.id} className="group relative h-full">
-                  <AppLink href={`/category/${category.slug}`} className="flex h-full items-center gap-1 no-underline hover:text-neutral-600">
+                <li
+                  key={category.id}
+                  className="relative"
+                  onMouseEnter={() => setOpenDesktopDropdown(category.slug)}
+                  onMouseLeave={() => setOpenDesktopDropdown((current) => (current === category.slug ? null : current))}
+                  onBlur={(event) => {
+                    const nextTarget = event.relatedTarget as Node | null;
+                    if (!nextTarget || !event.currentTarget.contains(nextTarget)) {
+                      setOpenDesktopDropdown((current) => (current === category.slug ? null : current));
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="inline-flex h-14 cursor-pointer items-center gap-1.5 text-black transition-colors hover:text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2"
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenDesktopDropdown((current) => (current === category.slug ? null : category.slug))}
+                    onFocus={() => setOpenDesktopDropdown(category.slug)}
+                    onKeyDown={(event) => {
+                      if (event.key === " " || event.key === "Enter") {
+                        event.preventDefault();
+                        setOpenDesktopDropdown((current) => (current === category.slug ? null : category.slug));
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        setOpenDesktopDropdown(null);
+                      }
+                    }}
+                  >
                     {category.name_ka}
-                    <ChevronDown size={14} />
-                  </AppLink>
+                    <ChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+                  </button>
 
-                  <div className="pointer-events-none absolute left-1/2 top-full z-40 w-72 -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
-                    <div className="border border-neutral-200 bg-white p-2 shadow-[0_16px_36px_rgba(17,17,17,0.08)]">
+                  <div
+                    id={panelId}
+                    role="menu"
+                    aria-label={category.name_ka}
+                    className={`absolute left-1/2 top-full z-40 w-80 -translate-x-1/2 pt-3 transition-all duration-200 ${
+                      isOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+                    }`}
+                  >
+                    <div className="rounded-xl border border-neutral-200 bg-white p-2.5 shadow-sm">
+                      <AppLink
+                        href={`/category/${category.slug}`}
+                        role="menuitem"
+                        className="block rounded-lg px-3 py-2.5 text-sm font-medium no-underline hover:bg-neutral-50 hover:text-black"
+                        onClick={() => setOpenDesktopDropdown(null)}
+                      >
+                        {category.name_ka}
+                      </AppLink>
+
+                      <div className="my-1 border-t border-neutral-100" />
+
                       {category.children.map((child) => (
                         <AppLink
                           key={child.id}
                           href={`/category/${category.slug}/${child.slug}`}
-                          className="block px-3 py-2 text-sm no-underline hover:bg-neutral-100 hover:text-black"
+                          role="menuitem"
+                          className="block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-neutral-50 hover:text-black"
+                          onClick={() => setOpenDesktopDropdown(null)}
                         >
                           {child.name_ka}
                         </AppLink>
@@ -149,17 +225,17 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           <nav className="px-1 pb-5 pt-4" aria-label="მობილური ნავიგაცია">
             <ul className="space-y-1">
               <li>
-                <AppLink href="/" className="block px-3 py-2 text-sm no-underline" onClick={() => setIsMobileOpen(false)}>
+                <AppLink href="/" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
                   მთავარი
                 </AppLink>
               </li>
               <li>
-                <AppLink href="/products" className="block px-3 py-2 text-sm no-underline" onClick={() => setIsMobileOpen(false)}>
+                <AppLink href="/products" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
                   პროდუქტები
                 </AppLink>
               </li>
 
-              {dropdownCategories.map((category) => {
+              {navCategories.map((category) => {
                 const isOpen = openMobileDropdown === category.slug;
                 const hasChildren = category.children.length > 0;
 
@@ -168,8 +244,11 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                     <li key={category.id}>
                       <AppLink
                         href={`/category/${category.slug}`}
-                        className="block px-3 py-2 text-sm no-underline"
-                        onClick={() => setIsMobileOpen(false)}
+                        className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50"
+                        onClick={() => {
+                          setIsMobileOpen(false);
+                          setOpenMobileDropdown(null);
+                        }}
                       >
                         {category.name_ka}
                       </AppLink>
@@ -178,25 +257,36 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                 }
 
                 return (
-                  <li key={category.id}>
-                    <Button
+                  <li key={category.id} className="rounded-lg border border-neutral-200">
+                    <button
                       type="button"
-                      variant="ghost"
-                      onClick={() => setOpenMobileDropdown((current) => (current === category.slug ? null : category.slug))}
-                      className="flex h-auto w-full items-center justify-between border-transparent px-3 py-2 text-left text-sm font-normal"
+                      className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm text-black transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2"
                       aria-expanded={isOpen}
+                      onClick={() => setOpenMobileDropdown((current) => (current === category.slug ? null : category.slug))}
                     >
                       {category.name_ka}
-                      <ChevronDown size={14} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                    </Button>
+                      <ChevronDown size={15} className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+                    </button>
 
                     <div className={`grid transition-all duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                      <ul className="overflow-hidden border-l border-neutral-200 pl-4">
+                      <ul className="overflow-hidden border-t border-neutral-100 px-3 py-2">
+                        <li>
+                          <AppLink
+                            href={`/category/${category.slug}`}
+                            className="block rounded-lg px-3 py-2 text-sm font-medium no-underline hover:bg-neutral-50"
+                            onClick={() => {
+                              setIsMobileOpen(false);
+                              setOpenMobileDropdown(null);
+                            }}
+                          >
+                            {category.name_ka}
+                          </AppLink>
+                        </li>
                         {category.children.map((child) => (
                           <li key={child.id}>
                             <AppLink
                               href={`/category/${category.slug}/${child.slug}`}
-                              className="block px-3 py-2 text-sm no-underline text-neutral-600"
+                              className="block rounded-lg px-6 py-2 text-sm no-underline text-neutral-700 hover:bg-neutral-50 hover:text-black"
                               onClick={() => {
                                 setIsMobileOpen(false);
                                 setOpenMobileDropdown(null);
@@ -213,7 +303,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               })}
 
               <li>
-                <AppLink href="/#contact" className="block px-3 py-2 text-sm no-underline" onClick={() => setIsMobileOpen(false)}>
+                <AppLink href="/#contact" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
                   კონტაქტი
                 </AppLink>
               </li>
@@ -224,3 +314,4 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
     </header>
   );
 }
+

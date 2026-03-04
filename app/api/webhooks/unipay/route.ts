@@ -37,11 +37,13 @@ export async function POST(request: Request) {
     request.headers.get("x-unipayment-signature") ||
     (typeof payload.signature === "string" ? payload.signature : null);
 
-  const validSignature = verifyUniPaySignature({
-    payload,
-    providedSignature,
-    secret: env.UNIPAY_WEBHOOK_SECRET,
-  });
+  const validSignature = env.UNIPAY_MOCK_MODE
+    ? true
+    : verifyUniPaySignature({
+        payload,
+        providedSignature,
+        secret: env.UNIPAY_WEBHOOK_SECRET,
+      });
 
   if (!validSignature) {
     await repository.log("warn", "unipay_webhook_signature_invalid", {
@@ -94,10 +96,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "თანხა ან ვალუტა არ ემთხვევა" }, { status: 400 });
   }
 
-  const nextStatus = mapUniPayStatus(typeof payload.status === "string" ? payload.status : undefined);
+  const eventType =
+    typeof payload.type === "string"
+      ? payload.type.toLowerCase()
+      : typeof payload.event === "string"
+        ? payload.event.toLowerCase()
+        : undefined;
 
-  if (nextStatus !== "pending_payment") {
-    await repository.updateOrderStatus(order.id, nextStatus);
+  const nextStatus =
+    eventType === "payment.succeeded"
+      ? "paid"
+      : eventType === "payment.failed"
+        ? "failed"
+        : mapUniPayStatus(typeof payload.status === "string" ? payload.status : undefined);
+
+  if (nextStatus === "paid") {
+    await repository.markOrderPaid(order.id);
+  } else if (nextStatus === "canceled") {
+    await repository.updateOrderStatus(order.id, "canceled");
+    await repository.updateOrderForAdmin(order.id, { fulfillment: "canceled" });
+  } else if (nextStatus === "failed") {
+    await repository.updateOrderStatus(order.id, "failed");
   }
 
   return NextResponse.json({ ok: true, orderId: order.id, status: nextStatus });

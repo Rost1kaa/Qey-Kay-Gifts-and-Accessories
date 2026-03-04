@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
+import { ProductImage } from "@/components/ProductImage";
 import { useCart } from "@/components/providers/cart-provider";
 import { ImageCartOverlay } from "@/components/ui/image-cart-overlay";
-import { SmartImage } from "@/components/ui/smart-image";
 
 interface ProductDetailImageProps {
   product: {
@@ -38,14 +38,14 @@ export function ProductDetailImage({ product }: ProductDetailImageProps) {
 
   return (
     <div className="group relative overflow-hidden border border-neutral-200 bg-white">
-      <SmartImage
+      <ProductImage
         src={product.imageUrl}
         alt={product.name}
         width={880}
         height={980}
         optimizeWidth={1200}
         optimizeHeight={1400}
-        className="h-full w-full cursor-pointer object-cover transition duration-500 group-hover:scale-[1.02]"
+        className="h-full w-full cursor-pointer transition duration-500 group-hover:scale-[1.02]"
         priority
       />
 

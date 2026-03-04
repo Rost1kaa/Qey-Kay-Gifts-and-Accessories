@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from "next/server";
 
 import { getRepository } from "@/lib/data/repository";
-import { isDeliveredStatus } from "@/lib/order-status";
+import { isFulfillmentDelivered } from "@/lib/fulfillment-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { reviewCreateSchema } from "@/lib/validation";
 
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "შეკვეთა ვერ მოიძებნა." }, { status: 404 });
   }
 
-  if (!isDeliveredStatus(order.status)) {
+  if (!isFulfillmentDelivered(order.fulfillment)) {
     return NextResponse.json({ error: "შეფასება შესაძლებელია მხოლოდ მიტანილი შეკვეთისთვის." }, { status: 400 });
   }
 

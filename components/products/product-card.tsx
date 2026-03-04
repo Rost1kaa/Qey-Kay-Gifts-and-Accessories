@@ -2,21 +2,21 @@
 
 import { useState } from "react";
 
+import { ProductImage } from "@/components/ProductImage";
 import { useCart } from "@/components/providers/cart-provider";
 import { ProductBadges } from "@/components/products/product-badges";
 import { AppLink } from "@/components/ui/AppLink";
 import { ImageCartOverlay } from "@/components/ui/image-cart-overlay";
-import { SmartImage } from "@/components/ui/smart-image";
+import type { ProductWithPrimaryImage } from "@/lib/data/products";
 import { getDiscountedPrice } from "@/lib/product-pricing";
-import type { ProductWithImages } from "@/lib/types";
 import { formatGel } from "@/lib/utils";
 
 interface ProductCardProps {
-  product: ProductWithImages;
+  product: ProductWithPrimaryImage;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const image = product.images[0]?.url ?? "/images/products/mosaic-light.svg";
+  const image = product.primary_image_url ?? "/images/products/mosaic-light.svg";
   const { addItem } = useCart();
   const [isAdded, setIsAdded] = useState(false);
 
@@ -46,14 +46,14 @@ export function ProductCard({ product }: ProductCardProps) {
           className="block h-full w-full cursor-pointer no-underline"
           aria-label={product.name_ka}
         >
-          <SmartImage
+          <ProductImage
             src={image}
             alt={product.name_ka}
             fill
             sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
             optimizeWidth={800}
             optimizeHeight={1000}
-            className="object-cover transition duration-500 group-hover:scale-[1.03]"
+            className="transition duration-500 group-hover:scale-[1.03]"
           />
         </AppLink>
 

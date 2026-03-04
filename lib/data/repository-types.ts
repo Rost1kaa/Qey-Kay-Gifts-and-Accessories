@@ -4,6 +4,7 @@ import type {
   Category,
   CategoryTreeNode,
   CreateOrderInput,
+  FulfillmentStatus,
   Order,
   OrderStatus,
   OrderWithItems,
@@ -117,6 +118,14 @@ export interface Repository {
   addOrderItems(orderId: string, items: Array<{ productId: string; qty: number; unitPrice: number }>): Promise<void>;
   updateOrderPaymentIntent(orderId: string, paymentIntentId: string): Promise<void>;
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
+  markOrderPaid(orderId: string): Promise<void>;
+  updateOrderForAdmin(
+    orderId: string,
+    input: {
+      fulfillment?: FulfillmentStatus;
+      admin_note?: string | null;
+    },
+  ): Promise<OrderWithItems | null>;
   getOrderById(orderId: string): Promise<OrderWithItems | null>;
   getOrderByPaymentIntent(paymentIntentId: string): Promise<OrderWithItems | null>;
   listOrdersByUser(userId: string): Promise<OrderWithItems[]>;

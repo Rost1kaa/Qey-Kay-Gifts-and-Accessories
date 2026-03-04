@@ -1,33 +1,86 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { nanoid } from "nanoid";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 
-import { Button } from "@/components/ui/button";
-import { AppLink } from "@/components/ui/AppLink";
 import { useCart } from "@/components/providers/cart-provider";
+import { AppLink } from "@/components/ui/AppLink";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatGel } from "@/lib/utils";
 
 const ANON_KEY = "qey_anon_id";
+
+const checkoutFormSchema = z.object({
+  full_name: z.string().trim().min(2, "სახელი სავალდებულოა."),
+  phone: z
+    .string()
+    .trim()
+    .min(9, "ტელეფონის ნომერი სავალდებულოა.")
+    .regex(/^[0-9+()\-\s]+$/, "ტელეფონის ფორმატი არასწორია."),
+  country: z.literal("საქართველო"),
+  city: z.string().trim().min(2, "ქალაქი სავალდებულოა."),
+  address_line1: z.string().trim().min(4, "მისამართი სავალდებულოა."),
+  address_line2: z.string().trim().optional(),
+  notes: z.string().trim().optional(),
+});
+
+type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
+
+interface CheckoutPanelProps {
+  initialCustomer?: {
+    full_name?: string | null;
+    phone?: string | null;
+    city?: string | null;
+    address_line1?: string | null;
+    address_line2?: string | null;
+    notes?: string | null;
+  };
+}
 
 function getAnonId() {
   const existing = localStorage.getItem(ANON_KEY);
   if (existing) {
     return existing;
   }
+
   const generated = nanoid(12);
   localStorage.setItem(ANON_KEY, generated);
   return generated;
 }
 
-export function CheckoutPanel() {
+export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
   const { items, totalGel } = useCart();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isConfirmingMock, setIsConfirmingMock] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mockOrderId, setMockOrderId] = useState<string | null>(null);
 
-  async function startCheckout() {
-    setIsLoading(true);
+  const defaultValues = useMemo<CheckoutFormValues>(
+    () => ({
+      full_name: initialCustomer?.full_name ?? "",
+      phone: initialCustomer?.phone ?? "",
+      country: "საქართველო",
+      city: initialCustomer?.city ?? "",
+      address_line1: initialCustomer?.address_line1 ?? "",
+      address_line2: initialCustomer?.address_line2 ?? "",
+      notes: initialCustomer?.notes ?? "",
+    }),
+    [initialCustomer],
+  );
+
+  const form = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutFormSchema),
+    defaultValues,
+  });
+
+  async function startCheckout(values: CheckoutFormValues) {
+    setIsCreating(true);
     setError(null);
+    setMockOrderId(null);
 
     try {
       const response = await fetch("/api/checkout/create", {
@@ -38,20 +91,70 @@ export function CheckoutPanel() {
         body: JSON.stringify({
           items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
           anonId: getAnonId(),
+          customer: values,
         }),
       });
 
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        orderId?: string;
+        redirectUrl?: string;
+        isMock?: boolean;
+      };
+
       if (!response.ok) {
-        const json = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(json.error || "გადახდის სესიის შექმნა ვერ მოხერხდა");
+        throw new Error(payload.error || "გადახდის სესიის შექმნა ვერ მოხერხდა.");
       }
 
-      const json = (await response.json()) as { redirectUrl: string };
-      window.location.assign(json.redirectUrl);
+      if (!payload.orderId) {
+        throw new Error("შეკვეთის იდენტიფიკატორი ვერ მიღებულია.");
+      }
+
+      if (payload.isMock) {
+        setMockOrderId(payload.orderId);
+        return;
+      }
+
+      if (!payload.redirectUrl) {
+        throw new Error("გადახდის მისამართი ვერ მოიძებნა.");
+      }
+
+      window.location.assign(payload.redirectUrl);
     } catch (checkoutError) {
-      setError(checkoutError instanceof Error ? checkoutError.message : "გადახდის სესიის შექმნა ვერ მოხერხდა");
+      setError(checkoutError instanceof Error ? checkoutError.message : "გადახდის სესიის შექმნა ვერ მოხერხდა.");
     } finally {
-      setIsLoading(false);
+      setIsCreating(false);
+    }
+  }
+
+  async function confirmMockPayment() {
+    if (!mockOrderId) {
+      return;
+    }
+
+    setIsConfirmingMock(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/payments/unipay/mock-success", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ orderId: mockOrderId }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as { error?: string; redirectUrl?: string };
+
+      if (!response.ok) {
+        throw new Error(payload.error || "მოქ გადახდის დადასტურება ვერ შესრულდა.");
+      }
+
+      window.location.assign(payload.redirectUrl ?? `/checkout/success?orderId=${mockOrderId}&source=mock`);
+    } catch (mockError) {
+      setError(mockError instanceof Error ? mockError.message : "მოქ გადახდის დადასტურება ვერ შესრულდა.");
+    } finally {
+      setIsConfirmingMock(false);
     }
   }
 
@@ -59,13 +162,7 @@ export function CheckoutPanel() {
     return (
       <div className="border border-dashed border-[#d7d7d7] bg-white p-12 text-center">
         <p className="text-[#111111]">გადახდაზე გადასასვლელად ჯერ კალათა შეავსე.</p>
-        <AppLink
-          href="/products"
-         
-          variant="outline" tone="light"
-          
-          className="mt-4 uppercase tracking-[0.12em]"
-        >
+        <AppLink href="/products" variant="outline" tone="light" className="mt-4 uppercase tracking-[0.12em]">
           პროდუქტების ნახვა
         </AppLink>
       </div>
@@ -73,43 +170,110 @@ export function CheckoutPanel() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-      <div className="border border-[#ececec] bg-white p-6">
-        <h2 className="font-editorial text-3xl text-[#111111]">შეკვეთის შეჯამება</h2>
-        <div className="mt-5 space-y-3 text-sm text-[#555555]">
+    <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+      <form onSubmit={form.handleSubmit(startCheckout)} className="space-y-5 border border-neutral-200 bg-white p-6">
+        <h2 className="font-editorial text-3xl text-black">მიწოდების ინფორმაცია</h2>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-sm text-black sm:col-span-2">
+            <span>სახელი და გვარი *</span>
+            <Input {...form.register("full_name")} placeholder="შეიყვანე სახელი და გვარი" />
+            {form.formState.errors.full_name ? (
+              <p className="text-xs text-red-700">{form.formState.errors.full_name.message}</p>
+            ) : null}
+          </label>
+
+          <label className="space-y-1 text-sm text-black">
+            <span>ტელეფონი *</span>
+            <Input {...form.register("phone")} placeholder="მაგ: 5XXXXXXXX" />
+            {form.formState.errors.phone ? (
+              <p className="text-xs text-red-700">{form.formState.errors.phone.message}</p>
+            ) : null}
+          </label>
+
+          <label className="space-y-1 text-sm text-black">
+            <span>ქვეყანა</span>
+            <input type="hidden" {...form.register("country")} />
+            <Input value="საქართველო" readOnly aria-readonly />
+          </label>
+
+          <label className="space-y-1 text-sm text-black">
+            <span>ქალაქი *</span>
+            <Input {...form.register("city")} placeholder="მაგ: თბილისი" />
+            {form.formState.errors.city ? <p className="text-xs text-red-700">{form.formState.errors.city.message}</p> : null}
+          </label>
+
+          <label className="space-y-1 text-sm text-black sm:col-span-2">
+            <span>მისამართი *</span>
+            <Input {...form.register("address_line1")} placeholder="ქუჩა, ნომერი" />
+            {form.formState.errors.address_line1 ? (
+              <p className="text-xs text-red-700">{form.formState.errors.address_line1.message}</p>
+            ) : null}
+          </label>
+
+          <label className="space-y-1 text-sm text-black sm:col-span-2">
+            <span>დამატებითი მისამართი</span>
+            <Input {...form.register("address_line2")} placeholder="ბინა, სადარბაზო და სხვა" />
+          </label>
+
+          <label className="space-y-1 text-sm text-black sm:col-span-2">
+            <span>შენიშვნა</span>
+            <textarea
+              {...form.register("notes")}
+              rows={3}
+              className="w-full border border-neutral-200 bg-white px-3 py-2 text-black placeholder:text-neutral-400 focus:border-black focus:outline-none focus:ring-2 focus:ring-black/10"
+              placeholder="მაგ: კარი 12, სართული 3"
+            />
+          </label>
+        </div>
+
+        {error ? <p className="text-sm text-red-700">{error}</p> : null}
+
+        {mockOrderId ? (
+          <div className="space-y-3 border border-neutral-200 bg-neutral-50 p-4">
+            <p className="text-sm text-neutral-700">
+              მოქ რეჟიმი აქტიურია. შეკვეთა შეიქმნა (`{mockOrderId.slice(0, 8)}`), ახლა შეგიძლია გადახდის სიმულაცია.
+            </p>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={confirmMockPayment}
+              disabled={isConfirmingMock}
+              className="uppercase tracking-[0.12em]"
+            >
+              {isConfirmingMock ? "მიმდინარეობს..." : "მოქ გადახდა ახლა"}
+            </Button>
+          </div>
+        ) : null}
+
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={isCreating || Boolean(mockOrderId)}
+          className="w-full uppercase tracking-[0.14em]"
+        >
+          {isCreating ? "მიმდინარეობს..." : mockOrderId ? "შეკვეთა შექმნილია" : "გადახდა"}
+        </Button>
+      </form>
+
+      <div className="space-y-5 border border-neutral-200 bg-neutral-50 p-6">
+        <h2 className="font-editorial text-3xl text-black">შეკვეთის შეჯამება</h2>
+        <div className="space-y-3 text-sm text-neutral-700">
           {items.map((item) => (
-            <div key={item.productId} className="flex items-center justify-between border-b border-[#f2f2f2] pb-2">
+            <div key={item.productId} className="flex items-center justify-between border-b border-neutral-200 pb-2">
               <span>
                 {item.name} x {item.qty}
               </span>
-              <span className="font-medium text-[#111111]">{formatGel(item.priceGel * item.qty)}</span>
+              <span className="font-medium text-black">{formatGel(item.priceGel * item.qty)}</span>
             </div>
           ))}
         </div>
-        <div className="mt-6 border-t border-[#e7e7e7] pt-4 text-2xl font-semibold text-[#111111]">
-          ჯამი: {formatGel(totalGel)}
-        </div>
-      </div>
 
-      <div className="border border-[#ececec] bg-[#f9f9f9] p-6">
-        <p className="text-sm leading-7 text-[#555555]">
-          შეკვეთა საბოლოოდ გადახდილად მონიშნული იქნება მხოლოდ UniPAY ვებჰუკის ვერიფიკაციის შემდეგ.
+        <div className="border-t border-neutral-300 pt-4 text-2xl font-semibold text-black">ჯამი: {formatGel(totalGel)}</div>
+        <p className="text-sm leading-7 text-neutral-600">
+          შეკვეთა გადახდილად ჩაითვლება მხოლოდ UniPAY-ის სერვერული დადასტურების (ვებჰუქის ან mock-confirm-ის) შემდეგ.
         </p>
-
-        {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
-
-        <Button
-          type="button"
-          variant="primary"
-          fullWidth
-          disabled={isLoading}
-          onClick={startCheckout}
-          className="mt-6 uppercase tracking-[0.14em]"
-        >
-          {isLoading ? "იქმნება..." : "UniPAY გადახდა"}
-        </Button>
       </div>
     </div>
   );
 }
-

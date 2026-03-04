@@ -1,8 +1,8 @@
 import { ProductCard } from "@/components/products/product-card";
-import type { ProductWithImages } from "@/lib/types";
+import type { ProductWithPrimaryImage } from "@/lib/data/products";
 
 interface ProductGridProps {
-  products: ProductWithImages[];
+  products: ProductWithPrimaryImage[];
   emptyMessage?: string;
 }
 

@@ -3,8 +3,10 @@ export type OrderStatus =
   | "paid"
   | "failed"
   | "canceled"
-  | "shipped"
-  | "delivered";
+  | "shipped" // legacy status kept for backward compatibility
+  | "delivered"; // legacy status kept for backward compatibility
+
+export type FulfillmentStatus = "new" | "packing" | "shipped" | "delivered" | "canceled";
 
 export type UserRole = "customer" | "admin";
 
@@ -53,8 +55,18 @@ export interface Order {
   user_id: string | null;
   total_gel: number;
   status: OrderStatus;
+  fulfillment: FulfillmentStatus;
   payment_provider: string;
   payment_intent_id: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  ship_country: string;
+  ship_city: string | null;
+  ship_address1: string | null;
+  ship_address2: string | null;
+  ship_notes: string | null;
+  admin_note: string | null;
+  paid_at: string | null;
   created_at: string;
 }
 
@@ -141,11 +153,20 @@ export interface CartItemInput {
 }
 
 export interface CreateOrderInput {
-  userId: string | null;
+  userId: string;
   items: Array<{ productId: string; qty: number; unitPrice: number }>;
   totalGel: number;
   paymentProvider: string;
   status: OrderStatus;
+  customer: {
+    full_name: string;
+    phone: string;
+    country: string;
+    city: string;
+    address_line1: string;
+    address_line2?: string | null;
+    notes?: string | null;
+  };
 }
 
 export interface LocalDatabaseShape {

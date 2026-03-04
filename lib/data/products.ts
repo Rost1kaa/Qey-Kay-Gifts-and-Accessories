@@ -1,10 +1,25 @@
 import { getCachedProductById, getCachedProductsList } from "@/lib/data/cached";
-import type { ProductFilters } from "@/lib/types";
+import type { ProductFilters, ProductWithImages } from "@/lib/types";
 
-export async function getCatalogProducts(filters: ProductFilters = {}) {
-  return getCachedProductsList(filters);
+export type ProductWithPrimaryImage = ProductWithImages & {
+  primary_image_url: string | null;
+};
+
+function withPrimaryImage(product: ProductWithImages): ProductWithPrimaryImage {
+  const primary = [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null;
+
+  return {
+    ...product,
+    primary_image_url: primary,
+  };
 }
 
-export async function getCatalogProductById(productId: string) {
-  return getCachedProductById(productId);
+export async function getCatalogProducts(filters: ProductFilters = {}): Promise<ProductWithPrimaryImage[]> {
+  const products = await getCachedProductsList(filters);
+  return products.map(withPrimaryImage);
+}
+
+export async function getCatalogProductById(productId: string): Promise<ProductWithPrimaryImage | null> {
+  const product = await getCachedProductById(productId);
+  return product ? withPrimaryImage(product) : null;
 }

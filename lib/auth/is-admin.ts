@@ -7,6 +7,6 @@ export async function getIsAdmin(user: CurrentUser | null) {
     return false;
   }
 
-  const role = await getRepository().getUserRole(user.id, user.email);
-  return role === "admin";
+  const profile = await getRepository().getProfileByUserId(user.id);
+  return profile?.role === "admin";
 }

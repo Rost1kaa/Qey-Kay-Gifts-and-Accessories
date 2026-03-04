@@ -12,7 +12,7 @@ const statusTone: Record<OrderStatus, string> = {
   paid: "border-black bg-black text-white",
   failed: "border-neutral-500 bg-neutral-200 text-black",
   canceled: "border-neutral-400 bg-neutral-100 text-black",
-  shipped: "border-black bg-white text-black",
+  shipped: "border-black bg-black text-white",
   delivered: "border-black bg-black text-white",
 };
 

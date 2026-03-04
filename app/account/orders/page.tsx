@@ -1,4 +1,5 @@
-﻿import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { FulfillmentStatusBadge } from "@/components/orders/fulfillment-status-badge";
+import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { AppLink } from "@/components/ui/AppLink";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { getRepository } from "@/lib/data/repository";
@@ -34,14 +35,18 @@ export default async function AccountOrdersPage() {
       ) : (
         <div className="space-y-3">
           {orders.map((order) => (
-            <article key={order.id} className="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white p-4 shadow-sm">
+            <article
+              key={order.id}
+              className="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white p-4 shadow-sm"
+            >
               <div className="space-y-1">
                 <p className="text-sm text-neutral-600">{formatDate(order.created_at)}</p>
                 <p className="text-base font-semibold text-black">{formatGel(Number(order.total_gel))}</p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <OrderStatusBadge status={order.status} />
+                <FulfillmentStatusBadge status={order.fulfillment} />
                 <AppLink href={`/account/orders/${order.id}`} variant="outline" tone="light">
                   ნახვა
                 </AppLink>
@@ -53,3 +58,4 @@ export default async function AccountOrdersPage() {
     </div>
   );
 }
+

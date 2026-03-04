@@ -24,38 +24,56 @@ export function SmartImage({
   optimizeHeight,
   optimizeCrop,
   alt,
+  fill,
   ...props
 }: SmartImageProps) {
-  const [hasError, setHasError] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const resolvedSrc = hasError ? fallbackSrc : src || fallbackSrc;
+  const source = src || fallbackSrc;
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+  const [loadedSource, setLoadedSource] = useState<string | null>(null);
+
+  const resolvedSrc = failedSource === source ? fallbackSrc : source;
   const optimizedSrc = getCloudinaryOptimizedUrl(resolvedSrc, {
     width: optimizeWidth,
     height: optimizeHeight,
     crop: optimizeCrop,
   });
 
+  const isLoaded = loadedSource === optimizedSrc;
+
   return (
-    <div className={cn("relative overflow-hidden", wrapperClassName)}>
+    <div className={cn("relative overflow-hidden", fill && "h-full w-full", wrapperClassName)}>
       <div
         className={cn(
           "absolute inset-0 bg-neutral-100 transition-opacity duration-300",
-          loaded ? "opacity-0" : "animate-pulse opacity-100",
+          isLoaded ? "opacity-0" : "animate-pulse opacity-100",
         )}
       />
       <Image
+        key={optimizedSrc}
+        fill={fill}
         {...props}
         alt={alt}
         src={optimizedSrc}
-        className={cn(className, !loaded && "opacity-0", loaded && "opacity-100", "transition-opacity duration-300")}
+        className={cn(
+          className,
+          !isLoaded && "opacity-0",
+          isLoaded && "opacity-100",
+          "transition-opacity duration-300",
+        )}
         onLoad={(event) => {
           props.onLoad?.(event);
-          setLoaded(true);
+          setLoadedSource(optimizedSrc);
         }}
         onError={(event) => {
           props.onError?.(event);
-          setHasError(true);
-          setLoaded(true);
+
+          if (resolvedSrc !== fallbackSrc) {
+            setFailedSource(source);
+            setLoadedSource(null);
+            return;
+          }
+
+          setLoadedSource(optimizedSrc);
         }}
       />
     </div>

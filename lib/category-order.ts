@@ -1,4 +1,6 @@
-﻿export const HANDMADE_CATEGORY_SLUG = "xelnaketi-suvenirebi-da-naxatebi";
+import type { CategoryTreeNode } from "@/lib/types";
+
+export const HANDMADE_CATEGORY_SLUG = "xelnaketi-suvenirebi-da-naxatebi";
 
 const topLevelOrder = new Map([
   ["sakopatsxovrebo-nivtebi", 0],
@@ -51,3 +53,14 @@ export function sortSubcategories<T extends { slug: string; name_ka: string }>(
     return compareByName(a.name_ka, b.name_ka);
   });
 }
+
+export function normalizeCategoryTree(categories: CategoryTreeNode[]): CategoryTreeNode[] {
+  return sortTopLevelCategories(categories).map((category) => ({
+    ...category,
+    children:
+      category.slug === HANDMADE_CATEGORY_SLUG
+        ? []
+        : sortSubcategories(category.slug, category.children).map((child) => ({ ...child, children: [] })),
+  }));
+}
+

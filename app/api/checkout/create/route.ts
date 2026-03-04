@@ -10,8 +10,18 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
-    const payload = checkoutCreateSchema.parse(await request.json());
+    const parsed = checkoutCreateSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: "გთხოვ შეავსე სავალდებულო ველები სწორად." }, { status: 400 });
+    }
+
+    const payload = parsed.data;
     const repository = getRepository();
+    const currentUser = await getCurrentUser();
+
+    if (!currentUser) {
+      return NextResponse.json({ error: "გადახდისთვის ავტორიზაცია სავალდებულოა." }, { status: 401 });
+    }
 
     const deduped = payload.items.reduce<Record<string, number>>((acc, item) => {
       acc[item.productId] = (acc[item.productId] ?? 0) + item.qty;
@@ -57,20 +67,27 @@ export async function POST(request: Request) {
       });
     }
 
-    const currentUser = await getCurrentUser();
-
     const order = await repository.createOrder({
-      userId: currentUser?.id ?? null,
+      userId: currentUser.id,
       items: orderItems,
       totalGel,
       paymentProvider: "unipay",
       status: "pending_payment",
+      customer: {
+        full_name: payload.customer.full_name,
+        phone: payload.customer.phone,
+        country: "საქართველო",
+        city: payload.customer.city,
+        address_line1: payload.customer.address_line1,
+        address_line2: payload.customer.address_line2?.trim() || null,
+        notes: payload.customer.notes?.trim() || null,
+      },
     });
 
     await repository.addOrderItems(order.id, orderItems);
 
-    const successUrl = `${env.NEXT_PUBLIC_SITE_URL}/checkout/success?order_id=${order.id}`;
-    const cancelUrl = `${env.NEXT_PUBLIC_SITE_URL}/checkout/cancel?order_id=${order.id}`;
+    const successUrl = `${env.NEXT_PUBLIC_SITE_URL}/checkout/success?orderId=${order.id}`;
+    const cancelUrl = `${env.NEXT_PUBLIC_SITE_URL}/checkout/cancel?orderId=${order.id}`;
 
     const session = await createUniPayCheckoutSession({
       orderId: order.id,

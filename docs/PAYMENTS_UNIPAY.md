@@ -4,14 +4,18 @@
 Hosted Checkout with server-side invoice creation.
 
 Flow:
-1. Client calls `POST /api/checkout/create`
-2. Server validates cart against DB, creates `orders` + `order_items` with `pending_payment`
-3. Server calls UniPAY:
+1. Client calls `POST /api/checkout/create`.
+2. Server validates cart against DB and creates `orders` + `order_items` with `pending_payment`.
+3. Server stores customer delivery details on the order:
+   - `customer_name`, `customer_phone`
+   - `ship_country`, `ship_city`, `ship_address1`, `ship_address2`, `ship_notes`
+   - `fulfillment='new'`
+4. Server calls UniPAY:
    - `POST /connect/token` (OAuth2 client credentials)
    - `POST /v1.0/invoices` (create checkout invoice)
-4. Server stores `invoice_id` in `orders.payment_intent_id`
-5. Client is redirected to `invoice_url`
-6. UniPAY webhook `POST /api/webhooks/unipay` updates final order status
+5. Server stores `invoice_id` in `orders.payment_intent_id`.
+6. Client is redirected to `invoice_url` (real mode).
+7. Webhook `POST /api/webhooks/unipay` updates final payment status.
 
 ## Required Env Vars
 ```env
@@ -29,10 +33,20 @@ UNIPAY_MOCK_MODE=true
 
 ## Security Controls
 - Secrets are server-side only.
-- Webhook HMAC verification is mandatory.
+- Webhook HMAC verification is required in real mode.
+- In `UNIPAY_MOCK_MODE=true`, webhook signature validation is skipped by design.
 - Webhook endpoint is rate-limited.
 - Idempotency via `payment_events.event_id UNIQUE`.
-- Success redirect page does not finalize payment.
+- Success redirect page does not finalize payment by itself.
+
+## Mock Mode Confirmation
+When `UNIPAY_MOCK_MODE=true`:
+- Checkout UI creates a real pending order first.
+- Then it calls `POST /api/payments/unipay/mock-success` with `{ orderId }`.
+- Backend validates order ownership (or admin access), then sets:
+  - `orders.status='paid'`
+  - `orders.paid_at=now()`
+  - `orders.fulfillment='packing'`
 
 ## Webhook Signature
 Implemented from UniPAY IPN signature pattern:
@@ -40,32 +54,19 @@ Implemented from UniPAY IPN signature pattern:
 - Sort keys ascending
 - Join values by `&`
 - Compute `HMAC-SHA256(secret)`
-- Constant-time compare with provided signature (`hmac_signature` header supported)
+- Constant-time compare with provided signature (`hmac_signature` or `x-unipayment-signature`)
 
-## Local Testing (Mock Mode)
-With `UNIPAY_MOCK_MODE=true`:
-- `/api/checkout/create` returns a local redirect URL
-- Order still uses realistic `pending_payment -> webhook -> paid` transitions
-
-## Local Webhook Simulation
-### Manual curl
-1. Create order via checkout API
-2. Send signed payload to webhook
-
-Pseudo payload example:
-```json
-{
-  "ipn_id": "ipn-1",
-  "invoice_id": "<stored invoice_id>",
-  "status": "Paid",
-  "price_amount": 129,
-  "price_currency": "GEL"
-}
-```
-
-Use the same HMAC algorithm as implemented in [`lib/payments/unipay-signature.ts`](/d:/Projects/Qey-ქეი-საჩუქრები-და-აქსესუარები/lib/payments/unipay-signature.ts).
+## Fulfillment Transition
+- Payment success (webhook or mock-success): fulfillment auto moves to `packing`.
+- Admin can change fulfillment to:
+  - `new`
+  - `packing`
+  - `shipped`
+  - `delivered`
+  - `canceled`
 
 ## Sources
 - UniPayment API guide: https://help.unipayment.io/api-integration
 - OAuth/token + invoice request shape: https://github.com/UniCryptoLab/UniPaymentClient.Node/wiki
 - IPN signature reference: https://help.unipayment.io/api-integration/ipn
+

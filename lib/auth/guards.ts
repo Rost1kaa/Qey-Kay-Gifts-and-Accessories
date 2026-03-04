@@ -20,8 +20,8 @@ export async function requireAdminUser(redirectTo = "/"): Promise<CurrentUser> {
     redirect(redirectTo);
   }
 
-  const role = await getRepository().getUserRole(user.id, user.email);
-  if (role !== "admin") {
+  const profile = await getRepository().getProfileByUserId(user.id);
+  if (profile?.role !== "admin") {
     redirect(redirectTo);
   }
 

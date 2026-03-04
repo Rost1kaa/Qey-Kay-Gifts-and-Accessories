@@ -8,7 +8,7 @@ import { WishlistButton } from "@/components/products/wishlist-button";
 import { ProductPageView } from "@/components/providers/product-page-view";
 import { AppLink } from "@/components/ui/AppLink";
 import { getRepository } from "@/lib/data/repository";
-import { getCatalogProductById, getCatalogProducts } from "@/lib/data/products";
+import { getCatalogProductById, getCatalogProducts, type ProductWithPrimaryImage } from "@/lib/data/products";
 import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
 
@@ -29,7 +29,11 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     notFound();
   }
 
-  const product = (await getCatalogProductById(rawProduct.id)) ?? rawProduct;
+  const product: ProductWithPrimaryImage = (await getCatalogProductById(rawProduct.id)) ?? {
+    ...rawProduct,
+    primary_image_url: [...rawProduct.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
+  };
+
   const related = (
     await getCatalogProducts({
       categorySlug: product.category?.slug,
@@ -39,7 +43,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     .filter((entry) => entry.id !== product.id)
     .slice(0, 4);
 
-  const image = product.images[0]?.url ?? "/images/products/mosaic-light.svg";
+  const image = product.primary_image_url ?? "/images/products/mosaic-light.svg";
   const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
 
   return (
