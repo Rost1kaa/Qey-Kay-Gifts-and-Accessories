@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { ChevronDown, Heart, Menu, Search, Shield, ShoppingBag, UserRound, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CartSummaryBadge } from "@/components/cart/cart-summary-badge";
 import { BrandLockup } from "@/components/header/BrandLockup";
@@ -20,13 +20,7 @@ interface SiteHeaderProps {
 }
 
 const iconButtonClass =
-  "inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-transparent text-black no-underline transition-colors hover:border-neutral-300 hover:bg-neutral-100 hover:text-black";
-
-const mobileNavItemClass =
-  "inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-base font-semibold text-black transition-colors hover:bg-neutral-50 hover:text-black hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2";
-
-const mobileSubItemClass =
-  "inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-sm text-black transition-colors hover:bg-neutral-50 hover:text-black hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2";
+  "inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-black no-underline hover:border-neutral-300 hover:bg-neutral-100 hover:text-black";
 
 export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: SiteHeaderProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -35,13 +29,6 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
 
   const navCategories = useMemo(() => normalizeCategoryTree(categories), [categories]);
   const desktopNavRef = useRef<HTMLElement | null>(null);
-  const mobileDialogRef = useRef<HTMLDivElement | null>(null);
-  const mobileCloseButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  const closeMobileMenu = useCallback(() => {
-    setIsMobileOpen(false);
-    setOpenMobileDropdown(null);
-  }, []);
 
   useEffect(() => {
     function handleGlobalClick(event: MouseEvent) {
@@ -72,78 +59,21 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
     };
   }, []);
 
-  useEffect(() => {
-    if (!isMobileOpen) {
-      return;
-    }
-
-    const previousActiveElement = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    mobileCloseButtonRef.current?.focus();
-
-    function handleMobileKeydown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMobileMenu();
-        return;
-      }
-
-      if (event.key !== "Tab") {
-        return;
-      }
-
-      const dialog = mobileDialogRef.current;
-      if (!dialog) {
-        return;
-      }
-
-      const focusableElements = dialog.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
-      );
-
-      if (focusableElements.length === 0) {
-        return;
-      }
-
-      const first = focusableElements[0];
-      const last = focusableElements[focusableElements.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", handleMobileKeydown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleMobileKeydown);
-      previousActiveElement?.focus();
-    };
-  }, [closeMobileMenu, isMobileOpen]);
-
   return (
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="grid h-[92px] grid-cols-3 items-center border-b border-neutral-100 sm:h-24 lg:h-28 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="grid h-20 grid-cols-[1fr_auto_1fr] items-center border-b border-neutral-100 sm:h-24 lg:h-28">
           <div className="justify-self-start">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              onClick={() => setIsMobileOpen(true)}
+              onClick={() => setIsMobileOpen((current) => !current)}
               className="border border-neutral-200 lg:hidden"
-              aria-label="მენიუს გახსნა"
+              aria-label={isMobileOpen ? "მენიუს დახურვა" : "მენიუს გახსნა"}
               aria-expanded={isMobileOpen}
-              aria-controls="mobile-menu-sheet"
             >
-              <Menu size={20} />
+              {isMobileOpen ? <X size={20} /> : <Menu size={20} />}
             </Button>
             <div className="hidden h-10 w-10 lg:block" aria-hidden="true" />
           </div>
@@ -153,23 +83,22 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               logoSrc={BRAND.logoSrc}
               brandAlt={BRAND.alt}
               tagline={BRAND.tagline}
-              logoClassName="h-7 w-auto sm:h-8 lg:h-10"
-              taglineClassName="max-w-[12.5rem] whitespace-normal text-center text-sm leading-tight tracking-wide text-neutral-600 md:text-base"
+              taglineClassName="hidden whitespace-nowrap sm:block"
             />
           </AppLink>
 
-          <div className="flex items-center justify-self-end gap-1 sm:gap-1.5">
-            <AppLink href="/products" className={iconButtonClass} aria-label="ძიება">
+          <div className="flex items-center justify-self-end gap-1.5 sm:gap-2">
+            <AppLink href="/products" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ძიება">
               <Search size={20} />
             </AppLink>
 
             {isAdmin ? (
-              <AppLink href="/admin" className={`${iconButtonClass} hidden lg:inline-flex`} aria-label="ადმინ პანელი">
+              <AppLink href="/admin" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ადმინ პანელი">
                 <Shield size={20} />
               </AppLink>
             ) : null}
 
-            <AppLink href={accountHref} className={`${iconButtonClass} hidden md:inline-flex`} aria-label={accountLabel}>
+            <AppLink href={accountHref} className={iconButtonClass} aria-label={accountLabel}>
               <UserRound size={20} />
             </AppLink>
 
@@ -293,140 +222,99 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             </li>
           </ul>
         </nav>
-      </div>
-
-      <div
-        className={`fixed inset-0 z-[70] transition-all duration-300 lg:hidden ${
-          isMobileOpen ? "pointer-events-auto" : "pointer-events-none"
-        }`}
-        aria-hidden={!isMobileOpen}
-      >
-        <div
-          className={`absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${
-            isMobileOpen ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={closeMobileMenu}
-        />
 
         <div
-          id="mobile-menu-sheet"
-          ref={mobileDialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label="მობილური მენიუ"
-          className={`absolute inset-0 overflow-y-auto bg-white transition-transform duration-300 ${
-            isMobileOpen ? "translate-y-0" : "-translate-y-full"
+          className={`overflow-hidden border-t border-neutral-100 transition-all duration-300 lg:hidden ${
+            isMobileOpen ? "max-h-[38rem] opacity-100" : "max-h-0 opacity-0"
           }`}
         >
-          <div className="mx-auto flex min-h-full w-full max-w-sm flex-col px-6 pb-10 pt-6 text-center">
-            <button
-              ref={mobileCloseButtonRef}
-              type="button"
-              onClick={closeMobileMenu}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center self-end rounded-full border border-neutral-200 text-black transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2"
-              aria-label="მენიუს დახურვა"
-            >
-              <X size={20} />
-            </button>
+          <nav className="px-1 pb-5 pt-4" aria-label="მობილური ნავიგაცია">
+            <ul className="space-y-1">
+              <li>
+                <AppLink href="/" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
+                  მთავარი
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/products" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
+                  პროდუქტები
+                </AppLink>
+              </li>
 
-            <div className="mt-2 border-b border-neutral-200 pb-5">
-              <BrandLockup
-                logoSrc={BRAND.logoSrc}
-                brandAlt={BRAND.alt}
-                tagline={BRAND.tagline}
-                logoClassName="h-8 w-auto"
-                taglineClassName="mt-2 whitespace-normal text-sm leading-tight tracking-wide text-neutral-600"
-              />
-            </div>
+              {navCategories.map((category) => {
+                const isOpen = openMobileDropdown === category.slug;
+                const hasChildren = category.children.length > 0;
 
-            <div className="mx-auto w-full max-w-sm text-center">
-              <nav className="mt-8 flex flex-col items-center gap-4" aria-label="მობილური ნავიგაცია">
-                <ul className="w-full divide-y divide-neutral-200 border-y border-neutral-200">
-                  <li className="py-1">
-                    <AppLink href="/" className={mobileNavItemClass} onClick={closeMobileMenu}>
-                      მთავარი
-                    </AppLink>
-                  </li>
-                  <li className="py-1">
-                    <AppLink href="/products" className={mobileNavItemClass} onClick={closeMobileMenu}>
-                      პროდუქტები
-                    </AppLink>
-                  </li>
+                if (!hasChildren) {
+                  return (
+                    <li key={category.id}>
+                      <AppLink
+                        href={`/category/${category.slug}`}
+                        className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50"
+                        onClick={() => {
+                          setIsMobileOpen(false);
+                          setOpenMobileDropdown(null);
+                        }}
+                      >
+                        {category.name_ka}
+                      </AppLink>
+                    </li>
+                  );
+                }
 
-                  {navCategories.map((category) => {
-                    const isOpen = openMobileDropdown === category.slug;
-                    const hasChildren = category.children.length > 0;
+                return (
+                  <li key={category.id} className="rounded-lg border border-neutral-200">
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm text-black transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenMobileDropdown((current) => (current === category.slug ? null : category.slug))}
+                    >
+                      {category.name_ka}
+                      <ChevronDown size={15} className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+                    </button>
 
-                    if (!hasChildren) {
-                      return (
-                        <li key={category.id} className="py-1">
-                          <AppLink href={`/category/${category.slug}`} className={mobileNavItemClass} onClick={closeMobileMenu}>
+                    <div className={`grid transition-all duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                      <ul className="overflow-hidden border-t border-neutral-100 px-3 py-2">
+                        <li>
+                          <AppLink
+                            href={`/category/${category.slug}`}
+                            className="block rounded-lg px-3 py-2 text-sm font-medium no-underline hover:bg-neutral-50"
+                            onClick={() => {
+                              setIsMobileOpen(false);
+                              setOpenMobileDropdown(null);
+                            }}
+                          >
                             {category.name_ka}
                           </AppLink>
                         </li>
-                      );
-                    }
-
-                    return (
-                      <li key={category.id} className="py-1">
-                        <button
-                          type="button"
-                          className="inline-flex min-h-11 w-full cursor-pointer items-center justify-between rounded-lg px-4 text-left text-base font-semibold text-black transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenMobileDropdown((current) => (current === category.slug ? null : category.slug))}
-                        >
-                          <span className="w-full text-center">{category.name_ka}</span>
-                          <ChevronDown size={16} className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
-                        </button>
-
-                        <div className={`grid transition-all duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                          <div className="overflow-hidden">
-                            <div className="space-y-1 px-2 pb-2 pt-1">
-                              <AppLink
-                                href={`/category/${category.slug}`}
-                                className={mobileSubItemClass}
-                                onClick={closeMobileMenu}
-                              >
-                                {category.name_ka}
-                              </AppLink>
-                              {category.children.map((child) => (
-                                <AppLink
-                                  key={child.id}
-                                  href={`/category/${category.slug}/${child.slug}`}
-                                  className={mobileSubItemClass}
-                                  onClick={closeMobileMenu}
-                                >
-                                  {child.name_ka}
-                                </AppLink>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-
-                  <li className="py-1">
-                    <AppLink href="/#contact" className={mobileNavItemClass} onClick={closeMobileMenu}>
-                      კონტაქტი
-                    </AppLink>
+                        {category.children.map((child) => (
+                          <li key={child.id}>
+                            <AppLink
+                              href={`/category/${category.slug}/${child.slug}`}
+                              className="block rounded-lg px-6 py-2 text-sm no-underline text-neutral-700 hover:bg-neutral-50 hover:text-black"
+                              onClick={() => {
+                                setIsMobileOpen(false);
+                                setOpenMobileDropdown(null);
+                              }}
+                            >
+                              {child.name_ka}
+                            </AppLink>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </li>
-                  <li className="py-1">
-                    <AppLink href={accountHref} className={mobileNavItemClass} onClick={closeMobileMenu}>
-                      {accountLabel}
-                    </AppLink>
-                  </li>
-                  {isAdmin ? (
-                    <li className="py-1">
-                      <AppLink href="/admin" className={mobileNavItemClass} onClick={closeMobileMenu}>
-                        ადმინ პანელი
-                      </AppLink>
-                    </li>
-                  ) : null}
-                </ul>
-              </nav>
-            </div>
-          </div>
+                );
+              })}
+
+              <li>
+                <AppLink href="/#contact" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
+                  კონტაქტი
+                </AppLink>
+              </li>
+            </ul>
+          </nav>
         </div>
       </div>
     </header>
