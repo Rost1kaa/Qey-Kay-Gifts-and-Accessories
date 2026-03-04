@@ -4,8 +4,11 @@ import { ChevronDown, Heart, Menu, Search, Shield, ShoppingBag, UserRound, X } f
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CartSummaryBadge } from "@/components/cart/cart-summary-badge";
+import { BrandLockup } from "@/components/header/BrandLockup";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
+import { WishlistSummaryBadge } from "@/components/wishlist/wishlist-summary-badge";
+import { BRAND } from "@/lib/brand";
 import { normalizeCategoryTree } from "@/lib/category-order";
 import type { CategoryTreeNode } from "@/lib/types";
 
@@ -59,56 +62,60 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
   return (
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="relative flex h-20 items-center justify-between">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsMobileOpen((current) => !current)}
-            className="border border-neutral-200 lg:hidden"
-            aria-label={isMobileOpen ? "მენიუს დახურვა" : "მენიუს გახსნა"}
-            aria-expanded={isMobileOpen}
-          >
-            {isMobileOpen ? <X size={18} /> : <Menu size={18} />}
-          </Button>
+        <div className="grid h-20 grid-cols-[1fr_auto_1fr] items-center border-b border-neutral-100 sm:h-24 lg:h-28">
+          <div className="justify-self-start">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsMobileOpen((current) => !current)}
+              className="border border-neutral-200 lg:hidden"
+              aria-label={isMobileOpen ? "მენიუს დახურვა" : "მენიუს გახსნა"}
+              aria-expanded={isMobileOpen}
+            >
+              {isMobileOpen ? <X size={20} /> : <Menu size={20} />}
+            </Button>
+            <div className="hidden h-10 w-10 lg:block" aria-hidden="true" />
+          </div>
 
-          <div className="hidden h-10 w-10 lg:block" aria-hidden="true" />
-
-          <AppLink
-            href="/"
-            className="absolute left-1/2 -translate-x-1/2 text-2xl font-semibold tracking-[0.28em] text-black no-underline hover:text-black sm:text-[2rem]"
-            aria-label="QEY მთავარი"
-          >
-            QEY
+          <AppLink href="/" className="justify-self-center no-underline hover:text-black" aria-label={`${BRAND.alt} მთავარი`}>
+            <BrandLockup
+              logoSrc={BRAND.logoSrc}
+              fallbackLogoSrc={BRAND.fallbackLogoSrc}
+              brandAlt={BRAND.alt}
+              tagline={BRAND.tagline}
+              taglineClassName="hidden whitespace-nowrap sm:block"
+            />
           </AppLink>
 
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <AppLink href="/products" className={iconButtonClass} aria-label="ძიება">
-              <Search size={18} />
+          <div className="flex items-center justify-self-end gap-1.5 sm:gap-2">
+            <AppLink href="/products" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ძიება">
+              <Search size={20} />
             </AppLink>
 
             {isAdmin ? (
-              <AppLink href="/admin" className={iconButtonClass} aria-label="ადმინ პანელი">
-                <Shield size={18} />
+              <AppLink href="/admin" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ადმინ პანელი">
+                <Shield size={20} />
               </AppLink>
             ) : null}
 
             <AppLink href={accountHref} className={iconButtonClass} aria-label={accountLabel}>
-              <UserRound size={18} />
+              <UserRound size={20} />
             </AppLink>
 
-            <AppLink href="/wishlist" className={iconButtonClass} aria-label="რჩეულები">
-              <Heart size={18} />
+            <AppLink href="/wishlist" className={`${iconButtonClass} relative`} aria-label="რჩეულები">
+              <Heart size={20} />
+              <WishlistSummaryBadge />
             </AppLink>
 
             <AppLink href="/cart" className={`${iconButtonClass} relative`} aria-label="კალათა">
-              <ShoppingBag size={18} />
+              <ShoppingBag size={20} />
               <CartSummaryBadge />
             </AppLink>
           </div>
         </div>
 
-        <nav ref={desktopNavRef} className="hidden border-t border-neutral-100 lg:block" aria-label="მთავარი ნავიგაცია">
+        <nav ref={desktopNavRef} className="hidden lg:block" aria-label="მთავარი ნავიგაცია">
           <ul className="flex h-14 items-center justify-center gap-8 text-sm leading-7 text-black xl:gap-10">
             <li>
               <AppLink href="/" className="no-underline hover:text-neutral-600">
@@ -314,4 +321,3 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
     </header>
   );
 }
-

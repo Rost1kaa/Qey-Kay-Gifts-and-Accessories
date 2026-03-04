@@ -9,10 +9,20 @@ interface StarRatingProps {
   onChange?: (next: number) => void;
   size?: number;
   readOnly?: boolean;
+  tone?: "neutral" | "gold";
   className?: string;
 }
 
-export function StarRating({ value, onChange, size = 18, readOnly = false, className }: StarRatingProps) {
+export function StarRating({
+  value,
+  onChange,
+  size = 18,
+  readOnly = false,
+  tone = "neutral",
+  className,
+}: StarRatingProps) {
+  const activeReadOnlyClass = tone === "gold" ? "fill-amber-500 text-amber-500" : "fill-black text-black";
+
   return (
     <div className={cn("inline-flex items-center gap-1", className)} role="radiogroup" aria-label="შეფასება">
       {Array.from({ length: 5 }).map((_, index) => {
@@ -22,7 +32,7 @@ export function StarRating({ value, onChange, size = 18, readOnly = false, class
         if (readOnly || !onChange) {
           return (
             <span key={ratingValue} className="inline-flex" aria-hidden="true">
-              <Star size={size} className={cn("transition-colors", active ? "fill-black text-black" : "text-neutral-300")} />
+              <Star size={size} className={cn("transition-colors", active ? activeReadOnlyClass : "text-neutral-300")} />
             </span>
           );
         }

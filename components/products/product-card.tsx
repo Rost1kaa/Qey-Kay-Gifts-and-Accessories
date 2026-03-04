@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ProductImage } from "@/components/ProductImage";
 import { useCart } from "@/components/providers/cart-provider";
 import { ProductBadges } from "@/components/products/product-badges";
+import { WishlistButton } from "@/components/products/wishlist-button";
 import { AppLink } from "@/components/ui/AppLink";
 import { ImageCartOverlay } from "@/components/ui/image-cart-overlay";
 import type { ProductWithPrimaryImage } from "@/lib/data/products";
@@ -58,12 +59,13 @@ export function ProductCard({ product }: ProductCardProps) {
         </AppLink>
 
         <ProductBadges
-          featured={product.featured}
           isNew={product.is_new}
           isSale={product.is_sale}
           salePercent={product.sale_percent}
           className="absolute left-3 top-3"
         />
+
+        <WishlistButton productId={product.id} compact className="absolute right-3 top-3 z-20" />
 
         <ImageCartOverlay
           onAddToCart={handleAddToCart}

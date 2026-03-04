@@ -140,7 +140,6 @@ export interface ProductFilters {
   featured?: boolean;
   isNew?: boolean;
   isSale?: boolean;
-  isHit?: boolean;
   search?: string;
   minPrice?: number;
   maxPrice?: number;

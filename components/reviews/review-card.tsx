@@ -19,9 +19,9 @@ export function ReviewCard({ review, className }: ReviewCardProps) {
   const author = review.user_full_name || (review.user_email ? maskEmail(review.user_email) : "ანონიმური მომხმარებელი");
 
   return (
-    <article className={cn("border border-neutral-200 bg-white p-5 shadow-sm", className)}>
-      <StarRating value={review.rating} readOnly className="mb-3" />
-      <p className="line-clamp-3 text-sm leading-7 text-black">{review.body}</p>
+    <article className={cn("rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md", className)}>
+      <StarRating value={review.rating} tone="gold" readOnly className="mb-3" />
+      <p className="line-clamp-4 text-sm leading-7 text-black">{review.body}</p>
       <p className="mt-4 text-xs uppercase tracking-[0.12em] text-neutral-600">{author}</p>
     </article>
   );

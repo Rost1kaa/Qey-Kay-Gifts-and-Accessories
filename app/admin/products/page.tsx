@@ -13,6 +13,10 @@ export default async function AdminProductsPage() {
     <div className="space-y-5">
       <header className="space-y-3 border-b border-neutral-200 pb-4">
         <h1 className="font-editorial text-4xl text-black">პროდუქტების მართვა</h1>
+        <p className="max-w-2xl text-sm text-neutral-600">
+          დაამატე ახალი პროდუქტები და მონიშნე „გამორჩეული არჩევანი (მთავარი გვერდი)“, რომ გამოჩნდეს Home გვერდის შესაბამის
+          ბლოკში.
+        </p>
         <AdminNav currentPath="/admin/products" />
       </header>
 

@@ -69,7 +69,6 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
           <h1 className="font-editorial text-5xl text-black">{product.name_ka}</h1>
 
           <ProductBadges
-            featured={product.featured}
             isNew={product.is_new}
             isSale={product.is_sale}
             salePercent={product.sale_percent}

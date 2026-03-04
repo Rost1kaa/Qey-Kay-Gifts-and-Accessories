@@ -1,7 +1,7 @@
 import { Gem, Gift, Sparkles } from "lucide-react";
 
 import { ProductGrid } from "@/components/products/product-grid";
-import { ReviewCard } from "@/components/reviews/review-card";
+import { ReviewsShowcase } from "@/components/reviews/reviews-showcase";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ export default async function HomePage() {
     getCatalogCategories(),
     getCatalogProducts({ featured: true, sort: "newest" }),
     getCatalogProducts({ sort: "newest" }),
-    getCachedPublishedReviews(8),
+    getCachedPublishedReviews(12),
   ]);
 
   const newArrivals = allProducts.slice(0, 8);
@@ -154,64 +154,7 @@ export default async function HomePage() {
         <ProductGrid products={newArrivals} />
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-2">
-        <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
-          <SmartImage
-            src="/images/products/gift-warm.svg"
-            alt="კამპანია ერთი"
-            fill
-            optimizeWidth={1500}
-            optimizeHeight={1000}
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-black/35" />
-          <div className="absolute bottom-8 left-8 right-8 space-y-3 text-white">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-white/75">კამპანია 01</p>
-            <h3 className="font-editorial text-4xl">ინტერიერის სამკაულები</h3>
-            <Button variant="outline-dark" size="sm" className="uppercase tracking-[0.12em]">
-              დეტალები
-            </Button>
-          </div>
-        </article>
-
-        <article className="relative min-h-[460px] overflow-hidden border border-neutral-200">
-          <SmartImage
-            src="/images/products/atelier-soft.svg"
-            alt="კამპანია ორი"
-            fill
-            optimizeWidth={1500}
-            optimizeHeight={1000}
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-white/75" />
-          <div className="absolute bottom-8 left-8 right-8 space-y-3 text-black">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-600">კამპანია 02</p>
-            <h3 className="font-editorial text-4xl">მოდური საჩუქრების ხაზი</h3>
-            <Button variant="outline-light" size="sm" className="uppercase tracking-[0.12em]">
-              ნახვა
-            </Button>
-          </div>
-        </article>
-      </section>
-
-      <section className="space-y-10 text-center">
-        <div className="space-y-2">
-          <p className="text-xs uppercase tracking-[0.16em] text-neutral-600">შეფასებები</p>
-          <h2 className="font-editorial text-4xl text-black">რას ამბობენ ჩვენზე</h2>
-        </div>
-
-        {publishedReviews.length === 0 ? (
-          <div className="mx-auto max-w-3xl border border-neutral-200 bg-white px-8 py-12">
-            <p className="text-base text-neutral-600">ჯერჯერობით გამოქვეყნებული შეფასებები არ არის.</p>
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {publishedReviews.map((review) => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-          </div>
-        )}
-      </section>
+      <ReviewsShowcase reviews={publishedReviews} />
 
       <section className="border border-neutral-200 bg-neutral-50 px-6 py-14 text-center">
         <p className="text-xs uppercase tracking-[0.16em] text-neutral-600">სიახლეები</p>

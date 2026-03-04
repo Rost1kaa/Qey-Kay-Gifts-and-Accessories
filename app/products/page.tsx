@@ -10,7 +10,6 @@ interface ProductsPageProps {
     subcategory?: string;
     sort?: "newest" | "price_asc" | "price_desc";
     featured?: string;
-    hit?: string;
     sale?: string;
     new?: string;
     min?: string;
@@ -28,7 +27,6 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       subcategorySlug: params.subcategory,
       sort: params.sort || "newest",
       featured: params.featured === "1" ? true : undefined,
-      isHit: params.hit === "1" ? true : undefined,
       isSale: params.sale === "1" ? true : undefined,
       isNew: params.new === "1" ? true : undefined,
       minPrice: params.min ? Number(params.min) : undefined,

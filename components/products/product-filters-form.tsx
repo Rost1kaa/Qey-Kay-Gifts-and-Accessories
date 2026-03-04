@@ -137,17 +137,7 @@ export function ProductFiltersForm({ categories }: ProductFiltersFormProps) {
           <span>ფასდაკლება</span>
         </label>
 
-        <label className="inline-flex cursor-pointer items-center gap-2">
-          <input
-            type="checkbox"
-            className="h-4 w-4 cursor-pointer accent-black"
-            checked={searchParams.get("hit") === "1"}
-            onChange={(event) => update({ hit: event.target.checked ? "1" : null })}
-          />
-          <span>ჰიტი</span>
-        </label>
       </div>
     </div>
   );
 }
-

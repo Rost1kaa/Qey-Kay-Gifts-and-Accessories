@@ -5,7 +5,7 @@ export type ProductWithPrimaryImage = ProductWithImages & {
   primary_image_url: string | null;
 };
 
-function withPrimaryImage(product: ProductWithImages): ProductWithPrimaryImage {
+export function withPrimaryImage(product: ProductWithImages): ProductWithPrimaryImage {
   const primary = [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null;
 
   return {
@@ -14,9 +14,13 @@ function withPrimaryImage(product: ProductWithImages): ProductWithPrimaryImage {
   };
 }
 
+export function withPrimaryImages(products: ProductWithImages[]): ProductWithPrimaryImage[] {
+  return products.map(withPrimaryImage);
+}
+
 export async function getCatalogProducts(filters: ProductFilters = {}): Promise<ProductWithPrimaryImage[]> {
   const products = await getCachedProductsList(filters);
-  return products.map(withPrimaryImage);
+  return withPrimaryImages(products);
 }
 
 export async function getCatalogProductById(productId: string): Promise<ProductWithPrimaryImage | null> {

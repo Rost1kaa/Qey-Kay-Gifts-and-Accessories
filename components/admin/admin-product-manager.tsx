@@ -339,7 +339,7 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
                     {product.slug}
                   </span>
                   <span className="flex flex-wrap gap-1 pt-1 text-[10px] uppercase tracking-[0.08em]">
-                    {product.featured ? <span className="border border-current px-1.5 py-0.5">ჰიტი</span> : null}
+                    {product.featured ? <span className="border border-current px-1.5 py-0.5">მთავარ გვერდზე</span> : null}
                     {product.is_new ? <span className="border border-current px-1.5 py-0.5">ახალი</span> : null}
                     {product.is_sale && product.sale_percent ? (
                       <span className="border border-current px-1.5 py-0.5">-{product.sale_percent}%</span>
@@ -457,8 +457,11 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
 
           <label className="flex items-center gap-2 text-sm text-black sm:col-span-2">
             <input type="checkbox" {...form.register("featured")} className="h-4 w-4 accent-black" />
-            <span>ჰიტი</span>
+            <span>გამორჩეული არჩევანი (მთავარი გვერდი)</span>
           </label>
+          <p className="text-xs text-neutral-500 sm:col-span-2">
+            მონიშნული პროდუქტი გამოჩნდება მთავარ გვერდზე სექციაში „გამორჩეული არჩევანი“.
+          </p>
 
           <label className="flex items-center gap-2 text-sm text-black sm:col-span-2">
             <input type="checkbox" {...form.register("is_new")} className="h-4 w-4 accent-black" />

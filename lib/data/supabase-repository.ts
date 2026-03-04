@@ -132,9 +132,6 @@ function applyFilters(products: ProductWithImages[], filters: ProductFilters = {
   if (typeof filters.featured === "boolean") {
     next = next.filter((product) => product.featured === filters.featured);
   }
-  if (typeof filters.isHit === "boolean") {
-    next = next.filter((product) => product.featured === filters.isHit);
-  }
   if (typeof filters.isNew === "boolean") {
     next = next.filter((product) => product.is_new === filters.isNew);
   }
