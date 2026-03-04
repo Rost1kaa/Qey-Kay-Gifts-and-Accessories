@@ -1,7 +1,7 @@
 import { Gem, Gift, Sparkles } from "lucide-react";
 
 import { ProductGrid } from "@/components/products/product-grid";
-import { ReviewsShowcase } from "@/components/reviews/reviews-showcase";
+import { TestimonialsSlider } from "@/components/TestimonialsSlider";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -154,7 +154,7 @@ export default async function HomePage() {
         <ProductGrid products={newArrivals} />
       </section>
 
-      <ReviewsShowcase reviews={publishedReviews} />
+      <TestimonialsSlider reviews={publishedReviews} />
 
       <section className="border border-neutral-200 bg-neutral-50 px-6 py-14 text-center">
         <p className="text-xs uppercase tracking-[0.16em] text-neutral-600">სიახლეები</p>
