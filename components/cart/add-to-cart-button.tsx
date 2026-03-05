@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { animateImageToCart } from "@/lib/animations/fly-to-cart";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/components/providers/cart-provider";
 
@@ -20,13 +21,16 @@ interface AddToCartButtonProps {
 export function AddToCartButton({ product, className }: AddToCartButtonProps) {
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   return (
     <Button
+      ref={buttonRef}
       type="button"
       variant="primary"
       className={cn("uppercase tracking-[0.12em]", className)}
       onClick={() => {
+        animateImageToCart(product.imageUrl, buttonRef.current);
         addItem(
           {
             productId: product.id,

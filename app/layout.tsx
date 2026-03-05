@@ -4,6 +4,8 @@ import Script from "next/script";
 import { Suspense } from "react";
 
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
+import { BackToTopButton } from "@/components/BackToTopButton";
+import { PageTransition } from "@/components/PageTransition";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppProviders } from "@/components/providers";
@@ -122,8 +124,11 @@ export default async function RootLayout({
 
           <div className="min-h-screen bg-white">
             <SiteHeader categories={categories} accountHref={accountHref} accountLabel={accountLabel} isAdmin={isAdmin} />
-            <main className="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-12">{children}</main>
+            <main className="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-12">
+              <PageTransition>{children}</PageTransition>
+            </main>
             <SiteFooter />
+            <BackToTopButton />
           </div>
         </AppProviders>
       </body>

@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, useAnimationControls } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
 
 import { ReviewCard } from "@/components/reviews/review-card";
 import type { ReviewWithAuthor } from "@/lib/types";
@@ -10,75 +10,64 @@ interface TestimonialsCarouselClientProps {
   reviews: ReviewWithAuthor[];
 }
 
-const SCROLL_DURATION_SECONDS = 30;
+const AUTOPLAY_MS = 5000;
 
 export function TestimonialsCarouselClient({ reviews }: TestimonialsCarouselClientProps) {
-  const controls = useAnimationControls();
-  const [isPaused, setIsPaused] = useState(false);
-
-  const loopedReviews = useMemo(() => {
-    if (reviews.length === 0) {
-      return [];
-    }
-
-    return [...reviews, ...reviews];
-  }, [reviews]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (loopedReviews.length === 0) {
-      controls.stop();
+    if (reviews.length <= 1 || paused) {
       return;
     }
 
-    if (isPaused) {
-      controls.stop();
-      return;
-    }
+    const intervalId = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % reviews.length);
+    }, AUTOPLAY_MS);
 
-    void controls.start({
-      x: "-50%",
-      transition: {
-        ease: "linear",
-        duration: SCROLL_DURATION_SECONDS,
-        repeat: Infinity,
-      },
-    });
-  }, [controls, isPaused, loopedReviews.length]);
+    return () => window.clearInterval(intervalId);
+  }, [paused, reviews.length]);
+
+  if (reviews.length === 0) {
+    return (
+      <section className="mx-auto max-w-6xl py-14 text-center lg:py-20">
+        <div className="space-y-2">
+          <p className="text-xs uppercase text-neutral-600">შეფასებები</p>
+          <h2 className="font-serif text-4xl text-black">რას ამბობენ ჩვენზე</h2>
+        </div>
+        <div className="mx-auto mt-10 max-w-3xl rounded-xl border border-neutral-200 bg-white px-8 py-12 shadow-sm">
+          <p className="text-base text-neutral-600">მომხმარებლების შეფასებები მალე გამოჩნდება.</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-6xl py-14 text-center lg:py-20">
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.16em] text-neutral-600">შეფასებები</p>
+        <p className="text-xs uppercase text-neutral-600">შეფასებები</p>
         <h2 className="font-serif text-4xl text-black">რას ამბობენ ჩვენზე</h2>
       </div>
 
-      {reviews.length === 0 ? (
-        <div className="mx-auto mt-10 max-w-3xl rounded-xl border border-neutral-200 bg-white px-8 py-12 shadow-sm">
-          <p className="text-base text-neutral-600">მომხმარებლების შეფასებები მალე გამოჩნდება.</p>
-        </div>
-      ) : (
-        <div
-          className="mt-10"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onFocusCapture={() => setIsPaused(true)}
-          onBlurCapture={() => setIsPaused(false)}
-        >
-          <div className="mx-auto overflow-hidden max-w-[min(85vw,340px)] md:max-w-[704px] xl:max-w-[1068px]">
-            <motion.div animate={controls} initial={{ x: 0 }} className="flex w-max gap-6 pr-6">
-              {loopedReviews.map((review, index) => (
-                <div
-                  key={`${review.id}-${index}`}
-                  className="w-[min(85vw,340px)] shrink-0 md:w-[340px]"
-                  aria-hidden={index >= reviews.length}
-                >
-                  <ReviewCard review={review} className="h-full text-left" />
-                </div>
-              ))}
-            </motion.div>
-          </div>
-        </div>
-      )}
+      <div
+        className="mx-auto mt-10 max-w-[760px]"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocusCapture={() => setPaused(true)}
+        onBlurCapture={() => setPaused(false)}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={reviews[activeIndex]?.id ?? activeIndex}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -24 }}
+            transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <ReviewCard review={reviews[activeIndex]!} className="mx-auto text-left" />
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </section>
   );
 }

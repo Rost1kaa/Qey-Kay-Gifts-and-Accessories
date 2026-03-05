@@ -1,9 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { HeroProductImage } from "@/lib/data/hero";
@@ -36,6 +36,8 @@ function nextRandomIndex(current: number, length: number) {
 
 export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
   const router = useRouter();
+  const rootRef = useRef<HTMLElement | null>(null);
+  const reduceMotion = useReducedMotion();
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [priorityImageUrl, setPriorityImageUrl] = useState<string | null>(null);
   const filteredImages = useMemo(
@@ -44,12 +46,17 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
   );
 
   const [currentIndex, setCurrentIndex] = useState(0);
-
   const safeIndex =
     filteredImages.length > 0
       ? ((currentIndex % filteredImages.length) + filteredImages.length) % filteredImages.length
       : 0;
   const currentImage = filteredImages[safeIndex] ?? null;
+
+  const { scrollYProgress } = useScroll({
+    target: rootRef,
+    offset: ["start end", "end start"],
+  });
+  const parallaxY = useTransform(scrollYProgress, [0, 1], ["-2.5%", "2.5%"]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -64,9 +71,7 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
       setPriorityImageUrl(filteredImages[startIndex]?.imageUrl ?? null);
     }, 0);
 
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
+    return () => window.clearTimeout(timeoutId);
   }, [filteredImages]);
 
   useEffect(() => {
@@ -78,9 +83,7 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
       setCurrentIndex((index) => nextRandomIndex(index, filteredImages.length));
     }, 5000);
 
-    return () => {
-      window.clearInterval(intervalId);
-    };
+    return () => window.clearInterval(intervalId);
   }, [filteredImages.length]);
 
   function handleNavigateToProducts() {
@@ -94,6 +97,7 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
 
   return (
     <article
+      ref={rootRef}
       className="relative min-h-[540px] cursor-pointer overflow-hidden border border-neutral-200"
       role="link"
       tabIndex={0}
@@ -106,16 +110,16 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
       }}
       aria-label="კოლექციის ნახვა"
     >
-      <div className="absolute inset-0">
+      <motion.div className="absolute inset-0 will-change-transform" style={{ y: reduceMotion ? 0 : parallaxY }}>
         <AnimatePresence initial={false} mode="sync">
           {currentImage ? (
             <motion.div
               key={currentImage.imageUrl}
               className="absolute inset-0"
-              initial={{ opacity: 0, scale: 1.03 }}
+              initial={{ opacity: 0, scale: 1.02 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.7, ease: "easeOut" }}
+              transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
             >
               <Image
                 src={currentImage.imageUrl}
@@ -134,7 +138,7 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
+              transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
             >
               <Image
                 src="/images/products/linen-gold.svg"
@@ -147,12 +151,12 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </motion.div>
 
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
 
       <div className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-white sm:left-12 sm:right-12">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-white/75">ქართული ბუტიკური კოლექცია</p>
+        <p className="text-[11px] uppercase text-white/75">ქართული ბუტიკური კოლექცია</p>
         <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">
           ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის
         </h1>
@@ -162,7 +166,7 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
         <Button
           type="button"
           variant="outline-dark"
-          className="uppercase tracking-[0.15em]"
+          className="premium-fill !border-white !bg-transparent !text-white uppercase hover:!bg-transparent hover:!text-white"
           onClick={(event) => {
             event.stopPropagation();
             handleNavigateToProducts();

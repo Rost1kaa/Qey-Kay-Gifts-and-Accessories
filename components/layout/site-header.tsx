@@ -154,7 +154,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               <WishlistSummaryBadge />
             </AppLink>
 
-            <AppLink href="/cart" className={`${iconButtonClass} relative`} aria-label="კალათა">
+            <AppLink href="/cart" className={`${iconButtonClass} relative`} aria-label="კალათა" data-cart-icon="true">
               <ShoppingBag size={20} />
               <CartSummaryBadge />
             </AppLink>

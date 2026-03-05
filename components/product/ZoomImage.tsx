@@ -23,7 +23,7 @@ const lensSizePercent = 28;
 export function ZoomImage({
   src,
   alt,
-  zoomScale = 2.2,
+  zoomScale = 1.4,
   mode = "auto",
   className,
   priority = false,

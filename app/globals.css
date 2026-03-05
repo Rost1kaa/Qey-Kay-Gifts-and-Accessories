@@ -62,3 +62,41 @@ textarea {
   outline: 2px solid #111111;
   outline-offset: 2px;
 }
+
+@keyframes subtle-badge-pulse {
+  0%,
+  88%,
+  100% {
+    transform: scale(1);
+  }
+  93% {
+    transform: scale(1.04);
+  }
+}
+
+.badge-pulse {
+  animation: subtle-badge-pulse 3s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.premium-fill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.premium-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #111111;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: -1;
+}
+
+.premium-fill:hover::before,
+.premium-fill:focus-visible::before {
+  transform: scaleX(1);
+}

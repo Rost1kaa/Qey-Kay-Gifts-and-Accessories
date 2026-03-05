@@ -8,7 +8,7 @@ interface ProductBadgesProps {
 }
 
 const chipClassName =
-  "inline-flex items-center border border-black bg-white px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-black";
+  "inline-flex items-center border border-black bg-white px-2 py-1 text-[10px] font-semibold uppercase text-black";
 
 export function ProductBadges({ isNew, isSale, salePercent, className }: ProductBadgesProps) {
   if (!isNew && !isSale) {
@@ -17,7 +17,7 @@ export function ProductBadges({ isNew, isSale, salePercent, className }: Product
 
   return (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
-      {isNew ? <span className={chipClassName}>ახალი</span> : null}
+      {isNew ? <span className={cn(chipClassName, "badge-pulse")}>ახალი</span> : null}
       {isSale && salePercent ? <span className={chipClassName}>ფასდაკლება -{salePercent}%</span> : null}
     </div>
   );

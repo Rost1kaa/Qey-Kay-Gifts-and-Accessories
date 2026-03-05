@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { ProductImage } from "@/components/ProductImage";
 import { useCart } from "@/components/providers/cart-provider";
@@ -8,7 +8,9 @@ import { ProductBadges } from "@/components/products/product-badges";
 import { ProductCardActions } from "@/components/products/product-card-actions";
 import { WishlistButton } from "@/components/products/wishlist-button";
 import { AppLink } from "@/components/ui/AppLink";
+import { animateImageToCart } from "@/lib/animations/fly-to-cart";
 import type { ProductWithPrimaryImage } from "@/lib/data/products";
+import { preloadImage } from "@/lib/preloadMedia";
 import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
 
@@ -16,14 +18,36 @@ interface ProductCardProps {
   product: ProductWithPrimaryImage;
 }
 
+function getSecondImageUrl(product: ProductWithPrimaryImage, primary: string) {
+  const candidates = (product.images ?? [])
+    .slice()
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((image) => image.url)
+    .filter(Boolean);
+
+  return candidates.find((url) => url !== primary) ?? null;
+}
+
+function canUseDesktopHover() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
 export function ProductCard({ product }: ProductCardProps) {
   const image = product.primary_image_url ?? "/images/products/mosaic-light.svg";
+  const secondImage = useMemo(() => getSecondImageUrl(product, image), [image, product]);
   const { addItem } = useCart();
   const [isAdded, setIsAdded] = useState(false);
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
+  const [glow, setGlow] = useState({ x: 50, y: 50, opacity: 0 });
+  const imageAreaRef = useRef<HTMLDivElement | null>(null);
 
   const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
 
   function handleAddToCart() {
+    animateImageToCart(image, imageAreaRef.current);
     addItem(
       {
         productId: product.id,
@@ -40,23 +64,85 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <article className="flex h-full flex-col border border-neutral-200 bg-white transition-all duration-200 hover:border-neutral-300 hover:bg-neutral-50 hover:shadow-sm">
-      <div className="group relative aspect-[4/5] overflow-hidden border-b border-neutral-200">
+    <article
+      className="flex h-full flex-col border border-neutral-200 bg-white transition-[transform,box-shadow,border-color,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-neutral-300 hover:bg-neutral-50 hover:shadow-sm"
+      style={{
+        transform: `perspective(1000px) rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg) translateZ(0)`,
+        willChange: "transform",
+      }}
+    >
+      <div
+        ref={imageAreaRef}
+        className="group relative aspect-[4/5] overflow-hidden border-b border-neutral-200"
+        onMouseMove={(event) => {
+          if (!canUseDesktopHover()) {
+            return;
+          }
+
+          const rect = event.currentTarget.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width;
+          const y = (event.clientY - rect.top) / rect.height;
+
+          const rotateY = (x - 0.5) * 10;
+          const rotateX = (0.5 - y) * 10;
+          setTilt({
+            rotateX: Math.max(-5, Math.min(5, rotateX)),
+            rotateY: Math.max(-5, Math.min(5, rotateY)),
+          });
+
+          setGlow({
+            x: x * 100,
+            y: y * 100,
+            opacity: 1,
+          });
+        }}
+        onMouseLeave={() => {
+          setTilt({ rotateX: 0, rotateY: 0 });
+          setGlow((previous) => ({ ...previous, opacity: 0 }));
+        }}
+        onMouseEnter={() => {
+          preloadImage(image);
+          if (secondImage) {
+            preloadImage(secondImage);
+          }
+        }}
+      >
         <AppLink
           href={`/products/${product.slug}`}
           className="block h-full w-full cursor-pointer no-underline"
           aria-label={product.name_ka}
         >
-          <ProductImage
-            src={image}
-            alt={product.name_ka}
-            fill
-            sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
-            optimizeWidth={800}
-            optimizeHeight={1000}
-            className="transition duration-500 group-hover:scale-[1.03]"
-          />
+          <div className="relative h-full w-full">
+            <ProductImage
+              src={image}
+              alt={product.name_ka}
+              fill
+              sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
+              optimizeWidth={800}
+              optimizeHeight={1000}
+              className="transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+            />
+            {secondImage ? (
+              <ProductImage
+                src={secondImage}
+                alt={`${product.name_ka} დამატებითი ფოტო`}
+                fill
+                sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
+                optimizeWidth={800}
+                optimizeHeight={1000}
+                className="absolute inset-0 opacity-0 transition-opacity duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100"
+              />
+            ) : null}
+          </div>
         </AppLink>
+
+        <div
+          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          style={{
+            opacity: glow.opacity * 0.4,
+            background: `radial-gradient(circle at ${glow.x}% ${glow.y}%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.35) 30%, rgba(255,255,255,0) 70%)`,
+          }}
+        />
 
         <ProductBadges
           isNew={product.is_new}
