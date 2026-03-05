@@ -7,6 +7,7 @@ import { HomeProductsCarousel } from "@/components/products/home-products-carous
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MouseParallax } from "@/components/ui/MouseParallax";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SectionDivider } from "@/components/ui/SectionDivider";
 import { SmartImage } from "@/components/ui/smart-image";
@@ -49,17 +50,23 @@ export default async function HomePage() {
           />
 
           <div className="grid gap-5">
-            <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
-              <SmartImage
-                src={heroBlocks.accessories?.primary_image_url ?? "/images/products/canvas-blush.svg"}
-                alt="აქსესუარების კოლექცია"
-                fill
-                optimizeWidth={1200}
-                optimizeHeight={900}
-                className="object-cover"
-              />
-              <div className="absolute inset-0 bg-black/40" />
-              <div className="absolute bottom-7 left-7 right-7 space-y-3 text-white">
+            <MouseParallax as="article" intensity={10} className="relative min-h-[260px] overflow-hidden border border-neutral-200">
+              <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
+                <SmartImage
+                  src={heroBlocks.accessories?.primary_image_url ?? "/images/products/canvas-blush.svg"}
+                  alt="აქსესუარების კოლექცია"
+                  fill
+                  optimizeWidth={1200}
+                  optimizeHeight={900}
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-black/40" />
+              </div>
+              <div
+                data-parallax-layer="content"
+                data-parallax-factor="0.5"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white"
+              >
                 <h2 className="font-serif text-3xl">აქსესუარების ხაზი</h2>
                 <AppLink
                   href="/category/aqsesuarebi"
@@ -70,19 +77,25 @@ export default async function HomePage() {
                   აქსესუარები
                 </AppLink>
               </div>
-            </article>
+            </MouseParallax>
 
-            <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
-              <SmartImage
-                src={heroBlocks.handmade?.primary_image_url ?? "/images/products/mosaic-light.svg"}
-                alt="ხელნაკეთი კოლექცია"
-                fill
-                optimizeWidth={1200}
-                optimizeHeight={900}
-                className="object-cover"
-              />
-              <div className="absolute inset-0 bg-white/72" />
-              <div className="absolute bottom-7 left-7 right-7 space-y-3 text-black">
+            <MouseParallax as="article" intensity={10} className="relative min-h-[260px] overflow-hidden border border-neutral-200">
+              <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
+                <SmartImage
+                  src={heroBlocks.handmade?.primary_image_url ?? "/images/products/mosaic-light.svg"}
+                  alt="ხელნაკეთი კოლექცია"
+                  fill
+                  optimizeWidth={1200}
+                  optimizeHeight={900}
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-white/72" />
+              </div>
+              <div
+                data-parallax-layer="content"
+                data-parallax-factor="0.5"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black"
+              >
                 <h2 className="font-serif text-3xl">ხელნაკეთი ნამუშევრები</h2>
                 <AppLink
                   href="/category/xelnaketi-suvenirebi-da-naxatebi"
@@ -93,7 +106,7 @@ export default async function HomePage() {
                   ხელნაკეთი ხაზები
                 </AppLink>
               </div>
-            </article>
+            </MouseParallax>
           </div>
         </section>
       </ScrollReveal>
