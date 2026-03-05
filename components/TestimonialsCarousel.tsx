@@ -1,9 +1,9 @@
 import { getCachedPublishedReviews } from "@/lib/data/cached";
 
-import { TestimonialsCarouselClient } from "@/components/testimonials-carousel-client";
+import { TestimonialsMarquee } from "@/components/home/TestimonialsMarquee";
 
 export async function TestimonialsCarousel() {
-  const reviews = await getCachedPublishedReviews(12);
+  const reviews = await getCachedPublishedReviews();
 
-  return <TestimonialsCarouselClient reviews={reviews} />;
+  return <TestimonialsMarquee reviews={reviews} />;
 }

@@ -100,3 +100,29 @@ textarea {
 .premium-fill:focus-visible::before {
   transform: scaleX(1);
 }
+
+@keyframes testimonials-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.testimonial-marquee-track {
+  animation: testimonials-marquee var(--testimonials-marquee-duration, 45s) linear infinite;
+  will-change: transform;
+}
+
+.testimonial-marquee:hover .testimonial-marquee-track,
+.testimonial-marquee:focus-within .testimonial-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .testimonial-marquee-track {
+    animation: none;
+    transform: none;
+  }
+}

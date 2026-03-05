@@ -1261,14 +1261,19 @@ export const supabaseRepository: Repository = {
     return (result.data ?? []) as Review[];
   },
 
-  async listPublishedReviews(limit = 8) {
+  async listPublishedReviews(limit?: number) {
     const client = getClientOrThrow();
-    const result = await client
+    let query = client
       .from("reviews")
       .select("*")
       .eq("is_published", true)
-      .order("created_at", { ascending: false })
-      .limit(limit);
+      .order("created_at", { ascending: false });
+
+    if (typeof limit === "number") {
+      query = query.limit(limit);
+    }
+
+    const result = await query;
 
     if (result.error) {
       if (isMissingRelationError(result.error, "reviews")) {

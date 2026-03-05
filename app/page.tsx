@@ -164,7 +164,7 @@ export default async function HomePage() {
 
       <ScrollReveal>
         <HomeProductsCarousel
-          title="ახალით"
+          title="ახალი"
           products={newArrivals}
           viewAllHref="/products"
           viewAllLabel="ყველა პროდუქტი"

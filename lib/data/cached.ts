@@ -58,9 +58,10 @@ export async function getCachedCategoryBySlug(slug: string) {
   return cached();
 }
 
-export async function getCachedPublishedReviews(limit = 8) {
+export async function getCachedPublishedReviews(limit?: number) {
   const repo = getRepository();
-  const cached = unstable_cache(async () => repo.listPublishedReviews(limit), [`reviews:published:${limit}`], {
+  const cacheKey = limit === undefined ? "all" : String(limit);
+  const cached = unstable_cache(async () => repo.listPublishedReviews(limit), [`reviews:published:${cacheKey}`], {
     tags: ["reviews:published"],
   });
 
