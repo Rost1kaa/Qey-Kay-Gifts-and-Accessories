@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "BPG Nino Mtavruli";
+  src: url("/fonts/bpg-nino-mtavruli/bpg_nino_mtavruli_normal.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BPG Nino Mtavruli";
+  src: url("/fonts/bpg-nino-mtavruli/bpg_nino_mtavruli_bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --color-bg: #ffffff;
   --color-text: #111111;
@@ -9,8 +25,8 @@
 @theme inline {
   --color-background: var(--color-bg);
   --color-foreground: var(--color-text);
-  --font-sans: var(--font-georgian-sans), sans-serif;
-  --font-serif: var(--font-georgian-serif), serif;
+  --font-sans: "BPG Nino Mtavruli", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "BPG Nino Mtavruli", ui-serif, Georgia, serif;
 }
 
 * {
@@ -23,10 +39,11 @@ body {
   padding: 0;
   background: var(--color-bg);
   color: var(--color-text);
+  font-family: "BPG Nino Mtavruli", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 body {
-  font-family: var(--font-georgian-sans), sans-serif;
+  font-synthesis: none;
   line-height: 1.5;
 }
 
@@ -37,7 +54,7 @@ h4,
 h5,
 h6,
 .font-editorial {
-  font-family: var(--font-georgian-serif), serif;
+  font-family: "BPG Nino Mtavruli", ui-serif, Georgia, serif;
 }
 
 @layer base {

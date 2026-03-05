@@ -1,5 +1,4 @@
 ﻿import type { Metadata } from "next";
-import { Noto_Sans_Georgian, Noto_Serif_Georgian } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
 
@@ -16,18 +15,6 @@ import { SITE_FULL_NAME } from "@/lib/brand";
 import { getCachedCategoryTree } from "@/lib/data/cached";
 
 import "./globals.css";
-
-const georgianSerif = Noto_Serif_Georgian({
-  subsets: ["georgian"],
-  variable: "--font-georgian-serif",
-  weight: ["400", "600", "700"],
-});
-
-const georgianSans = Noto_Sans_Georgian({
-  subsets: ["georgian"],
-  variable: "--font-georgian-sans",
-  weight: ["400", "500", "600"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://qey.vercel.app"),
@@ -93,7 +80,7 @@ export default async function RootLayout({
   const accountLabel = currentUser ? "კაბინეტი" : "რეგისტრაცია";
 
   return (
-    <html lang="ka" suppressHydrationWarning className={`${georgianSerif.variable} ${georgianSans.variable}`}>
+    <html lang="ka" suppressHydrationWarning>
       <body suppressHydrationWarning className="bg-white font-sans text-[#111111] antialiased">
         {gaMeasurementId ? (
           <>
