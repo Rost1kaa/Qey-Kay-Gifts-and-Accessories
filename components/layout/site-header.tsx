@@ -1,12 +1,14 @@
 ﻿"use client";
 
 import { ChevronDown, Heart, Menu, Search, Shield, ShoppingBag, UserRound, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CartSummaryBadge } from "@/components/cart/cart-summary-badge";
 import { BrandLockup } from "@/components/header/BrandLockup";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { WishlistSummaryBadge } from "@/components/wishlist/wishlist-summary-badge";
 import { BRAND } from "@/lib/brand";
 import { normalizeCategoryTree } from "@/lib/category-order";
@@ -20,33 +22,55 @@ interface SiteHeaderProps {
 }
 
 const iconButtonClass =
-  "inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent text-black no-underline hover:border-neutral-300 hover:bg-neutral-100 hover:text-black";
+  "inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-transparent text-black no-underline hover:border-neutral-300 hover:bg-neutral-100 hover:text-black";
 
 export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: SiteHeaderProps) {
+  const router = useRouter();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [openMobileDropdown, setOpenMobileDropdown] = useState<string | null>(null);
   const [openDesktopDropdown, setOpenDesktopDropdown] = useState<string | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const navCategories = useMemo(() => normalizeCategoryTree(categories), [categories]);
   const desktopNavRef = useRef<HTMLElement | null>(null);
+  const searchPanelRef = useRef<HTMLDivElement | null>(null);
+  const searchToggleRef = useRef<HTMLButtonElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isSearchOpen) {
+      return;
+    }
+    searchInputRef.current?.focus();
+  }, [isSearchOpen]);
 
   useEffect(() => {
     function handleGlobalClick(event: MouseEvent) {
-      if (!desktopNavRef.current) {
-        return;
-      }
-
       const target = event.target as Node | null;
-      if (!target || desktopNavRef.current.contains(target)) {
+      if (!target) {
         return;
       }
 
-      setOpenDesktopDropdown(null);
+      if (desktopNavRef.current && !desktopNavRef.current.contains(target)) {
+        setOpenDesktopDropdown(null);
+      }
+
+      if (
+        isSearchOpen &&
+        searchPanelRef.current &&
+        !searchPanelRef.current.contains(target) &&
+        searchToggleRef.current &&
+        !searchToggleRef.current.contains(target)
+      ) {
+        setIsSearchOpen(false);
+      }
     }
 
     function handleGlobalKeydown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpenDesktopDropdown(null);
+        setIsSearchOpen(false);
       }
     }
 
@@ -57,7 +81,22 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
       document.removeEventListener("mousedown", handleGlobalClick);
       document.removeEventListener("keydown", handleGlobalKeydown);
     };
-  }, []);
+  }, [isSearchOpen]);
+
+  function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = searchQuery.trim();
+
+    if (!query) {
+      router.push("/products");
+      setIsSearchOpen(false);
+      return;
+    }
+
+    const params = new URLSearchParams({ q: query });
+    router.push(`/products?${params.toString()}`);
+    setIsSearchOpen(false);
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
@@ -88,9 +127,17 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           </AppLink>
 
           <div className="flex items-center justify-self-end gap-1.5 sm:gap-2">
-            <AppLink href="/products" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ძიება">
+            <button
+              ref={searchToggleRef}
+              type="button"
+              onClick={() => setIsSearchOpen((current) => !current)}
+              aria-label={isSearchOpen ? "ძიების დახურვა" : "ძიების გახსნა"}
+              aria-expanded={isSearchOpen}
+              aria-controls="header-search-panel"
+              className={iconButtonClass}
+            >
               <Search size={20} />
-            </AppLink>
+            </button>
 
             {isAdmin ? (
               <AppLink href="/admin" className={`${iconButtonClass} hidden sm:inline-flex`} aria-label="ადმინ პანელი">
@@ -112,6 +159,28 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               <CartSummaryBadge />
             </AppLink>
           </div>
+        </div>
+
+        <div
+          id="header-search-panel"
+          ref={searchPanelRef}
+          className={`overflow-hidden border-b border-neutral-100 transition-all duration-300 ${
+            isSearchOpen ? "max-h-32 py-4 opacity-100" : "max-h-0 py-0 opacity-0"
+          }`}
+          aria-hidden={!isSearchOpen}
+        >
+          <form onSubmit={handleSearchSubmit} className="mx-auto flex w-full max-w-2xl items-center gap-3">
+            <Input
+              ref={searchInputRef}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="პროდუქტის ძიება"
+              aria-label="პროდუქტის ძიება"
+            />
+            <Button type="submit" variant="primary" className="h-11 shrink-0 px-5">
+              ძიება
+            </Button>
+          </form>
         </div>
 
         <nav ref={desktopNavRef} className="hidden lg:block" aria-label="მთავარი ნავიგაცია">

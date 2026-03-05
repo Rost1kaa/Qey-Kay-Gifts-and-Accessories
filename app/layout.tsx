@@ -10,6 +10,7 @@ import { AppProviders } from "@/components/providers";
 import { PageViewTracker } from "@/components/providers/page-view-tracker";
 import { getIsAdmin } from "@/lib/auth/is-admin";
 import { getCurrentUser } from "@/lib/auth/session";
+import { SITE_FULL_NAME } from "@/lib/brand";
 import { getCachedCategoryTree } from "@/lib/data/cached";
 
 import "./globals.css";
@@ -29,8 +30,8 @@ const georgianSans = Noto_Sans_Georgian({
 export const metadata: Metadata = {
   metadataBase: new URL("https://qey.vercel.app"),
   title: {
-    default: "Qey • ქეი | საჩუქრები და აქსესუარები",
-    template: "%s | Qey",
+    default: SITE_FULL_NAME,
+    template: `%s — ${SITE_FULL_NAME}`,
   },
   description:
     "Qey • ქეი — ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ უნიკალური ქართული ბუტიკური კოლექცია.",
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ka_GE",
     url: "https://qey.vercel.app",
-    title: "Qey • ქეი | საჩუქრები და აქსესუარები",
+    title: SITE_FULL_NAME,
     description: "აღმოაჩინეთ ელეგანტური საჩუქრები, ხელნაკეთი ნივთები და თანამედროვე აქსესუარები.",
     siteName: "Qey",
     images: [
@@ -63,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Qey • ქეი | საჩუქრები და აქსესუარები",
+    title: SITE_FULL_NAME,
     description: "ელეგანტური საჩუქრები და უნიკალური აქსესუარები.",
     images: ["/icons/android-chrome-512x512.png"],
   },

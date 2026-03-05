@@ -41,8 +41,7 @@ export function AddToCartButton({ product, className }: AddToCartButtonProps) {
         setTimeout(() => setAdded(false), 1200);
       }}
     >
-      {added ? "დამატებულია" : "კალათაში"}
+      {added ? "დამატებულია" : "კალათაში დამატება"}
     </Button>
   );
 }
-

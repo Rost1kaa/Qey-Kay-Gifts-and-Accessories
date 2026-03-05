@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { ProductGrid } from "@/components/products/product-grid";
 import { AppLink } from "@/components/ui/AppLink";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { HANDMADE_CATEGORY_SLUG, sortSubcategories } from "@/lib/category-order";
 import { getCatalogCategoryBySlug } from "@/lib/data/categories";
 import { getRepository } from "@/lib/data/repository";
@@ -87,6 +88,13 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   return (
     <div className="space-y-8">
+      <Breadcrumbs
+        items={[
+          { label: category.name_ka, href: `/category/${category.slug}` },
+          ...(subcategory ? [{ label: subcategory.name_ka }] : []),
+        ]}
+      />
+
       <div className="space-y-5 border-b border-neutral-200 pb-6">
         <p className="text-xs uppercase tracking-[0.14em] text-neutral-600">კატეგორია</p>
         <h1 className="font-editorial text-5xl text-black">{subcategory?.name_ka ?? category.name_ka}</h1>

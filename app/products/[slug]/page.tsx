@@ -9,6 +9,8 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { WishlistButton } from "@/components/products/wishlist-button";
 import { ProductPageView } from "@/components/providers/product-page-view";
 import { AppLink } from "@/components/ui/AppLink";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { SITE_FULL_NAME } from "@/lib/brand";
 import { getRepository } from "@/lib/data/repository";
 import { getCatalogProductById, getCatalogProducts, type ProductWithPrimaryImage } from "@/lib/data/products";
 import { getDiscountedPrice } from "@/lib/product-pricing";
@@ -35,17 +37,19 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
   const description = product.description_ka.slice(0, 160);
 
   return {
-    title: product.name_ka,
+    title: {
+      absolute: `${product.name_ka} — ${SITE_FULL_NAME}`,
+    },
     description,
     openGraph: {
       type: "website",
-      title: product.name_ka,
+      title: `${product.name_ka} — ${SITE_FULL_NAME}`,
       description,
       images: primaryImage ? [{ url: primaryImage, alt: product.name_ka }] : undefined,
     },
     twitter: {
       card: "summary_large_image",
-      title: product.name_ka,
+      title: `${product.name_ka} — ${SITE_FULL_NAME}`,
       description,
       images: primaryImage ? [primaryImage] : undefined,
     },
@@ -85,6 +89,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   return (
     <div className="space-y-14">
       <ProductPageView path={`/products/${product.slug}`} productId={product.id} />
+      <Breadcrumbs
+        items={[
+          { label: "პროდუქტები", href: "/products" },
+          { label: product.name_ka },
+        ]}
+      />
 
       <div className="grid gap-10 border border-neutral-200 bg-white p-6 lg:grid-cols-[1fr_0.9fr] lg:p-10">
         <ProductDetailImage

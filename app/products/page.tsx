@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { ProductFiltersForm } from "@/components/products/product-filters-form";
 import { ProductGrid } from "@/components/products/product-grid";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { getCatalogCategories } from "@/lib/data/categories";
 import { getCatalogProducts } from "@/lib/data/products";
 
@@ -43,6 +44,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   return (
     <div className="space-y-8">
+      <Breadcrumbs items={[{ label: "პროდუქტები" }]} />
+
       <div className="space-y-3 border-b border-neutral-200 pb-6">
         <h1 className="font-editorial text-5xl text-black">პროდუქტები</h1>
         <p className="max-w-2xl text-sm text-neutral-600">

@@ -6,13 +6,16 @@ import { HomeProductsCarousel } from "@/components/products/home-products-carous
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SITE_FULL_NAME } from "@/lib/brand";
 import { SmartImage } from "@/components/ui/smart-image";
 import { getCatalogCategories } from "@/lib/data/categories";
 import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
 import { getCatalogProducts, getRecentProducts } from "@/lib/data/products";
 
 export const metadata: Metadata = {
-  title: "მთავარი",
+  title: {
+    absolute: SITE_FULL_NAME,
+  },
   description:
     "Qey • ქეი — ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ ქართული ბუტიკური კოლექცია.",
 };
@@ -154,7 +157,7 @@ export default async function HomePage() {
       </section>
 
       <HomeProductsCarousel
-        title="ახალი შემოსულობა"
+        title="ახალით"
         products={newArrivals}
         viewAllHref="/products"
         viewAllLabel="ყველა პროდუქტი"
