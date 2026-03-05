@@ -157,7 +157,7 @@ export default async function HomePage() {
       </section>
 
       <HomeProductsCarousel
-        title="ახალით"
+        title="ახალი"
         products={newArrivals}
         viewAllHref="/products"
         viewAllLabel="ყველა პროდუქტი"
