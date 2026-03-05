@@ -117,7 +117,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             <div className="hidden h-10 w-10 lg:block" aria-hidden="true" />
           </div>
 
-          <AppLink href="/" className="justify-self-center no-underline hover:text-black" aria-label={`${BRAND.alt} მთავარი`}>
+          <AppLink href="/" className="justify-self-center no-underline hover:text-black" aria-label={`${BRAND.alt} საწყისი`}>
             <BrandLockup
               logoSrc={BRAND.logoSrc}
               brandAlt={BRAND.alt}
@@ -187,7 +187,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           <ul className="flex h-14 items-center justify-center gap-8 text-sm leading-7 text-black xl:gap-10">
             <li>
               <AppLink href="/" className="no-underline hover:text-neutral-600">
-                მთავარი
+                საწყისი
               </AppLink>
             </li>
             <li>
@@ -301,7 +301,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             <ul className="space-y-1">
               <li>
                 <AppLink href="/" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
-                  მთავარი
+                  საწყისი
                 </AppLink>
               </li>
               <li>

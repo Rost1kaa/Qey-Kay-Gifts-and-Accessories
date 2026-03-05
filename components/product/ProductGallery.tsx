@@ -4,9 +4,9 @@ import { Expand } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { GalleryMedia } from "@/components/product/gallery-media";
-import { ProductGalleryModal } from "@/components/product/ProductGalleryModal";
+import { ImageZoom } from "@/components/product/ImageZoom";
+import { LightboxModal } from "@/components/product/LightboxModal";
 import { ProductGalleryThumbs } from "@/components/product/ProductGalleryThumbs";
-import { ZoomImage } from "@/components/product/ZoomImage";
 import { Button } from "@/components/ui/button";
 import { useSwipe } from "@/lib/hooks/useSwipe";
 import { preloadAdjacentMedia } from "@/lib/preloadMedia";
@@ -137,12 +137,12 @@ export function ProductGallery({
               onClick={() => setIsModalOpen(true)}
               aria-label="მედიის სრული ნახვა"
             >
-              <ZoomImage
+              <ImageZoom
                 src={activeItem.url}
                 alt={productTitle}
-                mode="auto"
                 priority={safeActiveIndex === 0}
                 onError={() => handleImageError(safeActiveIndex)}
+                disabled={isModalOpen}
               />
             </button>
           ) : (
@@ -166,7 +166,7 @@ export function ProductGallery({
         <ProductGalleryThumbs media={galleryMedia} activeIndex={safeActiveIndex} onSelect={selectIndex} />
       </div>
 
-      <ProductGalleryModal
+      <LightboxModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         productTitle={productTitle}
