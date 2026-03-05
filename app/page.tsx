@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Gem, Gift, Sparkles } from "lucide-react";
 
+import { HeroRotatingBlock } from "@/components/home/HeroRotatingBlock";
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
 import { HomeProductsCarousel } from "@/components/products/home-products-carousel";
 import { AppLink } from "@/components/ui/AppLink";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { SITE_FULL_NAME } from "@/lib/brand";
 import { SmartImage } from "@/components/ui/smart-image";
 import { getCatalogCategories } from "@/lib/data/categories";
+import { getHeroProductImages } from "@/lib/data/hero";
 import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
 import { getCatalogProducts, getRecentProducts } from "@/lib/data/products";
 
@@ -21,10 +23,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [categories, allProducts, heroBlocks] = await Promise.all([
+  const [categories, allProducts, heroBlocks, heroImages] = await Promise.all([
     getCatalogCategories(),
     getCatalogProducts({ sort: "newest" }),
     getHomepageHeroBlocks(),
+    getHeroProductImages(),
   ]);
 
   const featured = allProducts.filter((product) => product.featured);
@@ -33,30 +36,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-24 pb-8">
       <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
-        <article className="relative min-h-[540px] overflow-hidden border border-neutral-200">
-          <SmartImage
-            src={heroBlocks.global?.primary_image_url ?? "/images/products/linen-gold.svg"}
-            alt="მთავარი კოლექცია"
-            fill
-            optimizeWidth={1800}
-            optimizeHeight={1200}
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-          <div className="absolute bottom-10 left-8 right-8 space-y-5 text-white sm:left-12 sm:right-12">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-white/75">ქართული ბუტიკური კოლექცია</p>
-            <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">
-              ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის
-            </h1>
-            <p className="max-w-lg text-base text-neutral-200">
-              მინიმალისტური ფორმა, მაღალი ხარისხის მასალა და თანამედროვე ქართული ხასიათი ერთ სივრცეში.
-            </p>
-            <AppLink href="/products" variant="outline" tone="dark" className="uppercase tracking-[0.15em]">
-              კოლექციის ნახვა
-            </AppLink>
-          </div>
-        </article>
+        <HeroRotatingBlock images={heroImages} />
 
         <div className="grid gap-5">
           <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
