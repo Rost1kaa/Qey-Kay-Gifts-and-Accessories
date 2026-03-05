@@ -44,8 +44,20 @@ export interface ProductImage {
   sort_order: number;
 }
 
+export type ProductMediaType = "image" | "video";
+
+export interface ProductMedia {
+  id: string;
+  product_id: string;
+  url: string;
+  type: ProductMediaType;
+  position: number;
+  created_at: string;
+}
+
 export interface ProductWithImages extends Product {
   images: ProductImage[];
+  media: ProductMedia[];
   category?: Category;
   subcategory?: Category | null;
 }
@@ -172,6 +184,7 @@ export interface LocalDatabaseShape {
   categories: Category[];
   products: Product[];
   product_images: ProductImage[];
+  product_media: ProductMedia[];
   orders: Order[];
   order_items: OrderItem[];
   page_views: PageView[];

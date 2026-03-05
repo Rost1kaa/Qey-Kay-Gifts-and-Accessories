@@ -4,6 +4,12 @@ const imageUrlSchema = z.string().refine((value) => value.startsWith("/") || /^h
   message: "სურათის URL არასწორია.",
 });
 
+const productMediaInputSchema = z.object({
+  url: z.string().min(1),
+  type: z.enum(["image", "video"]),
+  position: z.number().int().min(1),
+});
+
 export const checkoutCreateSchema = z.object({
   items: z
     .array(
@@ -54,6 +60,7 @@ const productBaseSchema = z.object({
   sale_percent: z.number().int().min(1).max(90).nullable().optional(),
   stock: z.number().int().min(0),
   image_url: imageUrlSchema.optional(),
+  media: z.array(productMediaInputSchema).max(40).optional(),
 });
 
 export const productCreateSchema = productBaseSchema.superRefine((value, ctx) => {
@@ -112,4 +119,6 @@ export const reviewCreateSchema = z.object({
 export const reviewModerationSchema = z.object({
   is_published: z.boolean().optional(),
   admin_note: z.string().trim().max(500).nullable().optional(),
+  body: z.string().trim().min(8).max(1000).optional(),
+  rating: z.number().int().min(1).max(5).optional(),
 });

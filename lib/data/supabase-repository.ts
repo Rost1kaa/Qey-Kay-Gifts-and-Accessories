@@ -4,6 +4,7 @@ import { adminEmailSet } from "@/lib/env";
 import type {
   CreateCategoryInput,
   CreateProductInput,
+  ProductMediaInput,
   Repository,
   UpdateCategoryInput,
   UpdateProductInput,
@@ -23,6 +24,7 @@ import type {
   Product,
   ProductFilters,
   ProductImage,
+  ProductMedia,
   ProductWithImages,
   Review,
   ReviewWithAuthor,
@@ -68,13 +70,19 @@ function getClientOrThrow() {
   return client;
 }
 
-async function fetchAllProductsAndMeta() {
+async function fetchAllProductsAndMeta(): Promise<{
+  products: Product[];
+  categories: Category[];
+  images: ProductImage[];
+  media: ProductMedia[];
+}> {
   const client = getClientOrThrow();
 
-  const [productsResult, categoriesResult, imagesResult] = await Promise.all([
+  const [productsResult, categoriesResult, imagesResult, mediaResult] = await Promise.all([
     client.from("products").select("*").order("created_at", { ascending: false }),
     client.from("categories").select("*"),
     client.from("product_images").select("*").order("sort_order", { ascending: true }),
+    client.from("product_media").select("*").order("position", { ascending: true }),
   ]);
 
   if (productsResult.error) {
@@ -86,11 +94,20 @@ async function fetchAllProductsAndMeta() {
   if (imagesResult.error) {
     throw imagesResult.error;
   }
+  if (mediaResult.error && !isMissingRelationError(mediaResult.error, "product_media")) {
+    throw mediaResult.error;
+  }
 
   return {
     products: productsResult.data as Product[],
     categories: categoriesResult.data as Category[],
     images: imagesResult.data as ProductImage[],
+    media: ((mediaResult.data ?? []) as ProductMedia[]).map((item) => ({
+      ...item,
+      url: normalizeImageUrl(item.url) ?? item.url,
+      type: (item.type === "video" ? "video" : "image") as ProductMedia["type"],
+      position: Number(item.position),
+    })),
   };
 }
 
@@ -98,6 +115,7 @@ function enrichProducts(
   products: Product[],
   categories: Category[],
   images: ProductImage[],
+  media: ProductMedia[],
 ): ProductWithImages[] {
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
 
@@ -108,13 +126,32 @@ function enrichProducts(
     is_new: Boolean((product as Partial<Product>).is_new),
     is_sale: Boolean((product as Partial<Product>).is_sale),
     sale_percent: typeof product.sale_percent === "number" ? Number(product.sale_percent) : null,
-    images: images
-      .filter((image) => image.product_id === product.id)
-      .map((image) => ({
-        ...image,
-        url: normalizeImageUrl(image.url) ?? "/images/products/mosaic-light.svg",
-      }))
-      .sort((a, b) => a.sort_order - b.sort_order),
+    media: media
+      .filter((item) => item.product_id === product.id)
+      .sort((a, b) => a.position - b.position),
+    images: (() => {
+      const imageMedia = media
+        .filter((item) => item.product_id === product.id && item.type === "image")
+        .sort((a, b) => a.position - b.position)
+        .map((item, index) => ({
+          id: item.id,
+          product_id: item.product_id,
+          url: item.url,
+          sort_order: index,
+        }));
+
+      if (imageMedia.length > 0) {
+        return imageMedia;
+      }
+
+      return images
+        .filter((image) => image.product_id === product.id)
+        .map((image) => ({
+          ...image,
+          url: normalizeImageUrl(image.url) ?? "/images/products/mosaic-light.svg",
+        }))
+        .sort((a, b) => a.sort_order - b.sort_order);
+    })(),
     category: categoriesById.get(product.category_id),
     subcategory: product.subcategory_id ? categoriesById.get(product.subcategory_id) ?? null : null,
   }));
@@ -162,6 +199,36 @@ function applyFilters(products: ProductWithImages[], filters: ProductFilters = {
   }
 
   return next;
+}
+
+function normalizeMediaInputs(media: ProductMediaInput[]): ProductMediaInput[] {
+  return media
+    .map((item, index) => {
+      const rawUrl = item.url.trim();
+      if (!rawUrl) {
+        return null;
+      }
+
+      if (item.type === "image") {
+        const normalized = normalizeImageUrl(rawUrl);
+        if (!normalized) {
+          throw new Error("სურათის ბმული არასწორია.");
+        }
+
+        return {
+          type: "image",
+          url: normalized,
+          position: index + 1,
+        } satisfies ProductMediaInput;
+      }
+
+      return {
+        type: "video",
+        url: rawUrl,
+        position: index + 1,
+      } satisfies ProductMediaInput;
+    })
+    .filter((item): item is ProductMediaInput => Boolean(item));
 }
 
 function normalizeOrder(order: Order): Order {
@@ -341,26 +408,26 @@ export const supabaseRepository: Repository = {
   },
 
   async listProducts(filters = {}) {
-    const { products, categories, images } = await fetchAllProductsAndMeta();
-    return applyFilters(enrichProducts(products, categories, images), filters);
+    const { products, categories, images, media } = await fetchAllProductsAndMeta();
+    return applyFilters(enrichProducts(products, categories, images, media), filters);
   },
 
   async getProductBySlug(slug) {
-    const { products, categories, images } = await fetchAllProductsAndMeta();
+    const { products, categories, images, media } = await fetchAllProductsAndMeta();
     const product = products.find((entry) => entry.slug === slug);
     if (!product) {
       return null;
     }
-    return enrichProducts([product], categories, images)[0] ?? null;
+    return enrichProducts([product], categories, images, media)[0] ?? null;
   },
 
   async getProductById(id) {
-    const { products, categories, images } = await fetchAllProductsAndMeta();
+    const { products, categories, images, media } = await fetchAllProductsAndMeta();
     const product = products.find((entry) => entry.id === id);
     if (!product) {
       return null;
     }
-    return enrichProducts([product], categories, images)[0] ?? null;
+    return enrichProducts([product], categories, images, media)[0] ?? null;
   },
 
   async listProductSlugs() {
@@ -379,6 +446,7 @@ export const supabaseRepository: Repository = {
     if (input.image_url && !normalizedImageUrl) {
       throw new Error("სურათის ბმული არასწორია.");
     }
+    const normalizedMedia = input.media ? normalizeMediaInputs(input.media) : [];
 
     const insertResult = await client
       .from("products")
@@ -402,7 +470,46 @@ export const supabaseRepository: Repository = {
       throw insertResult.error;
     }
 
-    if (normalizedImageUrl) {
+    if (normalizedMedia.length > 0) {
+      const mediaInsert = await client.from("product_media").insert(
+        normalizedMedia.map((item, index) => ({
+          product_id: insertResult.data.id,
+          url: item.url,
+          type: item.type,
+          position: index + 1,
+        })),
+      );
+
+      if (mediaInsert.error && !isMissingRelationError(mediaInsert.error, "product_media")) {
+        throw mediaInsert.error;
+      }
+
+      const imageMedia = normalizedMedia.filter((item) => item.type === "image");
+      if (imageMedia.length > 0) {
+        const imageInsert = await client.from("product_images").insert(
+          imageMedia.map((item, index) => ({
+            product_id: insertResult.data.id,
+            url: item.url,
+            sort_order: index,
+          })),
+        );
+
+        if (imageInsert.error) {
+          throw imageInsert.error;
+        }
+      }
+    } else if (normalizedImageUrl) {
+      const mediaInsert = await client.from("product_media").insert({
+        product_id: insertResult.data.id,
+        url: normalizedImageUrl,
+        type: "image",
+        position: 1,
+      });
+
+      if (mediaInsert.error && !isMissingRelationError(mediaInsert.error, "product_media")) {
+        throw mediaInsert.error;
+      }
+
       const imageInsert = await client.from("product_images").insert({
         product_id: insertResult.data.id,
         url: normalizedImageUrl,
@@ -428,11 +535,12 @@ export const supabaseRepository: Repository = {
     if (input.image_url && !normalizedImageUrl) {
       throw new Error("სურათის ბმული არასწორია.");
     }
+    const normalizedMedia = input.media ? normalizeMediaInputs(input.media) : undefined;
 
     const payload: Record<string, unknown> = {};
 
     Object.entries(input).forEach(([key, value]) => {
-      if (key === "image_url") {
+      if (key === "image_url" || key === "media") {
         return;
       }
       if (value !== undefined) {
@@ -447,7 +555,38 @@ export const supabaseRepository: Repository = {
       }
     }
 
-    if (normalizedImageUrl) {
+    if (normalizedMedia) {
+      await this.updateProductMedia(id, normalizedMedia);
+    } else if (normalizedImageUrl) {
+      const currentMedia = await client
+        .from("product_media")
+        .select("id")
+        .eq("product_id", id)
+        .eq("position", 1)
+        .eq("type", "image")
+        .maybeSingle();
+
+      if (currentMedia.error && !isMissingRelationError(currentMedia.error, "product_media")) {
+        throw currentMedia.error;
+      }
+
+      if (currentMedia.data?.id) {
+        const updateMedia = await client
+          .from("product_media")
+          .update({ url: normalizedImageUrl })
+          .eq("id", currentMedia.data.id);
+        if (updateMedia.error && !isMissingRelationError(updateMedia.error, "product_media")) {
+          throw updateMedia.error;
+        }
+      } else {
+        const createMedia = await client
+          .from("product_media")
+          .insert({ product_id: id, type: "image", url: normalizedImageUrl, position: 1 });
+        if (createMedia.error && !isMissingRelationError(createMedia.error, "product_media")) {
+          throw createMedia.error;
+        }
+      }
+
       const existing = await client
         .from("product_images")
         .select("id")
@@ -480,15 +619,65 @@ export const supabaseRepository: Repository = {
     return this.getProductById(id);
   },
 
+  async updateProductMedia(productId, media) {
+    const client = getClientOrThrow();
+    const normalizedMedia = normalizeMediaInputs(media);
+
+    const removeResult = await client.from("product_media").delete().eq("product_id", productId);
+    if (removeResult.error && !isMissingRelationError(removeResult.error, "product_media")) {
+      throw removeResult.error;
+    }
+
+    if (normalizedMedia.length > 0) {
+      const insertResult = await client.from("product_media").insert(
+        normalizedMedia.map((item, index) => ({
+          product_id: productId,
+          url: item.url,
+          type: item.type,
+          position: index + 1,
+        })),
+      );
+
+      if (insertResult.error && !isMissingRelationError(insertResult.error, "product_media")) {
+        throw insertResult.error;
+      }
+    }
+
+    const imageMedia = normalizedMedia
+      .filter((item) => item.type === "image")
+      .sort((a, b) => a.position - b.position);
+
+    const removeMirror = await client.from("product_images").delete().eq("product_id", productId);
+    if (removeMirror.error) {
+      throw removeMirror.error;
+    }
+    if (imageMedia.length > 0) {
+      const mirrorInsert = await client.from("product_images").insert(
+        imageMedia.map((item, index) => ({
+          product_id: productId,
+          url: item.url,
+          sort_order: index,
+        })),
+      );
+      if (mirrorInsert.error) {
+        throw mirrorInsert.error;
+      }
+    }
+  },
+
   async deleteProduct(id) {
     const client = getClientOrThrow();
-    const [removeImages, removeProduct] = await Promise.all([
+    const [removeImages, removeMedia, removeProduct] = await Promise.all([
       client.from("product_images").delete().eq("product_id", id),
+      client.from("product_media").delete().eq("product_id", id),
       client.from("products").delete().eq("id", id),
     ]);
 
     if (removeImages.error) {
       throw removeImages.error;
+    }
+    if (removeMedia.error && !isMissingRelationError(removeMedia.error, "product_media")) {
+      throw removeMedia.error;
     }
     if (removeProduct.error) {
       throw removeProduct.error;
@@ -948,11 +1137,12 @@ export const supabaseRepository: Repository = {
 
   async listProductsByIds(items) {
     const ids = items.map((item) => item.productId);
-    const { products, categories, images } = await fetchAllProductsAndMeta();
+    const { products, categories, images, media } = await fetchAllProductsAndMeta();
     return enrichProducts(
       products.filter((product) => ids.includes(product.id)),
       categories,
       images,
+      media,
     );
   },
 
@@ -1117,6 +1307,12 @@ export const supabaseRepository: Repository = {
     }
     if (input.admin_note !== undefined) {
       payload.admin_note = input.admin_note;
+    }
+    if (input.body !== undefined) {
+      payload.body = input.body;
+    }
+    if (input.rating !== undefined) {
+      payload.rating = input.rating;
     }
 
     if (Object.keys(payload).length === 0) {

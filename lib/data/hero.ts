@@ -7,11 +7,18 @@ interface ProductImageRow {
   sort_order: number | null;
 }
 
+interface ProductMediaRow {
+  url: string | null;
+  type: "image" | "video" | null;
+  position: number | null;
+}
+
 interface HeroProductRow {
   id: string;
   slug: string;
   created_at: string;
   product_images: ProductImageRow[] | null;
+  product_media: ProductMediaRow[] | null;
 }
 
 export interface HeroProductImage {
@@ -26,7 +33,7 @@ async function loadHeroProductImages(poolSize: number): Promise<HeroProductImage
 
   const { data, error } = await supabase
     .from("products")
-    .select("id, slug, created_at, product_images(url, sort_order)")
+    .select("id, slug, created_at, product_images(url, sort_order), product_media(url, type, position)")
     .order("created_at", { ascending: false })
     .limit(Math.max(poolSize, 30));
 
@@ -38,18 +45,23 @@ async function loadHeroProductImages(poolSize: number): Promise<HeroProductImage
 
   return rows
     .map((row) => {
-      const primary = [...(row.product_images ?? [])]
+      const primaryMediaImage = [...(row.product_media ?? [])]
+        .filter((media) => media.type === "image" && Boolean(media.url))
+        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0];
+
+      const primaryLegacyImage = [...(row.product_images ?? [])]
         .filter((image) => Boolean(image.url))
         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0];
 
-      if (!primary?.url) {
+      const imageUrl = primaryMediaImage?.url ?? primaryLegacyImage?.url ?? null;
+      if (!imageUrl) {
         return null;
       }
 
       return {
         productId: row.id,
         productSlug: row.slug,
-        imageUrl: primary.url,
+        imageUrl,
         createdAt: row.created_at,
       } satisfies HeroProductImage;
     })

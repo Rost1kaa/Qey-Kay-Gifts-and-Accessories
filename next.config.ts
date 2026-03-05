@@ -48,6 +48,11 @@ const nextConfig: NextConfig = {
         hostname: "www.imgur.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "img.youtube.com",
+        pathname: "/**",
+      },
     ],
   },
   async headers() {

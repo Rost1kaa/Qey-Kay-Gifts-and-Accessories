@@ -1,14 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
+import { ProductMediaEditor, type ProductMediaDraftItem } from "@/components/admin/product-media-editor";
 import { Button } from "@/components/ui/button";
 import { Input, selectClassName, textareaClassName } from "@/components/ui/input";
 import { HANDMADE_CATEGORY_SLUG, sortSubcategories, sortTopLevelCategories } from "@/lib/category-order";
-import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { slugifyKa } from "@/lib/slugifyKa";
 import type { Category, ProductWithImages } from "@/lib/types";
 import { cn, formatGel } from "@/lib/utils";
@@ -26,7 +26,6 @@ const schema = z
     is_sale: z.boolean(),
     sale_percent: z.number().int().min(1).max(90).nullable().optional(),
     stock: z.number().int().min(0),
-    image_url: z.string().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.is_sale && !value.sale_percent) {
@@ -57,40 +56,48 @@ function buildDefaultValues(firstParentId?: string): FormValues {
     is_new: false,
     is_sale: false,
     sale_percent: null,
-    stock: 10,
-    image_url: "",
+    stock: 0,
   };
 }
 
 function normalizePayload(values: FormValues) {
-  const rawImageUrl = values.image_url?.trim();
-  const normalizedImage = rawImageUrl ? normalizeImageUrl(rawImageUrl) : null;
-
-  if (rawImageUrl && !normalizedImage) {
-    return {
-      error: "სურათის ბმული არასწორია. გამოიყენეთ პირდაპირი სურათის URL (jpg/png/webp).",
-      payload: null,
-    };
-  }
-
   return {
-    error: null,
-    payload: {
-      ...values,
-      slug: values.slug?.trim() || undefined,
-      subcategory_id: values.subcategory_id || null,
-      sale_percent: values.is_sale ? values.sale_percent ?? null : null,
-      image_url: normalizedImage ?? undefined,
-    },
+    ...values,
+    slug: values.slug?.trim() || undefined,
+    subcategory_id: values.subcategory_id || null,
+    sale_percent: values.is_sale ? values.sale_percent ?? null : null,
   };
+}
+
+function toDraftMedia(product: ProductWithImages): ProductMediaDraftItem[] {
+  const normalized =
+    product.media.length > 0
+      ? product.media
+      : product.images.map((image, index) => ({
+          id: image.id,
+          product_id: image.product_id,
+          url: image.url,
+          type: "image" as const,
+          position: index + 1,
+          created_at: new Date().toISOString(),
+        }));
+
+  return normalized
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((item, index) => ({
+      id: item.id,
+      url: item.url,
+      type: item.type,
+      position: index + 1,
+    }));
 }
 
 export function AdminProductManager({ categories, initialProducts }: AdminProductManagerProps) {
   const [products, setProducts] = useState(initialProducts);
   const [message, setMessage] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [mediaItems, setMediaItems] = useState<ProductMediaDraftItem[]>([]);
   const [slugTouched, setSlugTouched] = useState(false);
 
   const topCategories = useMemo(
@@ -111,7 +118,6 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
 
   const selectedProduct = products.find((product) => product.id === selectedId) ?? null;
   const selectedCategoryId = useWatch({ control: form.control, name: "category_id" });
-  const selectedImageUrl = useWatch({ control: form.control, name: "image_url" });
   const isSale = useWatch({ control: form.control, name: "is_sale" });
   const nameValue = useWatch({ control: form.control, name: "name_ka" });
 
@@ -126,6 +132,18 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
   }, [categories, selectedCategoryId, selectedTopCategory]);
 
   useEffect(() => {
+    if (selectedId || slugTouched) {
+      return;
+    }
+
+    form.setValue("slug", slugifyKa(nameValue || ""), {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate: true,
+    });
+  }, [form, nameValue, selectedId, slugTouched]);
+
+  useEffect(() => {
     const currentSubcategory = form.getValues("subcategory_id");
     if (!currentSubcategory) {
       return;
@@ -136,19 +154,6 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
       form.setValue("subcategory_id", "");
     }
   }, [form, subcategories]);
-
-  useEffect(() => {
-    if (slugTouched || selectedProduct) {
-      return;
-    }
-
-    const generated = slugifyKa(nameValue || "");
-    form.setValue("slug", generated, {
-      shouldDirty: true,
-      shouldTouch: true,
-      shouldValidate: true,
-    });
-  }, [form, nameValue, selectedProduct, slugTouched]);
 
   async function reloadProducts() {
     const response = await fetch("/api/admin/products");
@@ -165,27 +170,28 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
   function resetForm() {
     setSelectedId(null);
     setSlugTouched(false);
+    setMediaItems([]);
     form.reset(defaultValues);
   }
 
   async function handleCreate(values: FormValues) {
-    const normalized = normalizePayload(values);
-    if (normalized.error || !normalized.payload) {
-      setMessage(normalized.error);
-      return;
-    }
-
+    const payload = normalizePayload(values);
     const response = await fetch("/api/admin/products", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(normalized.payload),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        media: mediaItems.map((item, index) => ({
+          url: item.url,
+          type: item.type,
+          position: index + 1,
+        })),
+      }),
     });
 
-    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    const json = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) {
-      setMessage(payload.error || "პროდუქტის შექმნა ვერ შესრულდა.");
+      setMessage(json.error || "პროდუქტის დამატება ვერ შესრულდა.");
       return;
     }
 
@@ -199,23 +205,23 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
       return;
     }
 
-    const normalized = normalizePayload(values);
-    if (normalized.error || !normalized.payload) {
-      setMessage(normalized.error);
-      return;
-    }
-
+    const payload = normalizePayload(values);
     const response = await fetch(`/api/admin/products/${selectedProduct.id}`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(normalized.payload),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        media: mediaItems.map((item, index) => ({
+          url: item.url,
+          type: item.type,
+          position: index + 1,
+        })),
+      }),
     });
 
-    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    const json = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) {
-      setMessage(payload.error || "პროდუქტის განახლება ვერ შესრულდა.");
+      setMessage(json.error || "პროდუქტის განახლება ვერ შესრულდა.");
       return;
     }
 
@@ -233,9 +239,9 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
       method: "DELETE",
     });
 
-    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    const json = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) {
-      setMessage(payload.error || "პროდუქტის წაშლა ვერ შესრულდა.");
+      setMessage(json.error || "პროდუქტის წაშლა ვერ შესრულდა.");
       return;
     }
 
@@ -244,44 +250,6 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
       resetForm();
     }
     await reloadProducts();
-  }
-
-  async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-
-    setUploadError(null);
-    setMessage(null);
-    setIsUploadingImage(true);
-
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch("/api/uploads/image", {
-        method: "POST",
-        body: formData,
-      });
-
-      const json = (await response.json().catch(() => ({}))) as { error?: string; detail?: string; url?: string };
-      if (!response.ok || !json.url) {
-        throw new Error(json.error || json.detail || "სურათის ატვირთვა ვერ შესრულდა.");
-      }
-
-      form.setValue("image_url", json.url, {
-        shouldDirty: true,
-        shouldTouch: true,
-        shouldValidate: true,
-      });
-      setMessage("სურათი წარმატებით აიტვირთა.");
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "სურათის ატვირთვა ვერ შესრულდა.");
-    } finally {
-      setIsUploadingImage(false);
-      event.target.value = "";
-    }
   }
 
   function selectProduct(product: ProductWithImages) {
@@ -299,18 +267,17 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
       is_sale: product.is_sale,
       sale_percent: product.sale_percent,
       stock: product.stock,
-      image_url: product.images[0]?.url ?? "",
     });
+    setMediaItems(toDraftMedia(product));
     setMessage(null);
-    setUploadError(null);
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.2fr_2fr]">
+    <div className="grid gap-6 lg:grid-cols-[1.1fr_2fr]">
       <aside className="space-y-3 border border-neutral-200 bg-white p-4">
         <h3 className="font-editorial text-2xl text-black">პროდუქტები</h3>
 
-        <div className="max-h-[560px] space-y-2 overflow-auto pr-1">
+        <div className="max-h-[640px] space-y-2 overflow-auto pr-1">
           {products.length === 0 ? (
             <p className="border border-dashed border-neutral-300 px-3 py-6 text-center text-sm text-neutral-600">
               პროდუქტები ჯერ არ არის.
@@ -335,14 +302,12 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
               >
                 <span className="space-y-1">
                   <span className="block font-medium">{product.name_ka}</span>
-                  <span className={cn("block text-xs", isActive ? "text-white/80" : "text-neutral-500")}>
-                    {product.slug}
-                  </span>
-                  <span className="flex flex-wrap gap-1 pt-1 text-[10px] uppercase tracking-[0.08em]">
+                  <span className={cn("block text-xs", isActive ? "text-white/80" : "text-neutral-500")}>{product.slug}</span>
+                  <span className="flex flex-wrap gap-1 pt-1 text-[10px]">
                     {product.featured ? <span className="border border-current px-1.5 py-0.5">მთავარ გვერდზე</span> : null}
                     {product.is_new ? <span className="border border-current px-1.5 py-0.5">ახალი</span> : null}
                     {product.is_sale && product.sale_percent ? (
-                      <span className="border border-current px-1.5 py-0.5">-{product.sale_percent}%</span>
+                      <span className="border border-current px-1.5 py-0.5">ფასდაკლება -{product.sale_percent}%</span>
                     ) : null}
                   </span>
                 </span>
@@ -430,38 +395,14 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
             ) : null}
           </label>
 
-          <label className="text-sm text-black sm:col-span-2">
-            სურათის ბმული
-            <Input {...form.register("image_url")} className="mt-1" placeholder="https://i.imgur.com/example.jpg" />
-          </label>
-
-          <label className="text-sm text-black sm:col-span-2">
-            სურათის ატვირთვა
-            <Input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleImageUpload}
-              className="mt-1 cursor-pointer"
-              disabled={isUploadingImage}
-            />
-            <span className="mt-1 block text-xs text-neutral-500">მაქს. 5MB. ფორმატები: JPG, PNG, WEBP.</span>
-          </label>
-
-          {selectedImageUrl ? (
-            <p className="text-xs text-neutral-600 sm:col-span-2">
-              მიმდინარე სურათი: <span className="font-medium text-black">{selectedImageUrl}</span>
-            </p>
-          ) : null}
-
-          {uploadError ? <p className="text-sm text-red-700 sm:col-span-2">{uploadError}</p> : null}
+          <div className="sm:col-span-2">
+            <ProductMediaEditor items={mediaItems} onChange={setMediaItems} />
+          </div>
 
           <label className="flex items-center gap-2 text-sm text-black sm:col-span-2">
             <input type="checkbox" {...form.register("featured")} className="h-4 w-4 accent-black" />
             <span>გამორჩეული არჩევანი (მთავარი გვერდი)</span>
           </label>
-          <p className="text-xs text-neutral-500 sm:col-span-2">
-            მონიშნული პროდუქტი გამოჩნდება მთავარ გვერდზე სექციაში „გამორჩეული არჩევანი“.
-          </p>
 
           <label className="flex items-center gap-2 text-sm text-black sm:col-span-2">
             <input type="checkbox" {...form.register("is_new")} className="h-4 w-4 accent-black" />
@@ -489,18 +430,12 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
           ) : null}
 
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <Button type="submit" variant="primary" size="sm" className="uppercase tracking-[0.12em]">
+            <Button type="submit" variant="primary" size="sm">
               {selectedProduct ? "განახლება" : "დამატება"}
             </Button>
 
             {selectedProduct ? (
-              <Button
-                type="button"
-                variant="outline-light"
-                size="sm"
-                className="uppercase tracking-[0.12em]"
-                onClick={resetForm}
-              >
+              <Button type="button" variant="outline-light" size="sm" onClick={resetForm}>
                 გაუქმება
               </Button>
             ) : null}
@@ -510,7 +445,7 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="border border-neutral-300 uppercase tracking-[0.12em] text-neutral-700 hover:border-black hover:text-black"
+                className="border border-neutral-300 text-neutral-700 hover:border-black hover:text-black"
                 onClick={() => void handleDelete(selectedProduct.id)}
               >
                 წაშლა

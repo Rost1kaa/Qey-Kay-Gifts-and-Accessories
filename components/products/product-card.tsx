@@ -5,9 +5,9 @@ import { useState } from "react";
 import { ProductImage } from "@/components/ProductImage";
 import { useCart } from "@/components/providers/cart-provider";
 import { ProductBadges } from "@/components/products/product-badges";
+import { ProductCardActions } from "@/components/products/product-card-actions";
 import { WishlistButton } from "@/components/products/wishlist-button";
 import { AppLink } from "@/components/ui/AppLink";
-import { ImageCartOverlay } from "@/components/ui/image-cart-overlay";
 import type { ProductWithPrimaryImage } from "@/lib/data/products";
 import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
@@ -40,8 +40,8 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <article className="group flex h-full flex-col border border-neutral-200 bg-white transition-all duration-200 hover:border-neutral-300 hover:bg-neutral-50 hover:shadow-sm">
-      <div className="relative aspect-[4/5] overflow-hidden border-b border-neutral-200">
+    <article className="flex h-full flex-col border border-neutral-200 bg-white transition-all duration-200 hover:border-neutral-300 hover:bg-neutral-50 hover:shadow-sm">
+      <div className="group relative aspect-[4/5] overflow-hidden border-b border-neutral-200">
         <AppLink
           href={`/products/${product.slug}`}
           className="block h-full w-full cursor-pointer no-underline"
@@ -67,15 +67,15 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <WishlistButton productId={product.id} compact className="absolute right-3 top-3 z-20" />
 
-        <ImageCartOverlay
+        <ProductCardActions
+          productHref={`/products/${product.slug}`}
           onAddToCart={handleAddToCart}
-          ariaLabel={isAdded ? "დამატებულია" : "კალათაში დამატება"}
-          tone="light"
+          addToCartLabel={isAdded ? "დამატებულია" : "კალათაში"}
         />
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-600">
+        <p className="text-[11px] uppercase text-neutral-600">
           {product.subcategory?.name_ka || product.category?.name_ka}
         </p>
 

@@ -38,13 +38,16 @@ h5,
 h6,
 .font-editorial {
   font-family: var(--font-georgian-serif), serif;
-  letter-spacing: 0.01em;
 }
 
 @layer base {
   a {
     color: inherit;
     text-decoration: none;
+  }
+
+  :where(button, a, label, [role="button"], [class*="tracking-"]) {
+    letter-spacing: normal !important;
   }
 }
 

@@ -16,7 +16,14 @@ import type {
   Review,
   ReviewWithAuthor,
   UserRole,
+  ProductMediaType,
 } from "@/lib/types";
+
+export interface ProductMediaInput {
+  url: string;
+  type: ProductMediaType;
+  position: number;
+}
 
 export interface CreateProductInput {
   name_ka: string;
@@ -31,6 +38,7 @@ export interface CreateProductInput {
   sale_percent: number | null;
   stock: number;
   image_url?: string;
+  media?: ProductMediaInput[];
 }
 
 export interface UpdateProductInput {
@@ -46,6 +54,7 @@ export interface UpdateProductInput {
   sale_percent?: number | null;
   stock?: number;
   image_url?: string;
+  media?: ProductMediaInput[];
 }
 
 export interface CreateCategoryInput {
@@ -107,6 +116,8 @@ export interface CreateReviewInput {
 export interface ReviewModerationInput {
   is_published?: boolean;
   admin_note?: string | null;
+  body?: string;
+  rating?: number;
 }
 
 export interface Repository {
@@ -124,6 +135,7 @@ export interface Repository {
 
   createProduct(input: CreateProductInput): Promise<ProductWithImages>;
   updateProduct(id: string, input: UpdateProductInput): Promise<ProductWithImages | null>;
+  updateProductMedia(productId: string, media: ProductMediaInput[]): Promise<void>;
   deleteProduct(id: string): Promise<void>;
 
   createOrder(input: CreateOrderInput): Promise<Order>;

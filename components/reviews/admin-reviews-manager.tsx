@@ -12,9 +12,14 @@ interface AdminReviewsManagerProps {
 export function AdminReviewsManager({ initialReviews }: AdminReviewsManagerProps) {
   const [reviews, setReviews] = useState(initialReviews);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
-  async function handleUpdate(reviewId: string, input: { is_published?: boolean; admin_note?: string | null }) {
+  async function handleUpdate(
+    reviewId: string,
+    input: { is_published?: boolean; admin_note?: string | null; body?: string; rating?: number },
+  ) {
     setError(null);
+    setSuccess(null);
 
     const response = await fetch(`/api/admin/reviews/${reviewId}`, {
       method: "PATCH",
@@ -32,10 +37,12 @@ export function AdminReviewsManager({ initialReviews }: AdminReviewsManagerProps
     }
 
     setReviews((prev) => prev.map((entry) => (entry.id === reviewId ? payload.review! : entry)));
+    setSuccess("შეფასება განახლდა.");
   }
 
   async function handleDelete(reviewId: string) {
     setError(null);
+    setSuccess(null);
 
     const response = await fetch(`/api/admin/reviews/${reviewId}`, {
       method: "DELETE",
@@ -49,11 +56,13 @@ export function AdminReviewsManager({ initialReviews }: AdminReviewsManagerProps
     }
 
     setReviews((prev) => prev.filter((entry) => entry.id !== reviewId));
+    setSuccess("შეფასება წაიშალა.");
   }
 
   return (
     <section className="space-y-4">
       {error ? <p className="text-sm text-black">{error}</p> : null}
+      {success ? <p className="text-sm text-black">{success}</p> : null}
 
       {reviews.length === 0 ? (
         <div className="border border-dashed border-neutral-300 bg-white p-8 text-sm text-neutral-600">

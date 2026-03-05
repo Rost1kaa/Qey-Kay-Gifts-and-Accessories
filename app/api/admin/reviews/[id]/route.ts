@@ -24,6 +24,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const updated = await repository.updateReviewModeration(id, {
     is_published: parsed.data.is_published,
     admin_note: parsed.data.admin_note,
+    body: parsed.data.body,
+    rating: parsed.data.rating,
   });
 
   if (!updated) {

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAdminRequest } from "@/lib/auth/session";
 import { HANDMADE_CATEGORY_SLUG } from "@/lib/category-order";
 import { getRepository } from "@/lib/data/repository";
+import { normalizeAdminMediaInput } from "@/lib/media";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { applyRevalidation } from "@/lib/revalidation";
 import { slugifyKa, uniqueSlug } from "@/lib/slugifyKa";
@@ -65,6 +66,11 @@ export async function POST(request: NextRequest) {
     const slugBase = slugifyKa(payload.slug || payload.name_ka);
     const slug = uniqueSlug(slugBase, productSlugs.map((entry) => entry.slug));
     const imageUrl = payload.image_url?.trim() ? normalizeImageUrl(payload.image_url) : null;
+    const media = payload.media ? normalizeAdminMediaInput(payload.media) : [];
+
+    if (payload.media && media.length !== payload.media.length) {
+      return jsonError(400, "მედიის ბმული არასწორია.");
+    }
 
     if (payload.image_url?.trim() && !imageUrl) {
       return jsonError(400, "სურათის ბმული არასწორია. გამოიყენეთ პირდაპირი სურათის URL (jpg/png/webp).");
@@ -76,6 +82,7 @@ export async function POST(request: NextRequest) {
       subcategory_id: payload.subcategory_id ?? null,
       image_url: imageUrl ?? undefined,
       sale_percent: payload.is_sale ? payload.sale_percent ?? null : null,
+      media: media.length > 0 ? media : undefined,
     });
 
     applyRevalidation({

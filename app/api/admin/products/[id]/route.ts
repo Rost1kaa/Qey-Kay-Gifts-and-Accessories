@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAdminRequest } from "@/lib/auth/session";
 import { HANDMADE_CATEGORY_SLUG } from "@/lib/category-order";
 import { getRepository } from "@/lib/data/repository";
+import { normalizeAdminMediaInput } from "@/lib/media";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { applyRevalidation } from "@/lib/revalidation";
 import { slugifyKa, uniqueSlug } from "@/lib/slugifyKa";
@@ -71,6 +72,14 @@ export async function PATCH(request: NextRequest, context: Context) {
         return jsonError(400, "სურათის ბმული არასწორია. გამოიყენეთ პირდაპირი სურათის URL (jpg/png/webp).");
       }
       updates.image_url = normalized ?? undefined;
+    }
+
+    if (payload.media !== undefined) {
+      const normalizedMedia = normalizeAdminMediaInput(payload.media);
+      if (normalizedMedia.length !== payload.media.length) {
+        return jsonError(400, "მედიის ბმული არასწორია.");
+      }
+      updates.media = normalizedMedia;
     }
 
     if (payload.name_ka !== undefined || payload.slug !== undefined) {

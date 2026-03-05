@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { ProductGallery } from "@/components/product/ProductGallery";
+import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 import { ProductBadges } from "@/components/products/product-badges";
-import { ProductDetailImage } from "@/components/products/product-detail-image";
 import { ProductGrid } from "@/components/products/product-grid";
 import { WishlistButton } from "@/components/products/wishlist-button";
 import { ProductPageView } from "@/components/providers/product-page-view";
@@ -20,7 +21,37 @@ interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
+const FALLBACK_IMAGE = "/images/products/mosaic-light.svg";
 const getRawProductBySlug = cache(async (slug: string) => getRepository().getProductBySlug(slug));
+
+function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMediaItem[] {
+  if (product.media.length > 0) {
+    return product.media
+      .slice()
+      .sort((a, b) => a.position - b.position)
+      .map((item) => ({
+        id: item.id,
+        url: item.url,
+        type: item.type,
+        position: item.position,
+      }));
+  }
+
+  return product.images
+    .slice()
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((item, index) => ({
+      id: item.id,
+      url: item.url,
+      type: "image" as const,
+      position: index + 1,
+    }));
+}
+
+function resolvePrimaryImageUrl(product: ProductWithPrimaryImage) {
+  const media = resolveGalleryMedia(product);
+  return media.find((item) => item.type === "image")?.url ?? product.primary_image_url ?? FALLBACK_IMAGE;
+}
 
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -33,7 +64,11 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
     };
   }
 
-  const primaryImage = [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
+  const primaryImage =
+    [...product.media]
+      .filter((item) => item.type === "image")
+      .sort((a, b) => a.position - b.position)[0]?.url ??
+    [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
   const description = product.description_ka.slice(0, 160);
 
   return {
@@ -83,7 +118,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     .filter((entry) => entry.id !== product.id)
     .slice(0, 4);
 
-  const image = product.primary_image_url ?? "/images/products/mosaic-light.svg";
+  const galleryMedia = resolveGalleryMedia(product);
+  const primaryImageUrl = resolvePrimaryImageUrl(product);
   const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
 
   return (
@@ -97,28 +133,16 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
       />
 
       <div className="grid gap-10 border border-neutral-200 bg-white p-6 lg:grid-cols-[1fr_0.9fr] lg:p-10">
-        <ProductDetailImage
-          product={{
-            id: product.id,
-            slug: product.slug,
-            name: product.name_ka,
-            priceGel: Number(product.price_gel),
-            imageUrl: image,
-          }}
-        />
+        <ProductGallery productTitle={product.name_ka} media={galleryMedia} />
 
         <div className="space-y-5">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-600">
+          <p className="text-sm text-neutral-600">
             {product.category?.name_ka}
             {product.subcategory?.name_ka ? ` / ${product.subcategory.name_ka}` : ""}
           </p>
           <h1 className="font-editorial text-5xl text-black">{product.name_ka}</h1>
 
-          <ProductBadges
-            isNew={product.is_new}
-            isSale={product.is_sale}
-            salePercent={product.sale_percent}
-          />
+          <ProductBadges isNew={product.is_new} isSale={product.is_sale} salePercent={product.sale_percent} />
 
           {discountedPrice ? (
             <div className="space-y-1">
@@ -131,23 +155,22 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
           <p className="text-sm leading-8 text-neutral-600">{product.description_ka}</p>
 
-          <div className="border border-neutral-200 px-4 py-3 text-xs uppercase tracking-[0.12em] text-neutral-600">
+          <div className="border border-neutral-200 px-4 py-3 text-sm text-neutral-600">
             მარაგი: {product.stock} ერთეული
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
             <AddToCartButton
-              className="uppercase tracking-[0.15em]"
               product={{
                 id: product.id,
                 slug: product.slug,
                 name: product.name_ka,
                 priceGel: discountedPrice ?? Number(product.price_gel),
-                imageUrl: image,
+                imageUrl: primaryImageUrl,
               }}
             />
             <WishlistButton productId={product.id} />
-            <AppLink href="/cart" variant="outline" tone="light" className="uppercase tracking-[0.15em]">
+            <AppLink href="/cart" variant="outline" tone="light">
               კალათის ნახვა
             </AppLink>
           </div>
