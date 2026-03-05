@@ -11,7 +11,7 @@ export interface AppLinkProps extends LinkProps, Omit<React.AnchorHTMLAttributes
 }
 
 const interactiveBase =
-  "cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/25 focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+  "cursor-pointer transition-[background-color,color,border-color,box-shadow,transform] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/25 focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
 const variantClasses: Record<AppLinkVariant, Record<Tone, string>> = {
   plain: {

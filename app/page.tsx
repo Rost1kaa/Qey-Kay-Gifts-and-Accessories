@@ -15,6 +15,7 @@ import { getCatalogCategories } from "@/lib/data/categories";
 import { getHeroProductImages } from "@/lib/data/hero";
 import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
 import { getCatalogProducts, getRecentProducts } from "@/lib/data/products";
+import { buildHeroImageExclusions, filterDistinctHeroMainImages } from "@/lib/hero-images";
 
 export const metadata: Metadata = {
   title: {
@@ -31,6 +32,8 @@ export default async function HomePage() {
     getHomepageHeroBlocks(),
     getHeroProductImages(),
   ]);
+  const heroImageExclusions = buildHeroImageExclusions([heroBlocks.accessories, heroBlocks.handmade]);
+  const heroMainImages = filterDistinctHeroMainImages(heroImages, heroImageExclusions);
 
   const featured = allProducts.filter((product) => product.featured);
   const newArrivals = getRecentProducts(allProducts, { days: 7, limit: 10 });
@@ -39,7 +42,11 @@ export default async function HomePage() {
     <div className="space-y-20 pb-8">
       <ScrollReveal>
         <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
-          <HeroRotatingBlock images={heroImages} />
+          <HeroRotatingBlock
+            images={heroMainImages}
+            excludedImageUrls={[...heroImageExclusions.imageUrls]}
+            excludedProductIds={[...heroImageExclusions.productIds]}
+          />
 
           <div className="grid gap-5">
             <article className="relative min-h-[260px] overflow-hidden border border-neutral-200">
@@ -54,7 +61,12 @@ export default async function HomePage() {
               <div className="absolute inset-0 bg-black/40" />
               <div className="absolute bottom-7 left-7 right-7 space-y-3 text-white">
                 <h2 className="font-serif text-3xl">აქსესუარების ხაზი</h2>
-                <AppLink href="/category/aqsesuarebi" variant="outline" tone="dark" className="premium-fill uppercase">
+                <AppLink
+                  href="/category/aqsesuarebi"
+                  variant="outline"
+                  tone="light"
+                  className="premium-fill border-black bg-white/90 text-black hover:border-black hover:bg-black hover:text-white"
+                >
                   აქსესუარები
                 </AppLink>
               </div>

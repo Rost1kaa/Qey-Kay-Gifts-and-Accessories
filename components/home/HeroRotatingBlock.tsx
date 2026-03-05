@@ -10,6 +10,8 @@ import type { HeroProductImage } from "@/lib/data/hero";
 
 interface HeroRotatingBlockProps {
   images: HeroProductImage[];
+  excludedImageUrls?: string[];
+  excludedProductIds?: string[];
 }
 
 function randomIndex(length: number) {
@@ -34,15 +36,27 @@ function nextRandomIndex(current: number, length: number) {
   return next;
 }
 
-export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
+export function HeroRotatingBlock({
+  images,
+  excludedImageUrls = [],
+  excludedProductIds = [],
+}: HeroRotatingBlockProps) {
   const router = useRouter();
   const rootRef = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [priorityImageUrl, setPriorityImageUrl] = useState<string | null>(null);
+  const excludedImageSet = useMemo(() => new Set(excludedImageUrls), [excludedImageUrls]);
+  const excludedProductSet = useMemo(() => new Set(excludedProductIds), [excludedProductIds]);
   const filteredImages = useMemo(
-    () => images.filter((entry) => !failedUrls.includes(entry.imageUrl)),
-    [failedUrls, images],
+    () =>
+      images.filter(
+        (entry) =>
+          !failedUrls.includes(entry.imageUrl) &&
+          !excludedImageSet.has(entry.imageUrl) &&
+          !excludedProductSet.has(entry.productId),
+      ),
+    [excludedImageSet, excludedProductSet, failedUrls, images],
   );
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -85,6 +99,20 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
 
     return () => window.clearInterval(intervalId);
   }, [filteredImages.length]);
+
+  useEffect(() => {
+    if (filteredImages.length <= 1) {
+      return;
+    }
+
+    const upcomingIndex = nextRandomIndex(safeIndex, filteredImages.length);
+    const upcomingImage = filteredImages[upcomingIndex];
+    if (!upcomingImage) {
+      return;
+    }
+
+    new window.Image().src = upcomingImage.imageUrl;
+  }, [filteredImages, safeIndex]);
 
   function handleNavigateToProducts() {
     router.push("/products");
