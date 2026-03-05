@@ -12,20 +12,22 @@ import { ProductPageView } from "@/components/providers/product-page-view";
 import { AppLink } from "@/components/ui/AppLink";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { SITE_FULL_NAME } from "@/lib/brand";
+import { getProductBySlugSafe } from "@/lib/data/getProductBySlug";
 import { getRepository } from "@/lib/data/repository";
 import { getCatalogProductById, getCatalogProducts, type ProductWithPrimaryImage } from "@/lib/data/products";
+import type { ProductWithImages } from "@/lib/types";
 import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
 
 interface ProductDetailPageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug?: string }>;
 }
 
 const FALLBACK_IMAGE = "/images/products/mosaic-light.svg";
-const getRawProductBySlug = cache(async (slug: string) => getRepository().getProductBySlug(slug));
+const getSafeProductBySlugCached = cache((slug: string) => getProductBySlugSafe(slug));
 
 function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMediaItem[] {
-  if (product.media.length > 0) {
+  if (Array.isArray(product.media) && product.media.length > 0) {
     return product.media
       .slice()
       .sort((a, b) => a.position - b.position)
@@ -37,7 +39,7 @@ function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMe
       }));
   }
 
-  return product.images
+  return (product.images ?? [])
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((item, index) => ({
@@ -53,23 +55,80 @@ function resolvePrimaryImageUrl(product: ProductWithPrimaryImage) {
   return media.find((item) => item.type === "image")?.url ?? product.primary_image_url ?? FALLBACK_IMAGE;
 }
 
+function ProductLoadErrorState() {
+  return (
+    <div className="space-y-6 border border-neutral-200 bg-white p-8 text-center">
+      <h1 className="font-editorial text-4xl text-black">შეცდომა</h1>
+      <p className="mx-auto max-w-xl text-sm text-neutral-600">პროდუქტის ჩატვირთვა ვერ მოხერხდა.</p>
+      <div className="flex justify-center">
+        <AppLink href="/products" variant="pill" tone="light">
+          ყველა პროდუქტის ნახვა
+        </AppLink>
+      </div>
+    </div>
+  );
+}
+
+async function resolveProduct(slug: string): Promise<{
+  product: ProductWithPrimaryImage | null;
+  error: string | null;
+}> {
+  const { product: rawProduct, error } = await getSafeProductBySlugCached(slug);
+  if (error) {
+    return { product: null, error };
+  }
+  if (!rawProduct) {
+    return { product: null, error: null };
+  }
+
+  try {
+    const catalogProduct = await getCatalogProductById(rawProduct.id);
+    if (catalogProduct) {
+      return { product: catalogProduct, error: null };
+    }
+  } catch (catalogError) {
+    const message = catalogError instanceof Error ? catalogError.message : "უცნობი შეცდომა";
+    console.error("[product-page] getCatalogProductById failed", {
+      slug,
+      productId: rawProduct.id,
+      message,
+    });
+  }
+
+  return {
+    product: {
+      ...(rawProduct as ProductWithImages),
+      primary_image_url: [...(rawProduct.images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
+    },
+    error: null,
+  };
+}
+
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getRawProductBySlug(slug);
+  const normalizedSlug = typeof slug === "string" ? slug.trim() : "";
 
-  if (!product) {
+  if (!normalizedSlug) {
     return {
       title: "პროდუქტი ვერ მოიძებნა",
       description: "მითითებული პროდუქტი ვერ მოიძებნა.",
     };
   }
 
+  const { product, error } = await resolveProduct(normalizedSlug);
+  if (error || !product) {
+    return {
+      title: "პროდუქტი ვერ მოიძებნა",
+      description: error ?? "მითითებული პროდუქტი ვერ მოიძებნა.",
+    };
+  }
+
   const primaryImage =
-    [...product.media]
+    [...(product.media ?? [])]
       .filter((item) => item.type === "image")
       .sort((a, b) => a.position - b.position)[0]?.url ??
-    [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
-  const description = product.description_ka.slice(0, 160);
+    [...(product.images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
+  const description = (product.description_ka || "პროდუქტის აღწერა მალე დაემატება.").slice(0, 160);
 
   return {
     title: {
@@ -92,35 +151,58 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
 }
 
 export async function generateStaticParams() {
-  const slugs = await getRepository().listProductSlugs();
-  return slugs.map((entry) => ({ slug: entry.slug }));
+  try {
+    const slugs = await getRepository().listProductSlugs();
+    return slugs.map((entry) => ({ slug: entry.slug }));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "უცნობი შეცდომა";
+    console.error("[product-page] listProductSlugs failed", { message });
+    return [];
+  }
 }
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { slug } = await params;
-  const rawProduct = await getRawProductBySlug(slug);
+  const normalizedSlug = typeof slug === "string" ? slug.trim() : "";
 
-  if (!rawProduct) {
+  if (!normalizedSlug) {
     notFound();
   }
 
-  const product: ProductWithPrimaryImage = (await getCatalogProductById(rawProduct.id)) ?? {
-    ...rawProduct,
-    primary_image_url: [...rawProduct.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
-  };
+  const { product, error } = await resolveProduct(normalizedSlug);
 
-  const related = (
-    await getCatalogProducts({
-      categorySlug: product.category?.slug,
-      sort: "newest",
-    })
-  )
-    .filter((entry) => entry.id !== product.id)
-    .slice(0, 4);
+  if (error) {
+    return <ProductLoadErrorState />;
+  }
+
+  if (!product) {
+    notFound();
+  }
+
+  let related: ProductWithPrimaryImage[] = [];
+  try {
+    related = (
+      await getCatalogProducts({
+        categorySlug: product.category?.slug,
+        sort: "newest",
+      })
+    )
+      .filter((entry) => entry.id !== product.id)
+      .slice(0, 4);
+  } catch (relatedError) {
+    const message = relatedError instanceof Error ? relatedError.message : "უცნობი შეცდომა";
+    console.error("[product-page] getCatalogProducts failed", {
+      slug: normalizedSlug,
+      message,
+    });
+  }
 
   const galleryMedia = resolveGalleryMedia(product);
   const primaryImageUrl = resolvePrimaryImageUrl(product);
-  const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
+  const price = Number.isFinite(Number(product.price_gel)) ? Number(product.price_gel) : 0;
+  const discountedPrice = getDiscountedPrice(price, product.sale_percent, product.is_sale);
+  const description = product.description_ka?.trim() || "პროდუქტის აღწერა მალე დაემატება.";
+  const stock = Number.isFinite(Number(product.stock)) ? Number(product.stock) : 0;
 
   return (
     <div className="space-y-14">
@@ -147,17 +229,15 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
           {discountedPrice ? (
             <div className="space-y-1">
               <p className="text-3xl font-semibold text-black">{formatGel(discountedPrice)}</p>
-              <p className="text-sm text-neutral-500 line-through">{formatGel(Number(product.price_gel))}</p>
+              <p className="text-sm text-neutral-500 line-through">{formatGel(price)}</p>
             </div>
           ) : (
-            <p className="text-3xl font-semibold text-black">{formatGel(Number(product.price_gel))}</p>
+            <p className="text-3xl font-semibold text-black">{formatGel(price)}</p>
           )}
 
-          <p className="text-sm leading-8 text-neutral-600">{product.description_ka}</p>
+          <p className="text-sm leading-8 text-neutral-600">{description}</p>
 
-          <div className="border border-neutral-200 px-4 py-3 text-sm text-neutral-600">
-            მარაგი: {product.stock} ერთეული
-          </div>
+          <div className="border border-neutral-200 px-4 py-3 text-sm text-neutral-600">მარაგი: {stock} ერთეული</div>
 
           <div className="flex flex-wrap gap-3 pt-2">
             <AddToCartButton
@@ -165,7 +245,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                 id: product.id,
                 slug: product.slug,
                 name: product.name_ka,
-                priceGel: discountedPrice ?? Number(product.price_gel),
+                priceGel: discountedPrice ?? price,
                 imageUrl: primaryImageUrl,
               }}
             />
