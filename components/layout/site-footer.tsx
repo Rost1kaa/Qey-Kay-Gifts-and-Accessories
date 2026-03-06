@@ -1,3 +1,5 @@
+import { SITE_FULL_NAME } from "@/lib/brand";
+
 import { AppLink } from "@/components/ui/AppLink";
 
 export function SiteFooter() {
@@ -67,7 +69,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 border-t border-neutral-200 pt-6 text-xs text-neutral-500">
-          © {year} Qey • ქეი / საჩუქრები და აქსესუარები
+          © {year} {SITE_FULL_NAME}
         </div>
       </div>
     </footer>
