@@ -148,7 +148,7 @@ export function LightboxModal({
 
           <ProductGalleryThumbs media={media} activeIndex={activeIndex} onSelect={onSelect} className="max-h-[220px]" />
 
-          <p className="text-xs text-neutral-500">სურათზე ან ვიდეოზე დაჭერით იხილავ სრულ ზომას.</p>
+          <p className="text-base text-neutral-500">სურათზე ან ვიდეოზე დაჭერით იხილავ სრულ ზომას.</p>
         </aside>
       </div>
     </div>

@@ -103,7 +103,7 @@ export default async function HomePage() {
         <section className="space-y-8 text-center">
           <div className="space-y-3">
             <h2 className="font-serif text-4xl text-black">ჩვენი კოლექციები</h2>
-            <p className="text-sm text-neutral-600">სადაც ელეგანტურობა ხვდება ხელოვნებას</p>
+            <p className="text-base text-neutral-600">სადაც ელეგანტურობა ხვდება ხელოვნებას</p>
           </div>
 
           <div className="mx-auto grid max-w-4xl gap-5 sm:grid-cols-3">
@@ -156,7 +156,7 @@ export default async function HomePage() {
 
       <ScrollReveal>
         <section className="border border-black bg-black px-6 py-8 text-center text-white">
-          <p className="text-xs text-white/70">პერსონალური მომსახურება</p>
+          <p className="text-base text-white/70">პერსონალური მომსახურება</p>
           <p className="mt-3 font-serif text-3xl">ყველა შეკვეთას მოყვება პრემიუმ შეფუთვა</p>
         </section>
       </ScrollReveal>
@@ -181,9 +181,9 @@ export default async function HomePage() {
 
       <ScrollReveal>
         <section className="border border-neutral-200 bg-neutral-50 px-6 py-14 text-center">
-          <p className="text-xs text-neutral-600">სიახლეები</p>
+          <p className="text-base text-neutral-600">სიახლეები</p>
           <h2 className="mt-3 font-serif text-4xl text-black">ახალი კოლექციები პირდაპირ ელფოსტაზე</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-neutral-600">
+          <p className="mx-auto mt-3 max-w-xl text-base text-neutral-600">
             გამოიწერე სიახლეები, სტილის ინსპირაცია და დახურული შეთავაზებები.
           </p>
 
@@ -198,3 +198,4 @@ export default async function HomePage() {
     </div>
   );
 }
+

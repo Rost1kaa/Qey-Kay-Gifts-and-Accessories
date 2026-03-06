@@ -11,7 +11,7 @@ export function SiteFooter() {
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <h3 className="font-editorial text-2xl text-black">Qey</h3>
-            <p className="text-sm leading-7 text-neutral-600">
+            <p className="text-base leading-7 text-neutral-600">
               პრემიუმ მინიმალისტური საჩუქრები და აქსესუარები თანამედროვე ქართული ესთეტიკით.
             </p>
           </div>

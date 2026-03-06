@@ -59,7 +59,7 @@ function ProductLoadErrorState() {
   return (
     <div className="space-y-6 border border-neutral-200 bg-white p-8 text-center">
       <h1 className="font-editorial text-4xl text-black">შეცდომა</h1>
-      <p className="mx-auto max-w-xl text-sm text-neutral-600">პროდუქტის ჩატვირთვა ვერ მოხერხდა.</p>
+      <p className="mx-auto max-w-xl text-base text-neutral-600">პროდუქტის ჩატვირთვა ვერ მოხერხდა.</p>
       <div className="flex justify-center">
         <AppLink href="/products" variant="pill" tone="light">
           ყველა პროდუქტის ნახვა
@@ -218,7 +218,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         <ProductGallery productTitle={product.name_ka} media={galleryMedia} />
 
         <div className="space-y-5">
-          <p className="text-sm text-neutral-600">
+          <p className="text-base text-neutral-600">
             {product.category?.name_ka}
             {product.subcategory?.name_ka ? ` / ${product.subcategory.name_ka}` : ""}
           </p>
@@ -229,13 +229,13 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
           {discountedPrice ? (
             <div className="space-y-1">
               <p className="text-3xl font-semibold text-black">{formatGel(discountedPrice)}</p>
-              <p className="text-sm text-neutral-500 line-through">{formatGel(price)}</p>
+              <p className="text-base text-neutral-500 line-through">{formatGel(price)}</p>
             </div>
           ) : (
             <p className="text-3xl font-semibold text-black">{formatGel(price)}</p>
           )}
 
-          <p className="text-sm leading-8 text-neutral-600">{description}</p>
+          <p className="text-base leading-8 text-neutral-600">{description}</p>
 
           <div className="border border-neutral-200 px-4 py-3 text-sm text-neutral-600">მარაგი: {stock} ერთეული</div>
 
