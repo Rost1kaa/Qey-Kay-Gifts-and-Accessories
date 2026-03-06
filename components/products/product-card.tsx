@@ -28,6 +28,12 @@ function getSecondImageUrl(product: ProductWithPrimaryImage, primary: string) {
   return candidates.find((url) => url !== primary) ?? null;
 }
 
+function getPrimaryVideoUrl(product: ProductWithPrimaryImage) {
+  return (product.media ?? [])
+    .filter((item) => item.type === "video" && item.url?.trim())
+    .sort((a, b) => a.position - b.position)[0]?.url ?? null;
+}
+
 function canUseDesktopHover() {
   if (typeof window === "undefined") {
     return false;
@@ -38,11 +44,15 @@ function canUseDesktopHover() {
 export function ProductCard({ product }: ProductCardProps) {
   const image = product.primary_image_url ?? "/images/products/mosaic-light.svg";
   const secondImage = useMemo(() => getSecondImageUrl(product, image), [image, product]);
+  const primaryVideoUrl = useMemo(() => getPrimaryVideoUrl(product), [product]);
   const { addItem } = useCart();
   const [isAdded, setIsAdded] = useState(false);
+  const [failedVideoUrl, setFailedVideoUrl] = useState<string | null>(null);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
   const [glow, setGlow] = useState({ x: 50, y: 50, opacity: 0 });
   const imageAreaRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const showVideoPreview = Boolean(primaryVideoUrl) && failedVideoUrl !== primaryVideoUrl;
 
   const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
 
@@ -99,36 +109,60 @@ export function ProductCard({ product }: ProductCardProps) {
         onMouseLeave={() => {
           setTilt({ rotateX: 0, rotateY: 0 });
           setGlow((previous) => ({ ...previous, opacity: 0 }));
+
+          if (showVideoPreview && videoRef.current) {
+            videoRef.current.play().catch(() => undefined);
+          }
         }}
         onMouseEnter={() => {
           preloadImage(image);
           if (secondImage) {
             preloadImage(secondImage);
           }
+
+          if (showVideoPreview && videoRef.current) {
+            videoRef.current.pause();
+          }
         }}
       >
         <AppLink href={`/products/${product.slug}`} className="block h-full w-full cursor-pointer no-underline" aria-label={product.name_ka}>
           <div className="relative h-full w-full">
-            <ProductImage
-              src={image}
-              alt={product.name_ka}
-              fill
-              sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
-              optimizeWidth={800}
-              optimizeHeight={1000}
-              className="transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-            />
-            {secondImage ? (
-              <ProductImage
-                src={secondImage}
-                alt={`${product.name_ka} დამატებითი ფოტო`}
-                fill
-                sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
-                optimizeWidth={800}
-                optimizeHeight={1000}
-                className="absolute inset-0 opacity-0 transition-opacity duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100"
+            {showVideoPreview ? (
+              <video
+                ref={videoRef}
+                src={primaryVideoUrl ?? undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-cover transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                onError={() => setFailedVideoUrl(primaryVideoUrl)}
               />
-            ) : null}
+            ) : (
+              <>
+                <ProductImage
+                  src={image}
+                  alt={product.name_ka}
+                  fill
+                  sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
+                  optimizeWidth={800}
+                  optimizeHeight={1000}
+                  className="transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                />
+                {secondImage ? (
+                  <ProductImage
+                    src={secondImage}
+                    alt={`${product.name_ka} დამატებითი ფოტო`}
+                    fill
+                    sizes="(min-width: 1280px) 23vw, (min-width: 640px) 45vw, 100vw"
+                    optimizeWidth={800}
+                    optimizeHeight={1000}
+                    className="absolute inset-0 opacity-0 transition-opacity duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100"
+                  />
+                ) : null}
+              </>
+            )}
           </div>
         </AppLink>
 
