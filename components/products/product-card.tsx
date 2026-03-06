@@ -107,11 +107,7 @@ export function ProductCard({ product }: ProductCardProps) {
           }
         }}
       >
-        <AppLink
-          href={`/products/${product.slug}`}
-          className="block h-full w-full cursor-pointer no-underline"
-          aria-label={product.name_ka}
-        >
+        <AppLink href={`/products/${product.slug}`} className="block h-full w-full cursor-pointer no-underline" aria-label={product.name_ka}>
           <div className="relative h-full w-full">
             <ProductImage
               src={image}
@@ -144,12 +140,7 @@ export function ProductCard({ product }: ProductCardProps) {
           }}
         />
 
-        <ProductBadges
-          isNew={product.is_new}
-          isSale={product.is_sale}
-          salePercent={product.sale_percent}
-          className="absolute left-3 top-3"
-        />
+        <ProductBadges isNew={product.is_new} isSale={product.is_sale} salePercent={product.sale_percent} className="absolute left-3 top-3" />
 
         <WishlistButton productId={product.id} compact className="absolute right-3 top-3 z-20" />
 
@@ -161,15 +152,10 @@ export function ProductCard({ product }: ProductCardProps) {
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="text-[11px] uppercase text-neutral-600">
-          {product.subcategory?.name_ka || product.category?.name_ka}
-        </p>
+        <p className="text-[11px] text-neutral-600">{product.subcategory?.name_ka || product.category?.name_ka}</p>
 
         <h3 className="min-h-[3.5rem] text-lg leading-7 text-black">
-          <AppLink
-            href={`/products/${product.slug}`}
-            className="cursor-pointer no-underline transition-opacity duration-200 hover:opacity-70"
-          >
+          <AppLink href={`/products/${product.slug}`} className="cursor-pointer no-underline transition-opacity duration-200 hover:opacity-70">
             {product.name_ka}
           </AppLink>
         </h3>

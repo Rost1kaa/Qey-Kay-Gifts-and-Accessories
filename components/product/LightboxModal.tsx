@@ -4,12 +4,12 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect } from "react";
 
 import { GalleryMedia } from "@/components/product/gallery-media";
+import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
+import { ModalMagnifier } from "@/components/product/ModalMagnifier";
 import { ProductGalleryThumbs } from "@/components/product/ProductGalleryThumbs";
 import { Button } from "@/components/ui/button";
 import { useSwipe } from "@/lib/hooks/useSwipe";
 import { preloadAdjacentMedia } from "@/lib/preloadMedia";
-
-import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 
 interface LightboxModalProps {
   open: boolean;
@@ -82,36 +82,36 @@ export function LightboxModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[120] bg-black/70 px-4 py-6 backdrop-blur-sm"
-      onClick={onClose}
-      aria-hidden={!open}
-    >
+    <div className="fixed inset-0 z-[120] bg-black/70 px-4 py-6 backdrop-blur-sm" onClick={onClose} aria-hidden={!open}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`${productTitle} - სრული გალერეა`}
-        className="mx-auto grid h-full w-full max-w-7xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden border border-neutral-200 bg-white lg:grid-cols-[1.35fr_0.85fr] lg:grid-rows-1"
+        className="relative mx-auto grid h-full w-full max-w-7xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden border border-neutral-200 bg-white lg:grid-cols-[1.35fr_0.85fr] lg:grid-rows-1"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="relative border-b border-neutral-200 bg-neutral-100 lg:border-b-0 lg:border-r">
-          <button
-            type="button"
-            className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-black transition-colors duration-200 hover:bg-black hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/25"
-            onClick={onClose}
-            aria-label="დახურვა"
-          >
-            <X size={18} />
-          </button>
+        <button
+          type="button"
+          className="absolute right-4 top-4 z-30 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-black transition-all duration-200 hover:bg-neutral-100 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/25"
+          onClick={onClose}
+          aria-label="დახურვა"
+        >
+          <X size={18} />
+        </button>
 
-          <div className="relative h-full min-h-[55vh] w-full touch-pan-y" {...swipeHandlers}>
-            <GalleryMedia
-              item={activeItem}
-              alt={productTitle}
-              mode="modal"
-              autoplayWhenInView
-              onImageError={() => onImageError?.(activeIndex)}
-            />
+        <div className="relative border-b border-neutral-200 bg-neutral-100 lg:border-b-0 lg:border-r">
+          <div className="relative h-full min-h-[55vh] w-full touch-pan-y pt-16 lg:pt-0" {...swipeHandlers}>
+            {activeItem.type === "image" ? (
+              <ModalMagnifier src={activeItem.url} alt={productTitle} onError={() => onImageError?.(activeIndex)} />
+            ) : (
+              <GalleryMedia
+                item={activeItem}
+                alt={productTitle}
+                mode="modal"
+                autoplayWhenInView
+                onImageError={() => onImageError?.(activeIndex)}
+              />
+            )}
           </div>
 
           {media.length > 1 ? (
@@ -140,18 +140,13 @@ export function LightboxModal({
           ) : null}
         </div>
 
-        <aside className="flex min-h-[240px] flex-col gap-4 p-5">
+        <aside className="flex min-h-[240px] flex-col gap-4 p-5 pt-14 lg:pt-5">
           <h3 className="font-editorial text-2xl text-black">{productTitle}</h3>
           <span className="text-sm text-neutral-600">
             {activeIndex + 1} / {media.length}
           </span>
 
-          <ProductGalleryThumbs
-            media={media}
-            activeIndex={activeIndex}
-            onSelect={onSelect}
-            className="max-h-[220px]"
-          />
+          <ProductGalleryThumbs media={media} activeIndex={activeIndex} onSelect={onSelect} className="max-h-[220px]" />
 
           <p className="text-xs text-neutral-500">სურათზე ან ვიდეოზე დაჭერით იხილავ სრულ ზომას.</p>
         </aside>

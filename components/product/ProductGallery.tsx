@@ -4,6 +4,7 @@ import { Expand } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { GalleryMedia } from "@/components/product/gallery-media";
+import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 import { ImageZoom } from "@/components/product/ImageZoom";
 import { LightboxModal } from "@/components/product/LightboxModal";
 import { ProductGalleryThumbs } from "@/components/product/ProductGalleryThumbs";
@@ -11,8 +12,6 @@ import { Button } from "@/components/ui/button";
 import { useSwipe } from "@/lib/hooks/useSwipe";
 import { preloadAdjacentMedia } from "@/lib/preloadMedia";
 import { cn } from "@/lib/utils";
-
-import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 
 interface ProductGalleryProps {
   productTitle: string;

@@ -49,13 +49,13 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       <div className="space-y-3 border-b border-neutral-200 pb-6">
         <h1 className="font-editorial text-5xl text-black">პროდუქტები</h1>
         <p className="max-w-2xl text-sm text-neutral-600">
-          აღმოაჩინე ქართული ბუტიკის კურირებული კატალოგი. გამოიყენე ფილტრები და სწრაფად იპოვე სასურველი სტილი.
+          აღმოაჩინე ქართული კოლექციის კურირებული კატალოგი. გამოიყენე ფილტრები და სწრაფად იპოვე სასურველი სტილი.
         </p>
       </div>
 
       <ProductFiltersForm categories={categories} />
 
-      <p className="text-xs uppercase tracking-[0.12em] text-neutral-600">ნაპოვნია {products.length} პროდუქტი</p>
+      <p className="text-sm text-neutral-600">ნაპოვნია {products.length} პროდუქტი</p>
 
       <ProductGrid products={products} emptyMessage="ამ პირობებით პროდუქტები არ მოიძებნა." />
     </div>

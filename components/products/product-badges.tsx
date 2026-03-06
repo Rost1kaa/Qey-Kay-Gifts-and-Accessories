@@ -7,8 +7,7 @@ interface ProductBadgesProps {
   className?: string;
 }
 
-const chipClassName =
-  "inline-flex items-center border border-black bg-white px-2 py-1 text-[10px] font-semibold uppercase text-black";
+const chipClassName = "inline-flex items-center border border-black bg-white px-2 py-1 text-[10px] font-semibold text-black";
 
 export function ProductBadges({ isNew, isSale, salePercent, className }: ProductBadgesProps) {
   if (!isNew && !isSale) {

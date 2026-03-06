@@ -1,16 +1,24 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: "BPG Nino Mtavruli";
-  src: url("/fonts/bpg-nino-mtavruli/bpg_nino_mtavruli_normal.ttf") format("truetype");
+  font-family: "BPG Nino";
+  src: url("/fonts/bpg/bpg_nino_medium.otf") format("opentype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "BPG Nino Mtavruli";
-  src: url("/fonts/bpg-nino-mtavruli/bpg_nino_mtavruli_bold.ttf") format("truetype");
+  font-family: "BPG Nino Mkhedruli";
+  src: url("/fonts/bpg/bpg_nino_mtavruli_normal.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BPG Nino Mkhedruli";
+  src: url("/fonts/bpg/bpg_nino_mtavruli_bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -20,13 +28,14 @@
   --color-bg: #ffffff;
   --color-text: #111111;
   --color-muted: #555555;
+  --text-base: 1rem;
 }
 
 @theme inline {
   --color-background: var(--color-bg);
   --color-foreground: var(--color-text);
-  --font-sans: "BPG Nino Mtavruli", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-serif: "BPG Nino Mtavruli", ui-serif, Georgia, serif;
+  --font-sans: "BPG Nino", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "BPG Nino Mkhedruli", ui-serif, Georgia, serif;
 }
 
 * {
@@ -39,12 +48,13 @@ body {
   padding: 0;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: "BPG Nino Mtavruli", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "BPG Nino", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: var(--text-base);
 }
 
 body {
   font-synthesis: none;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 h1,
@@ -54,7 +64,9 @@ h4,
 h5,
 h6,
 .font-editorial {
-  font-family: "BPG Nino Mtavruli", ui-serif, Georgia, serif;
+  font-family: "BPG Nino Mkhedruli", ui-serif, Georgia, serif;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 @layer base {
@@ -63,7 +75,12 @@ h6,
     text-decoration: none;
   }
 
-  :where(button, a, label, [role="button"], [class*="tracking-"]) {
+  :where(button, a, label, [role="button"]) {
+    letter-spacing: normal;
+  }
+
+  :where([class~="uppercase"], [class*="tracking-"]) {
+    text-transform: none !important;
     letter-spacing: normal !important;
   }
 }

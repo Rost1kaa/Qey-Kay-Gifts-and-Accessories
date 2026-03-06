@@ -49,6 +49,7 @@ export function HeroRotatingBlock({
   const [priorityImageUrl, setPriorityImageUrl] = useState<string | null>(null);
   const excludedImageSet = useMemo(() => new Set(excludedImageUrls), [excludedImageUrls]);
   const excludedProductSet = useMemo(() => new Set(excludedProductIds), [excludedProductIds]);
+
   const filteredImages = useMemo(
     () =>
       images.filter(
@@ -193,17 +194,15 @@ export function HeroRotatingBlock({
         data-parallax-factor="0.5"
         className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-white sm:left-12 sm:right-12"
       >
-        <p className="text-[11px] uppercase text-white/75">ქართული ბუტიკური კოლექცია</p>
-        <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">
-          ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის
-        </h1>
+        <p className="text-sm text-white/75">ქეი საჩუქრებისა და აქსესუარები კოლექცია</p>
+        <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის</h1>
         <p className="max-w-lg text-base text-neutral-200">
           მინიმალისტური ფორმა, მაღალი ხარისხის მასალა და თანამედროვე ქართული ხასიათი ერთ სივრცეში.
         </p>
         <Button
           type="button"
           variant="outline-dark"
-          className="premium-fill !border-white !bg-transparent !text-white uppercase hover:!bg-transparent hover:!text-white"
+          className="premium-fill !border-white !bg-transparent !text-white hover:!bg-transparent hover:!text-white"
           onClick={(event) => {
             event.stopPropagation();
             handleNavigateToProducts();

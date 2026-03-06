@@ -18,7 +18,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
   ];
 
   return (
-    <nav aria-label="ბრედქრამბი" className={cn("text-xs uppercase tracking-[0.12em] text-neutral-600", className)}>
+    <nav aria-label="ბრედქრამბი" className={cn("text-sm text-neutral-600", className)}>
       <ol className="flex flex-wrap items-center gap-2">
         {normalizedItems.map((item, index) => {
           const isLast = index === normalizedItems.length - 1;

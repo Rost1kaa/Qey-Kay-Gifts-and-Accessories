@@ -40,10 +40,7 @@ function DesktopCarousel({
 
   return (
     <div className="overflow-hidden">
-      <div
-        className="flex transition-transform duration-500 ease-out"
-        style={{ transform: `translateX(-${index * 100}%)` }}
-      >
+      <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${index * 100}%)` }}>
         {pages.map((page, pageIndex) => (
           <div key={pageIndex} className={`grid min-w-full auto-rows-fr gap-6 ${columnsClassName}`}>
             {page.map((product) => (
@@ -80,7 +77,7 @@ export function HomeProductsCarousel({
         <div className="flex items-end justify-between gap-3">
           <h2 className="font-serif text-4xl text-black">{title}</h2>
           {viewAllHref ? (
-            <AppLink href={viewAllHref} className="text-xs uppercase tracking-[0.12em]">
+            <AppLink href={viewAllHref} className="text-xs">
               {viewAllLabel}
             </AppLink>
           ) : null}
@@ -98,7 +95,7 @@ export function HomeProductsCarousel({
         <h2 className="font-serif text-4xl text-black">{title}</h2>
         <div className="flex items-center gap-3">
           {viewAllHref ? (
-            <AppLink href={viewAllHref} className="text-xs uppercase tracking-[0.12em]">
+            <AppLink href={viewAllHref} className="text-xs">
               {viewAllLabel}
             </AppLink>
           ) : null}

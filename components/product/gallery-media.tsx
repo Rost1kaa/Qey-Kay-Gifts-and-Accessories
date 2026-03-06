@@ -3,11 +3,10 @@
 import { PlayCircle } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 
+import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 import { SmartImage } from "@/components/ui/smart-image";
 import { getYoutubeEmbedUrl, isDirectVideoUrl, isYoutubeUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
-
-import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 
 interface GalleryMediaProps {
   item: ProductGalleryMediaItem;
@@ -78,14 +77,7 @@ function VideoPlayer({
   }, [canAutoplay]);
 
   return (
-    <video
-      ref={videoRef}
-      controls
-      muted
-      playsInline
-      preload="metadata"
-      className={className}
-    >
+    <video ref={videoRef} controls muted playsInline preload="metadata" className={className}>
       <source src={src} />
       თქვენი ბრაუზერი ვიდეოს ვერ აჩვენებს.
     </video>

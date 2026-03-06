@@ -22,8 +22,7 @@ export const metadata: Metadata = {
   title: {
     absolute: SITE_FULL_NAME,
   },
-  description:
-    "Qey • ქეი — ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ ქართული ბუტიკური კოლექცია.",
+  description: "Qey • ქეი — ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ ქართული კოლექცია.",
 };
 
 export default async function HomePage() {
@@ -62,11 +61,7 @@ export default async function HomePage() {
                 />
                 <div className="absolute inset-0 bg-black/40" />
               </div>
-              <div
-                data-parallax-layer="content"
-                data-parallax-factor="0.5"
-                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white"
-              >
+              <div data-parallax-layer="content" data-parallax-factor="0.5" className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white">
                 <h2 className="font-serif text-3xl">აქსესუარების ხაზი</h2>
                 <AppLink
                   href="/category/aqsesuarebi"
@@ -91,18 +86,9 @@ export default async function HomePage() {
                 />
                 <div className="absolute inset-0 bg-white/72" />
               </div>
-              <div
-                data-parallax-layer="content"
-                data-parallax-factor="0.5"
-                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black"
-              >
+              <div data-parallax-layer="content" data-parallax-factor="0.5" className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black">
                 <h2 className="font-serif text-3xl">ხელნაკეთი ნამუშევრები</h2>
-                <AppLink
-                  href="/category/xelnaketi-suvenirebi-da-naxatebi"
-                  variant="outline"
-                  tone="light"
-                  className="premium-fill uppercase"
-                >
+                <AppLink href="/category/xelnaketi-suvenirebi-da-naxatebi" variant="outline" tone="light" className="premium-fill">
                   ხელნაკეთი ხაზები
                 </AppLink>
               </div>
@@ -136,7 +122,7 @@ export default async function HomePage() {
                   <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-black text-black transition duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:bg-black group-hover:text-white">
                     <Icon size={20} />
                   </span>
-                  <span className="text-sm uppercase text-black">{item.label}</span>
+                  <span className="text-sm text-black">{item.label}</span>
                 </AppLink>
               );
             })}
@@ -170,7 +156,7 @@ export default async function HomePage() {
 
       <ScrollReveal>
         <section className="border border-black bg-black px-6 py-8 text-center text-white">
-          <p className="text-xs uppercase text-white/70">პერსონალური მომსახურება</p>
+          <p className="text-xs text-white/70">პერსონალური მომსახურება</p>
           <p className="mt-3 font-serif text-3xl">ყველა შეკვეთას მოყვება პრემიუმ შეფუთვა</p>
         </section>
       </ScrollReveal>
@@ -195,7 +181,7 @@ export default async function HomePage() {
 
       <ScrollReveal>
         <section className="border border-neutral-200 bg-neutral-50 px-6 py-14 text-center">
-          <p className="text-xs uppercase text-neutral-600">სიახლეები</p>
+          <p className="text-xs text-neutral-600">სიახლეები</p>
           <h2 className="mt-3 font-serif text-4xl text-black">ახალი კოლექციები პირდაპირ ელფოსტაზე</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-neutral-600">
             გამოიწერე სიახლეები, სტილის ინსპირაცია და დახურული შეთავაზებები.
@@ -203,7 +189,7 @@ export default async function HomePage() {
 
           <form className="mx-auto mt-8 flex w-full max-w-xl flex-col gap-3 sm:flex-row">
             <Input type="email" required placeholder="შეიყვანე ელფოსტა" />
-            <Button type="submit" variant="primary" className="premium-fill uppercase">
+            <Button type="submit" variant="primary" className="premium-fill">
               გამოწერა
             </Button>
           </form>

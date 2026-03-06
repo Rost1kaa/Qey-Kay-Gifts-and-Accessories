@@ -3,11 +3,10 @@
 import { Play } from "lucide-react";
 import { useMemo, useRef } from "react";
 
+import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 import { SmartImage } from "@/components/ui/smart-image";
 import { getYoutubeEmbedUrl, isDirectVideoUrl, isYoutubeUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
-
-import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 
 interface ProductGalleryThumbsProps {
   media: ProductGalleryMediaItem[];

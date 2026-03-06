@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 
+import { useCart } from "@/components/providers/cart-provider";
 import { Button } from "@/components/ui/button";
 import { animateImageToCart } from "@/lib/animations/fly-to-cart";
 import { cn } from "@/lib/utils";
-import { useCart } from "@/components/providers/cart-provider";
 
 interface AddToCartButtonProps {
   product: {
@@ -28,7 +28,7 @@ export function AddToCartButton({ product, className }: AddToCartButtonProps) {
       ref={buttonRef}
       type="button"
       variant="primary"
-      className={cn("uppercase tracking-[0.12em]", className)}
+      className={cn(className)}
       onClick={() => {
         animateImageToCart(product.imageUrl, buttonRef.current);
         addItem(

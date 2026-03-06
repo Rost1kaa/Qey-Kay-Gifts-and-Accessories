@@ -9,11 +9,11 @@ const config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["BPG Nino Mtavruli", "ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Arial"],
+        sans: ["BPG Nino", "ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Arial"],
+        serif: ["BPG Nino Mkhedruli", "ui-serif", "Georgia", "serif"],
       },
     },
   },
 } satisfies Config;
 
 export default config;
-
