@@ -62,11 +62,14 @@ export default async function HomePage() {
                   optimizeHeight={900}
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-white/58" />
               </div>
-              <div data-parallax-layer="content" data-parallax-factor="0.5" className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black">
+              <div
+                data-parallax-layer="content"
+                data-parallax-factor="0.5"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]"
+              >
                 <h2 className="font-serif text-3xl">აქსესუარების ხაზი</h2>
-                <AppLink href="/category/aqsesuarebi" variant="outline" tone="light" className={HERO_CTA_CLASS}>
+                <AppLink href="/category/aqsesuarebi" variant="plain" className={HERO_CTA_CLASS}>
                   აქსესუარები
                 </AppLink>
               </div>
@@ -82,11 +85,14 @@ export default async function HomePage() {
                   optimizeHeight={900}
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-white/58" />
               </div>
-              <div data-parallax-layer="content" data-parallax-factor="0.5" className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black">
+              <div
+                data-parallax-layer="content"
+                data-parallax-factor="0.5"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]"
+              >
                 <h2 className="font-serif text-3xl">ხელნაკეთი ნამუშევრები</h2>
-                <AppLink href="/category/xelnaketi-suvenirebi-da-naxatebi" variant="outline" tone="light" className={HERO_CTA_CLASS}>
+                <AppLink href="/category/xelnaketi-suvenirebi-da-naxatebi" variant="plain" className={HERO_CTA_CLASS}>
                   ხელნაკეთი ხაზები
                 </AppLink>
               </div>

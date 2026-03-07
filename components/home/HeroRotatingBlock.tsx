@@ -188,25 +188,23 @@ export function HeroRotatingBlock({
           </AnimatePresence>
         </motion.div>
 
-        <div className="absolute inset-0 bg-gradient-to-t from-white/72 via-white/40 to-white/8" />
       </div>
 
       <div
         data-parallax-layer="content"
         data-parallax-factor="0.5"
-        className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-black sm:left-12 sm:right-12"
+        className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)] sm:left-12 sm:right-12"
       >
-        <p className="text-sm text-neutral-700">ქეი საჩუქრებისა და აქსესუარები კოლექცია</p>
+        <p className="text-sm text-white/90">ქეი საჩუქრებისა და აქსესუარები კოლექცია</p>
         <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">
           ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის
         </h1>
-        <p className="max-w-lg text-base text-neutral-700">
+        <p className="max-w-lg text-base text-white/95">
           მინიმალისტური ფორმა, მაღალი ხარისხის მასალა და თანამედროვე ქართული ხასიათი ერთ სივრცეში.
         </p>
         <AppLink
           href="/products"
-          variant="outline"
-          tone="light"
+          variant="plain"
           className={HERO_CTA_CLASS}
           onClick={(event) => {
             event.stopPropagation();
