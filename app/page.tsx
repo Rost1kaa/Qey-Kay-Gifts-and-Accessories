@@ -128,7 +128,7 @@ export default async function HomePage() {
                   <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-black text-black transition duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:bg-black group-hover:text-white">
                     <Icon size={20} />
                   </span>
-                  <span className="text-sm text-black">{item.label}</span>
+                  <span className="text-base text-black">{item.label}</span>
                 </AppLink>
               );
             })}

@@ -34,7 +34,7 @@ export function buttonClassName({
   fullWidth = false,
 }: ButtonClassOptions = {}) {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center gap-2 border font-semibold transition-[background-color,color,border-color,box-shadow,transform] duration-300 ease-out",
+    "inline-flex cursor-pointer items-center justify-center gap-2 border text-base font-semibold transition-[background-color,color,border-color,box-shadow,transform] duration-300 ease-out",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-black/25",
     "disabled:cursor-not-allowed disabled:pointer-events-none",
     sizeClasses[size],

@@ -97,8 +97,13 @@ body {
     margin-bottom: 0;
   }
 
+  button,
+  a,
+  label {
+    font-size: 1rem;
+  }
+
   :where(button, a, label, [role="button"], input, select, textarea) {
-    font-size: inherit;
     letter-spacing: normal;
   }
 }
