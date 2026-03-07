@@ -66,7 +66,7 @@ export default async function HomePage() {
               <div
                 data-parallax-layer="content"
                 data-parallax-factor="0.5"
-                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black"
               >
                 <h2 className="font-serif text-3xl">აქსესუარების ხაზი</h2>
                 <AppLink href="/category/aqsesuarebi" variant="plain" className={HERO_CTA_CLASS}>
@@ -89,7 +89,7 @@ export default async function HomePage() {
               <div
                 data-parallax-layer="content"
                 data-parallax-factor="0.5"
-                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black"
               >
                 <h2 className="font-serif text-3xl">ხელნაკეთი ნამუშევრები</h2>
                 <AppLink href="/category/xelnaketi-suvenirebi-da-naxatebi" variant="plain" className={HERO_CTA_CLASS}>
