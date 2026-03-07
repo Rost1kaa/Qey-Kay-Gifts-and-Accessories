@@ -21,8 +21,8 @@ export function ReviewCard({ review, className }: ReviewCardProps) {
   return (
     <article className={cn("rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md", className)}>
       <StarRating value={review.rating} tone="gold" readOnly className="mb-3" />
-      <p className="line-clamp-4 text-sm leading-7 text-black">{review.body}</p>
-      <p className="mt-4 text-xs text-neutral-600">{author}</p>
+      <p className="line-clamp-4 text-base leading-7 text-black">{review.body}</p>
+      <p className="mt-4 text-base text-neutral-600">{author}</p>
     </article>
   );
 }
