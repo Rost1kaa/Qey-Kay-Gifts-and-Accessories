@@ -184,7 +184,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
         </div>
 
         <nav ref={desktopNavRef} className="hidden lg:block" aria-label="მთავარი ნავიგაცია">
-          <ul className="flex h-14 items-center justify-center gap-8 text-sm leading-7 text-black xl:gap-10">
+          <ul className="flex h-14 items-center justify-center gap-8 text-base leading-7 text-black xl:gap-10">
             <li>
               <AppLink href="/" className="no-underline hover:text-neutral-600">
                 საწყისი
@@ -259,7 +259,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                       <AppLink
                         href={`/category/${category.slug}`}
                         role="menuitem"
-                        className="block rounded-lg px-3 py-2.5 text-sm font-medium no-underline hover:bg-neutral-50 hover:text-black"
+                        className="block rounded-lg px-3 py-2.5 text-base font-medium no-underline hover:bg-neutral-50 hover:text-black"
                         onClick={() => setOpenDesktopDropdown(null)}
                       >
                         {category.name_ka}
@@ -272,7 +272,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                           key={child.id}
                           href={`/category/${category.slug}/${child.slug}`}
                           role="menuitem"
-                          className="block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-neutral-50 hover:text-black"
+                          className="block rounded-lg px-3 py-2.5 text-base no-underline hover:bg-neutral-50 hover:text-black"
                           onClick={() => setOpenDesktopDropdown(null)}
                         >
                           {child.name_ka}
@@ -300,12 +300,12 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           <nav className="px-1 pb-5 pt-4" aria-label="მობილური ნავიგაცია">
             <ul className="space-y-1">
               <li>
-                <AppLink href="/" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
+                <AppLink href="/" className="block rounded-lg px-3 py-2 text-base no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
                   საწყისი
                 </AppLink>
               </li>
               <li>
-                <AppLink href="/products" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
+                <AppLink href="/products" className="block rounded-lg px-3 py-2 text-base no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
                   პროდუქტები
                 </AppLink>
               </li>
@@ -319,7 +319,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                     <li key={category.id}>
                       <AppLink
                         href={`/category/${category.slug}`}
-                        className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50"
+                        className="block rounded-lg px-3 py-2 text-base no-underline hover:bg-neutral-50"
                         onClick={() => {
                           setIsMobileOpen(false);
                           setOpenMobileDropdown(null);
@@ -335,7 +335,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                   <li key={category.id} className="rounded-lg border border-neutral-200">
                     <button
                       type="button"
-                      className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm text-black transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2"
+                      className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-base text-black transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2"
                       aria-expanded={isOpen}
                       onClick={() => setOpenMobileDropdown((current) => (current === category.slug ? null : category.slug))}
                     >
@@ -348,7 +348,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                         <li>
                           <AppLink
                             href={`/category/${category.slug}`}
-                            className="block rounded-lg px-3 py-2 text-sm font-medium no-underline hover:bg-neutral-50"
+                            className="block rounded-lg px-3 py-2 text-base font-medium no-underline hover:bg-neutral-50"
                             onClick={() => {
                               setIsMobileOpen(false);
                               setOpenMobileDropdown(null);
@@ -361,7 +361,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
                           <li key={child.id}>
                             <AppLink
                               href={`/category/${category.slug}/${child.slug}`}
-                              className="block rounded-lg px-6 py-2 text-sm no-underline text-neutral-700 hover:bg-neutral-50 hover:text-black"
+                              className="block rounded-lg px-6 py-2 text-base no-underline text-neutral-700 hover:bg-neutral-50 hover:text-black"
                               onClick={() => {
                                 setIsMobileOpen(false);
                                 setOpenMobileDropdown(null);
@@ -378,7 +378,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               })}
 
               <li>
-                <AppLink href="/#contact" className="block rounded-lg px-3 py-2 text-sm no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
+                <AppLink href="/#contact" className="block rounded-lg px-3 py-2 text-base no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
                   კონტაქტი
                 </AppLink>
               </li>
