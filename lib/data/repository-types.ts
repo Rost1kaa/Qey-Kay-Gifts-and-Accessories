@@ -132,6 +132,7 @@ export interface Repository {
   getProductBySlug(slug: string): Promise<ProductWithImages | null>;
   getProductById(id: string): Promise<ProductWithImages | null>;
   listProductSlugs(): Promise<Array<{ slug: string }>>;
+  countProductsByFlag(flag: "featured" | "is_new", options?: { excludeId?: string }): Promise<number>;
 
   createProduct(input: CreateProductInput): Promise<ProductWithImages>;
   updateProduct(id: string, input: UpdateProductInput): Promise<ProductWithImages | null>;

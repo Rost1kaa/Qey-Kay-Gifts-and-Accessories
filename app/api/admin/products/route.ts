@@ -8,11 +8,39 @@ import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { applyRevalidation } from "@/lib/revalidation";
 import { slugifyKa, uniqueSlug } from "@/lib/slugifyKa";
 import { productCreateSchema } from "@/lib/validation";
+import {
+  FEATURED_PRODUCTS_LIMIT_ERROR,
+  HOMEPAGE_PRODUCTS_LIMIT,
+  NEW_PRODUCTS_LIMIT_ERROR,
+} from "@/lib/homepage-product-limits";
 
 export const runtime = "nodejs";
 
 function jsonError(status: number, error: string, detail?: string) {
   return NextResponse.json({ error, detail }, { status });
+}
+
+async function validateHomepageLimits(options: {
+  featured: boolean;
+  isNew: boolean;
+}) {
+  const repository = getRepository();
+
+  if (options.featured) {
+    const featuredCount = await repository.countProductsByFlag("featured");
+    if (featuredCount >= HOMEPAGE_PRODUCTS_LIMIT) {
+      return FEATURED_PRODUCTS_LIMIT_ERROR;
+    }
+  }
+
+  if (options.isNew) {
+    const newCount = await repository.countProductsByFlag("is_new");
+    if (newCount >= HOMEPAGE_PRODUCTS_LIMIT) {
+      return NEW_PRODUCTS_LIMIT_ERROR;
+    }
+  }
+
+  return null;
 }
 
 export async function GET() {
@@ -44,6 +72,14 @@ export async function POST(request: NextRequest) {
     }
 
     const payload = parsed.data;
+    const limitError = await validateHomepageLimits({
+      featured: payload.featured,
+      isNew: payload.is_new,
+    });
+    if (limitError) {
+      return jsonError(400, limitError);
+    }
+
     const repository = getRepository();
     const categories = await repository.getCategories();
     const parentCategory = categories.find((entry) => entry.id === payload.category_id && !entry.parent_id);

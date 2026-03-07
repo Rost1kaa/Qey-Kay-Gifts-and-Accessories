@@ -279,7 +279,7 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
 
         <div className="max-h-[640px] space-y-2 overflow-auto pr-1">
           {products.length === 0 ? (
-            <p className="border border-dashed border-neutral-300 px-3 py-6 text-center text-sm text-neutral-600">
+            <p className="border border-dashed border-neutral-300 px-3 py-6 text-center text-base text-neutral-600">
               პროდუქტები ჯერ არ არის.
             </p>
           ) : null}
@@ -329,12 +329,12 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
           className="mt-4 grid gap-3 sm:grid-cols-2"
           onSubmit={form.handleSubmit(selectedProduct ? handleUpdate : handleCreate)}
         >
-          <label className="text-sm text-black">
+          <label className="text-base text-black">
             სახელი
             <Input {...form.register("name_ka")} className="mt-1" />
           </label>
 
-          <label className="text-sm text-black">
+          <label className="text-base text-black">
             ლათინური მისამართი
             <Input
               {...form.register("slug")}
@@ -350,22 +350,22 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
             />
           </label>
 
-          <label className="text-sm text-black sm:col-span-2">
+          <label className="text-base text-black sm:col-span-2">
             აღწერა
             <textarea {...form.register("description_ka")} className={cn(textareaClassName, "mt-1")} rows={4} />
           </label>
 
-          <label className="text-sm text-black">
+          <label className="text-base text-black">
             ფასი (GEL)
             <Input type="number" step="0.01" {...form.register("price_gel", { valueAsNumber: true })} className="mt-1" />
           </label>
 
-          <label className="text-sm text-black">
+          <label className="text-base text-black">
             მარაგი
             <Input type="number" {...form.register("stock", { valueAsNumber: true })} className="mt-1" />
           </label>
 
-          <label className="text-sm text-black">
+          <label className="text-base text-black">
             კატეგორია
             <select {...form.register("category_id")} className={cn(selectClassName, "mt-1")}>
               {topCategories.map((category) => (
@@ -376,7 +376,7 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
             </select>
           </label>
 
-          <label className="text-sm text-black">
+          <label className="text-base text-black">
             ქვექატეგორია
             <select
               {...form.register("subcategory_id")}
@@ -399,23 +399,23 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
             <ProductMediaEditor items={mediaItems} onChange={setMediaItems} />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-black sm:col-span-2">
+          <label className="flex items-center gap-2 text-base text-black sm:col-span-2">
             <input type="checkbox" {...form.register("featured")} className="h-4 w-4 accent-black" />
             <span>გამორჩეული არჩევანი (მთავარი გვერდი)</span>
           </label>
 
-          <label className="flex items-center gap-2 text-sm text-black sm:col-span-2">
+          <label className="flex items-center gap-2 text-base text-black sm:col-span-2">
             <input type="checkbox" {...form.register("is_new")} className="h-4 w-4 accent-black" />
             <span>ახალი</span>
           </label>
 
-          <label className="flex items-center gap-2 text-sm text-black sm:col-span-2">
+          <label className="flex items-center gap-2 text-base text-black sm:col-span-2">
             <input type="checkbox" {...form.register("is_sale")} className="h-4 w-4 accent-black" />
             <span>ფასდაკლება</span>
           </label>
 
           {isSale ? (
-            <label className="text-sm text-black sm:col-span-2">
+            <label className="text-base text-black sm:col-span-2">
               ფასდაკლების პროცენტი
               <Input
                 type="number"
@@ -454,7 +454,7 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
           </div>
         </form>
 
-        {message ? <p className="mt-3 text-sm text-neutral-700">{message}</p> : null}
+        {message ? <p className="mt-3 text-base text-neutral-700">{message}</p> : null}
       </section>
     </div>
   );

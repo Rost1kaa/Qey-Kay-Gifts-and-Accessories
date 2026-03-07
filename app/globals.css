@@ -38,7 +38,7 @@
   --color-background: var(--color-bg);
   --color-foreground: var(--color-text);
   --font-sans: "BPG Nino", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-serif: "BPG Nino Mkhedruli", ui-serif, Georgia, serif;
+  --font-serif: "BPG Nino", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 * {
@@ -71,7 +71,10 @@
   background: transparent;
 }
 
-html,
+html {
+  font-size: 16px;
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -79,23 +82,8 @@ body {
   color: var(--color-text);
   font-family: "BPG Nino", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   font-size: var(--text-base);
-}
-
-body {
   font-synthesis: none;
   line-height: 1.6;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.font-editorial {
-  font-family: "BPG Nino Mkhedruli", ui-serif, Georgia, serif;
-  font-weight: 700;
-  line-height: 1.2;
 }
 
 @layer base {
@@ -124,6 +112,12 @@ h6,
     text-transform: none !important;
     letter-spacing: normal !important;
   }
+}
+
+.footer-heading {
+  font-family: "BPG Nino Mkhedruli", ui-serif, Georgia, serif;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 button,

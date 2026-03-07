@@ -15,8 +15,10 @@ import { SITE_FULL_NAME } from "@/lib/brand";
 import { getCatalogCategories } from "@/lib/data/categories";
 import { getHeroProductImages } from "@/lib/data/hero";
 import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
-import { getCatalogProducts, getRecentProducts } from "@/lib/data/products";
+import { getCatalogProducts } from "@/lib/data/products";
 import { buildHeroImageExclusions, filterDistinctHeroMainImages } from "@/lib/hero-images";
+import { HERO_CTA_CLASS } from "@/lib/hero-cta";
+import { HOMEPAGE_PRODUCTS_LIMIT } from "@/lib/homepage-product-limits";
 
 export const metadata: Metadata = {
   title: {
@@ -26,17 +28,18 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [categories, allProducts, heroBlocks, heroImages] = await Promise.all([
+  const [categories, featuredProducts, newProducts, heroBlocks, heroImages] = await Promise.all([
     getCatalogCategories(),
-    getCatalogProducts({ sort: "newest" }),
+    getCatalogProducts({ featured: true, sort: "newest" }),
+    getCatalogProducts({ isNew: true, sort: "newest" }),
     getHomepageHeroBlocks(),
     getHeroProductImages(),
   ]);
+
   const heroImageExclusions = buildHeroImageExclusions([heroBlocks.accessories, heroBlocks.handmade]);
   const heroMainImages = filterDistinctHeroMainImages(heroImages, heroImageExclusions);
-
-  const featured = allProducts.filter((product) => product.featured);
-  const newArrivals = getRecentProducts(allProducts, { days: 7, limit: 10 });
+  const featured = featuredProducts.slice(0, HOMEPAGE_PRODUCTS_LIMIT);
+  const newArrivals = newProducts.slice(0, HOMEPAGE_PRODUCTS_LIMIT);
 
   return (
     <div className="space-y-20 pb-8">
@@ -59,16 +62,11 @@ export default async function HomePage() {
                   optimizeHeight={900}
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-black/40" />
+                <div className="absolute inset-0 bg-white/58" />
               </div>
-              <div data-parallax-layer="content" data-parallax-factor="0.5" className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white">
+              <div data-parallax-layer="content" data-parallax-factor="0.5" className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black">
                 <h2 className="font-serif text-3xl">აქსესუარების ხაზი</h2>
-                <AppLink
-                  href="/category/aqsesuarebi"
-                  variant="outline"
-                  tone="light"
-                  className="premium-fill border-black bg-white/90 text-black hover:border-black hover:bg-black hover:text-white"
-                >
+                <AppLink href="/category/aqsesuarebi" variant="outline" tone="light" className={HERO_CTA_CLASS}>
                   აქსესუარები
                 </AppLink>
               </div>
@@ -84,11 +82,11 @@ export default async function HomePage() {
                   optimizeHeight={900}
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-white/72" />
+                <div className="absolute inset-0 bg-white/58" />
               </div>
               <div data-parallax-layer="content" data-parallax-factor="0.5" className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black">
                 <h2 className="font-serif text-3xl">ხელნაკეთი ნამუშევრები</h2>
-                <AppLink href="/category/xelnaketi-suvenirebi-da-naxatebi" variant="outline" tone="light" className="premium-fill">
+                <AppLink href="/category/xelnaketi-suvenirebi-da-naxatebi" variant="outline" tone="light" className={HERO_CTA_CLASS}>
                   ხელნაკეთი ხაზები
                 </AppLink>
               </div>
@@ -144,15 +142,16 @@ export default async function HomePage() {
 
       <SectionDivider />
 
-      <ScrollReveal>
-        <HomeProductsCarousel
-          title="გამორჩეული არჩევანი"
-          products={featured}
-          viewAllHref="/products"
-          viewAllLabel="ყველა პროდუქტი"
-          emptyMessage="გამორჩეული პროდუქტები ამ ეტაპზე არ არის."
-        />
-      </ScrollReveal>
+      {featured.length > 0 ? (
+        <ScrollReveal>
+          <HomeProductsCarousel
+            title="გამორჩეული არჩევანი"
+            products={featured}
+            viewAllHref="/products"
+            viewAllLabel="ყველა პროდუქტი"
+          />
+        </ScrollReveal>
+      ) : null}
 
       <ScrollReveal>
         <section className="border border-black bg-black px-6 py-8 text-center text-white">
@@ -161,15 +160,16 @@ export default async function HomePage() {
         </section>
       </ScrollReveal>
 
-      <ScrollReveal>
-        <HomeProductsCarousel
-          title="ახალი"
-          products={newArrivals}
-          viewAllHref="/products"
-          viewAllLabel="ყველა პროდუქტი"
-          emptyMessage="ბოლო 7 დღეში დამატებული პროდუქტი ჯერ არ არის."
-        />
-      </ScrollReveal>
+      {newArrivals.length > 0 ? (
+        <ScrollReveal>
+          <HomeProductsCarousel
+            title="ახალი"
+            products={newArrivals}
+            viewAllHref="/products"
+            viewAllLabel="ყველა პროდუქტი"
+          />
+        </ScrollReveal>
+      ) : null}
 
       <SectionDivider />
 
@@ -198,4 +198,3 @@ export default async function HomePage() {
     </div>
   );
 }
-

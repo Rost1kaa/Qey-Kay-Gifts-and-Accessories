@@ -5,9 +5,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { AppLink } from "@/components/ui/AppLink";
 import { MouseParallax } from "@/components/ui/MouseParallax";
 import type { HeroProductImage } from "@/lib/data/hero";
+import { HERO_CTA_CLASS } from "@/lib/hero-cta";
 
 interface HeroRotatingBlockProps {
   images: HeroProductImage[];
@@ -19,6 +20,7 @@ function randomIndex(length: number) {
   if (length <= 0) {
     return 0;
   }
+
   return Math.floor(Math.random() * length);
 }
 
@@ -186,30 +188,32 @@ export function HeroRotatingBlock({
           </AnimatePresence>
         </motion.div>
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-white/72 via-white/40 to-white/8" />
       </div>
 
       <div
         data-parallax-layer="content"
         data-parallax-factor="0.5"
-        className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-white sm:left-12 sm:right-12"
+        className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-black sm:left-12 sm:right-12"
       >
-        <p className="text-sm text-white/75">ქეი საჩუქრებისა და აქსესუარები კოლექცია</p>
-        <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის</h1>
-        <p className="max-w-lg text-base text-neutral-200">
+        <p className="text-sm text-neutral-700">ქეი საჩუქრებისა და აქსესუარები კოლექცია</p>
+        <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">
+          ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის
+        </h1>
+        <p className="max-w-lg text-base text-neutral-700">
           მინიმალისტური ფორმა, მაღალი ხარისხის მასალა და თანამედროვე ქართული ხასიათი ერთ სივრცეში.
         </p>
-        <Button
-          type="button"
-          variant="outline-dark"
-          className="premium-fill !border-white !bg-transparent !text-white hover:!bg-transparent hover:!text-white"
+        <AppLink
+          href="/products"
+          variant="outline"
+          tone="light"
+          className={HERO_CTA_CLASS}
           onClick={(event) => {
             event.stopPropagation();
-            handleNavigateToProducts();
           }}
         >
           კოლექციის ნახვა
-        </Button>
+        </AppLink>
       </div>
     </MouseParallax>
   );

@@ -439,6 +439,22 @@ export const supabaseRepository: Repository = {
     return (result.data ?? []) as Array<{ slug: string }>;
   },
 
+  async countProductsByFlag(flag, options = {}) {
+    const client = getClientOrThrow();
+    let query = client.from("products").select("id", { count: "exact", head: true }).eq(flag, true);
+
+    if (options.excludeId) {
+      query = query.neq("id", options.excludeId);
+    }
+
+    const result = await query;
+    if (result.error) {
+      throw result.error;
+    }
+
+    return result.count ?? 0;
+  },
+
   async createProduct(input: CreateProductInput) {
     const client = getClientOrThrow();
     const normalizedImageUrl = input.image_url ? normalizeImageUrl(input.image_url) : null;

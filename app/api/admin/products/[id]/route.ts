@@ -8,6 +8,11 @@ import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { applyRevalidation } from "@/lib/revalidation";
 import { slugifyKa, uniqueSlug } from "@/lib/slugifyKa";
 import { productUpdateSchema } from "@/lib/validation";
+import {
+  FEATURED_PRODUCTS_LIMIT_ERROR,
+  HOMEPAGE_PRODUCTS_LIMIT,
+  NEW_PRODUCTS_LIMIT_ERROR,
+} from "@/lib/homepage-product-limits";
 
 export const runtime = "nodejs";
 
@@ -17,6 +22,34 @@ interface Context {
 
 function jsonError(status: number, error: string, detail?: string) {
   return NextResponse.json({ error, detail }, { status });
+}
+
+async function validateHomepageLimits(options: {
+  productId: string;
+  featured: boolean;
+  isNew: boolean;
+}) {
+  const repository = getRepository();
+
+  if (options.featured) {
+    const featuredCount = await repository.countProductsByFlag("featured", {
+      excludeId: options.productId,
+    });
+    if (featuredCount >= HOMEPAGE_PRODUCTS_LIMIT) {
+      return FEATURED_PRODUCTS_LIMIT_ERROR;
+    }
+  }
+
+  if (options.isNew) {
+    const newCount = await repository.countProductsByFlag("is_new", {
+      excludeId: options.productId,
+    });
+    if (newCount >= HOMEPAGE_PRODUCTS_LIMIT) {
+      return NEW_PRODUCTS_LIMIT_ERROR;
+    }
+  }
+
+  return null;
 }
 
 export async function PATCH(request: NextRequest, context: Context) {
@@ -58,6 +91,17 @@ export async function PATCH(request: NextRequest, context: Context) {
 
     if (parentCategory.slug === HANDMADE_CATEGORY_SLUG && nextSubcategoryId) {
       return jsonError(400, "ამ კატეგორიას ქვექატეგორიები არ აქვს.");
+    }
+
+    const nextFeatured = payload.featured ?? existing.featured;
+    const nextIsNew = payload.is_new ?? existing.is_new;
+    const limitError = await validateHomepageLimits({
+      productId: existing.id,
+      featured: nextFeatured,
+      isNew: nextIsNew,
+    });
+    if (limitError) {
+      return jsonError(400, limitError);
     }
 
     const updates: Parameters<typeof repository.updateProduct>[1] = {
