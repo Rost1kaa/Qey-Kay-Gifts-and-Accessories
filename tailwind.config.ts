@@ -9,8 +9,8 @@ const config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["BPG Nino", "ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Arial"],
-        serif: ["BPG Nino", "ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Arial"],
+        sans: ["BPG Nino", "system-ui", "sans-serif"],
+        serif: ["BPG Nino Mkhedruli", "Georgia", "serif"],
       },
     },
   },

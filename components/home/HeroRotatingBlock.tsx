@@ -132,7 +132,7 @@ export function HeroRotatingBlock({
       as="article"
       ref={rootRef}
       intensity={12}
-      className="relative min-h-[540px] cursor-pointer overflow-hidden border border-neutral-200"
+      className="group relative min-h-[540px] cursor-pointer overflow-hidden border border-neutral-200"
       role="link"
       tabIndex={0}
       onClick={handleNavigateToProducts}
@@ -190,16 +190,18 @@ export function HeroRotatingBlock({
 
       </div>
 
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-100 transition-opacity duration-700 ease-out group-hover:opacity-0" />
+
       <div
         data-parallax-layer="content"
         data-parallax-factor="0.5"
-        className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-black sm:left-12 sm:right-12"
+        className="absolute bottom-10 left-8 right-8 z-10 space-y-5 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)] sm:left-12 sm:right-12"
       >
-        <p className="text-sm text-black">ქეი საჩუქრებისა და აქსესუარები კოლექცია</p>
-        <h1 className="max-w-2xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">
+        <p className="text-sm text-white/90">ქეი საჩუქრებისა და აქსესუარები კოლექცია</p>
+        <h1 className="max-w-2xl font-sans text-4xl leading-tight md:text-5xl lg:text-6xl">
           ელეგანტური საჩუქრები დახვეწილი ცხოვრებისათვის
         </h1>
-        <p className="max-w-lg text-base text-black">
+        <p className="max-w-lg text-base text-white/95">
           მინიმალისტური ფორმა, მაღალი ხარისხის მასალა და თანამედროვე ქართული ხასიათი ერთ სივრცეში.
         </p>
         <AppLink
@@ -216,3 +218,4 @@ export function HeroRotatingBlock({
     </MouseParallax>
   );
 }
+

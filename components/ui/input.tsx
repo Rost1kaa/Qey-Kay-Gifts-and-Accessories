@@ -13,7 +13,7 @@ const toneClasses: Record<InputTone, string> = {
 
 export function inputClassName(tone: InputTone = "default") {
   return cn(
-    "h-11 w-full border px-3 text-sm outline-none transition-[border-color,box-shadow,background-color,color] duration-300 ease-out",
+    "h-11 w-full border px-3 text-base outline-none transition-[border-color,box-shadow,background-color,color] duration-300 ease-out",
     "focus:ring-2 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:placeholder:text-neutral-400",
     toneClasses[tone],
   );
@@ -21,7 +21,7 @@ export function inputClassName(tone: InputTone = "default") {
 
 export const selectClassName = cn(inputClassName("default"), "appearance-none pr-10");
 export const textareaClassName = cn(
-  "min-h-[120px] w-full border px-3 py-2 text-sm outline-none transition-[border-color,box-shadow,background-color,color] duration-300 ease-out focus:ring-2",
+  "min-h-[120px] w-full border px-3 py-2 text-base outline-none transition-[border-color,box-shadow,background-color,color] duration-300 ease-out focus:ring-2",
   "border-neutral-200 bg-white text-black placeholder:text-neutral-400 hover:border-neutral-400 focus:border-black focus:ring-black/10",
   "disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:placeholder:text-neutral-400",
 );

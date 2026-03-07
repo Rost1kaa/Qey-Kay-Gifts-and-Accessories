@@ -75,7 +75,7 @@ export function HomeProductsCarousel({
     return (
       <section className="space-y-6">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="font-serif text-4xl text-black">{title}</h2>
+          <h2 className="font-sans text-4xl text-black">{title}</h2>
           {viewAllHref ? (
             <AppLink href={viewAllHref} className="text-sm sm:text-base">
               {viewAllLabel}
@@ -92,7 +92,7 @@ export function HomeProductsCarousel({
   return (
     <section className="space-y-6">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="font-serif text-4xl text-black">{title}</h2>
+        <h2 className="font-sans text-4xl text-black">{title}</h2>
         <div className="flex items-center gap-3">
           {viewAllHref ? (
             <AppLink href={viewAllHref} className="text-sm sm:text-base">
@@ -166,3 +166,4 @@ export function HomeProductsCarousel({
     </section>
   );
 }
+

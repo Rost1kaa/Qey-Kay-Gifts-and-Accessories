@@ -52,7 +52,7 @@ export default async function HomePage() {
           />
 
           <div className="grid gap-5">
-            <MouseParallax as="article" intensity={10} className="relative min-h-[260px] overflow-hidden border border-neutral-200">
+            <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">
               <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
                 <SmartImage
                   src={heroBlocks.accessories?.primary_image_url ?? "/images/products/canvas-blush.svg"}
@@ -63,19 +63,20 @@ export default async function HomePage() {
                   className="object-cover"
                 />
               </div>
+              <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-100 transition-opacity duration-700 ease-out group-hover:opacity-0" />
               <div
                 data-parallax-layer="content"
                 data-parallax-factor="0.5"
-                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]"
               >
-                <h2 className="font-serif text-3xl">აქსესუარების ხაზი</h2>
+                <h2 className="font-sans text-3xl">აქსესუარების ხაზი</h2>
                 <AppLink href="/category/aqsesuarebi" variant="plain" className={HERO_CTA_CLASS}>
                   აქსესუარები
                 </AppLink>
               </div>
             </MouseParallax>
 
-            <MouseParallax as="article" intensity={10} className="relative min-h-[260px] overflow-hidden border border-neutral-200">
+            <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">
               <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
                 <SmartImage
                   src={heroBlocks.handmade?.primary_image_url ?? "/images/products/mosaic-light.svg"}
@@ -86,12 +87,13 @@ export default async function HomePage() {
                   className="object-cover"
                 />
               </div>
+              <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-100 transition-opacity duration-700 ease-out group-hover:opacity-0" />
               <div
                 data-parallax-layer="content"
                 data-parallax-factor="0.5"
-                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-black"
+                className="absolute bottom-7 left-7 right-7 z-10 space-y-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]"
               >
-                <h2 className="font-serif text-3xl">ხელნაკეთი ნამუშევრები</h2>
+                <h2 className="font-sans text-3xl">ხელნაკეთი ნამუშევრები</h2>
                 <AppLink href="/category/xelnaketi-suvenirebi-da-naxatebi" variant="plain" className={HERO_CTA_CLASS}>
                   ხელნაკეთი ხაზები
                 </AppLink>
@@ -106,7 +108,7 @@ export default async function HomePage() {
       <ScrollReveal>
         <section className="space-y-8 text-center">
           <div className="space-y-3">
-            <h2 className="font-serif text-4xl text-black">ჩვენი კოლექციები</h2>
+            <h2 className="font-sans text-4xl text-black">ჩვენი კოლექციები</h2>
             <p className="text-base text-neutral-600">სადაც ელეგანტურობა ხვდება ხელოვნებას</p>
           </div>
 
@@ -162,7 +164,7 @@ export default async function HomePage() {
       <ScrollReveal>
         <section className="border border-black bg-black px-6 py-8 text-center text-white">
           <p className="text-base text-white/70">პერსონალური მომსახურება</p>
-          <p className="mt-3 font-serif text-3xl">ყველა შეკვეთას მოყვება პრემიუმ შეფუთვა</p>
+          <p className="mt-3 font-sans text-3xl">ყველა შეკვეთას მოყვება პრემიუმ შეფუთვა</p>
         </section>
       </ScrollReveal>
 
@@ -188,7 +190,7 @@ export default async function HomePage() {
       <ScrollReveal>
         <section className="border border-neutral-200 bg-neutral-50 px-6 py-14 text-center">
           <p className="text-base text-neutral-600">სიახლეები</p>
-          <h2 className="mt-3 font-serif text-4xl text-black">ახალი კოლექციები პირდაპირ ელფოსტაზე</h2>
+          <h2 className="mt-3 font-sans text-4xl text-black">ახალი კოლექციები პირდაპირ ელფოსტაზე</h2>
           <p className="mx-auto mt-3 max-w-xl text-base text-neutral-600">
             გამოიწერე სიახლეები, სტილის ინსპირაცია და დახურული შეთავაზებები.
           </p>
@@ -204,3 +206,4 @@ export default async function HomePage() {
     </div>
   );
 }
+

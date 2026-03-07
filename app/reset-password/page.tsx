@@ -134,7 +134,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="mx-auto mt-16 w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6">
       <div className="space-y-2 text-center">
-        <h1 className="font-serif text-4xl text-black">პაროლის შეცვლა</h1>
+        <h1 className="font-sans text-4xl text-black">პაროლის შეცვლა</h1>
         <p className="text-sm text-neutral-600">მიუთითეთ ახალი პაროლი და დაადასტურეთ.</p>
       </div>
 
@@ -206,3 +206,4 @@ export default function ResetPasswordPage() {
     </div>
   );
 }
+

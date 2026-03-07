@@ -68,7 +68,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-neutral-200 pt-6 text-sm text-neutral-500">
+        <div className="mt-12 border-t border-neutral-200 pt-6 text-base text-neutral-500">
           © {year} {SITE_FULL_NAME}
         </div>
       </div>
