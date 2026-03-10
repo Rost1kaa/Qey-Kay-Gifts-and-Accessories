@@ -46,11 +46,7 @@ export default async function HomePage() {
     <div className="space-y-20 pb-8">
       <ScrollReveal>
         <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
-          <HeroRotatingBlock
-            images={heroMainImages}
-            excludedImageUrls={[...heroImageExclusions.imageUrls]}
-            excludedProductIds={[...heroImageExclusions.productIds]}
-          />
+          <HeroRotatingBlock images={heroMainImages} />
 
           <div className="grid gap-5">
             <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">

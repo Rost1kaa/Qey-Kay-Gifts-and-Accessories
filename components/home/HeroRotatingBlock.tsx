@@ -13,53 +13,13 @@ import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS, resolveMediaUrl } from "@/l
 
 interface HeroRotatingBlockProps {
   images: HeroProductImage[];
-  excludedImageUrls?: string[];
-  excludedProductIds?: string[];
 }
 
-function randomIndex(length: number) {
-  if (length <= 0) {
-    return 0;
-  }
-
-  return Math.floor(Math.random() * length);
-}
-
-function nextRandomIndex(current: number, length: number) {
-  if (length <= 1) {
-    return 0;
-  }
-
-  const normalized = ((current % length) + length) % length;
-  let next = normalized;
-
-  while (next === normalized) {
-    next = randomIndex(length);
-  }
-
-  return next;
-}
-
-export function HeroRotatingBlock({
-  images,
-  excludedImageUrls = [],
-  excludedProductIds = [],
-}: HeroRotatingBlockProps) {
+export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
   const router = useRouter();
   const rootRef = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
-  const [priorityImageUrl, setPriorityImageUrl] = useState<string | null>(null);
-  const excludedImageSet = useMemo(
-    () =>
-      new Set(
-        excludedImageUrls
-          .map((url) => resolveMediaUrl(url) ?? url)
-          .filter(Boolean),
-      ),
-    [excludedImageUrls],
-  );
-  const excludedProductSet = useMemo(() => new Set(excludedProductIds), [excludedProductIds]);
 
   const normalizedImages = useMemo(
     () =>
@@ -73,14 +33,8 @@ export function HeroRotatingBlock({
   );
 
   const filteredImages = useMemo(
-    () =>
-      normalizedImages.filter(
-        (entry) =>
-          !failedUrls.includes(entry.imageUrl) &&
-          !excludedImageSet.has(entry.imageUrl) &&
-          !excludedProductSet.has(entry.productId),
-      ),
-    [excludedImageSet, excludedProductSet, failedUrls, normalizedImages],
+    () => normalizedImages.filter((entry) => !failedUrls.includes(entry.imageUrl)),
+    [failedUrls, normalizedImages],
   );
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -97,28 +51,12 @@ export function HeroRotatingBlock({
   const parallaxY = useTransform(scrollYProgress, [0, 1], ["-2.5%", "2.5%"]);
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      if (filteredImages.length === 0) {
-        setCurrentIndex(0);
-        setPriorityImageUrl(null);
-        return;
-      }
-
-      const startIndex = randomIndex(filteredImages.length);
-      setCurrentIndex(startIndex);
-      setPriorityImageUrl(filteredImages[startIndex]?.imageUrl ?? null);
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [filteredImages]);
-
-  useEffect(() => {
     if (filteredImages.length <= 1) {
       return;
     }
 
     const intervalId = window.setInterval(() => {
-      setCurrentIndex((index) => nextRandomIndex(index, filteredImages.length));
+      setCurrentIndex((index) => (index + 1) % filteredImages.length);
     }, 5000);
 
     return () => window.clearInterval(intervalId);
@@ -129,7 +67,7 @@ export function HeroRotatingBlock({
       return;
     }
 
-    const upcomingIndex = nextRandomIndex(safeIndex, filteredImages.length);
+    const upcomingIndex = (safeIndex + 1) % filteredImages.length;
     const upcomingImage = filteredImages[upcomingIndex];
     if (!upcomingImage) {
       return;
@@ -183,7 +121,7 @@ export function HeroRotatingBlock({
                   fill
                   sizes="(max-width: 1024px) 100vw, 60vw"
                   className="object-cover"
-                  priority={currentImage.imageUrl === priorityImageUrl}
+                  priority={safeIndex === 0}
                   onError={() => handleImageError(currentImage.imageUrl)}
                 />
               </motion.div>
