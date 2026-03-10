@@ -4,6 +4,7 @@ Required keys:
 
 ## Core
 - `NEXT_PUBLIC_SITE_URL`
+- `NEXT_PUBLIC_MEDIA_URL` (e.g. `https://cdn.qey.ge`)
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID` (optional, GA4)
 - `DATA_PROVIDER` (set to `supabase` for deployment)
 - `REVALIDATE_SECRET`
@@ -13,10 +14,11 @@ Required keys:
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-## Cloudinary
-- `CLOUDINARY_CLOUD_NAME`
-- `CLOUDINARY_API_KEY`
-- `CLOUDINARY_API_SECRET`
+## Cloudflare R2
+- `R2_ACCOUNT_ID`
+- `R2_BUCKET`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
 
 ## Admin
 - `ADMIN_EMAILS` (comma-separated list)

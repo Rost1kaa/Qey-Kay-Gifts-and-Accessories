@@ -5,7 +5,8 @@ import { useState, type ChangeEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isDirectVideoUrl, isYoutubeUrl } from "@/lib/media";
+import { normalizeVideoMediaUrl } from "@/lib/media";
+import { resolveMediaUrl } from "@/lib/media-url";
 import type { ProductMediaType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ export interface ProductMediaDraftItem {
 interface ProductMediaEditorProps {
   items: ProductMediaDraftItem[];
   onChange: (next: ProductMediaDraftItem[]) => void;
+  productId?: string | null;
 }
 
 function reorderItems(items: ProductMediaDraftItem[], from: number, to: number) {
@@ -32,20 +34,7 @@ function reorderItems(items: ProductMediaDraftItem[], from: number, to: number) 
   }));
 }
 
-function normalizeVideoUrl(url: string) {
-  const value = url.trim();
-  if (!value) {
-    return null;
-  }
-
-  if (isYoutubeUrl(value) || isDirectVideoUrl(value)) {
-    return value;
-  }
-
-  return null;
-}
-
-export function ProductMediaEditor({ items, onChange }: ProductMediaEditorProps) {
+export function ProductMediaEditor({ items, onChange, productId }: ProductMediaEditorProps) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
@@ -64,6 +53,15 @@ export function ProductMediaEditor({ items, onChange }: ProductMediaEditorProps)
   async function uploadFile(file: File, route: "/api/uploads/image" | "/api/uploads/video") {
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("name", file.name);
+
+    if (productId) {
+      formData.append("productId", productId);
+    }
+
+    if (route === "/api/uploads/image") {
+      formData.append("scope", "products");
+    }
 
     const response = await fetch(route, {
       method: "POST",
@@ -72,15 +70,18 @@ export function ProductMediaEditor({ items, onChange }: ProductMediaEditorProps)
 
     const payload = (await response.json().catch(() => ({}))) as {
       url?: string;
+      key?: string;
       error?: string;
       detail?: string;
     };
 
-    if (!response.ok || !payload.url) {
+    const uploadedUrl = payload.url ?? (payload.key ? resolveMediaUrl(payload.key) : null);
+
+    if (!response.ok || !uploadedUrl) {
       throw new Error(payload.error || payload.detail || "ატვირთვა ვერ შესრულდა.");
     }
 
-    return payload.url;
+    return uploadedUrl;
   }
 
   async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -140,7 +141,7 @@ export function ProductMediaEditor({ items, onChange }: ProductMediaEditorProps)
   }
 
   function handleAddVideoUrl() {
-    const normalized = normalizeVideoUrl(videoUrl);
+    const normalized = normalizeVideoMediaUrl(videoUrl);
     if (!normalized) {
       setError("ვიდეოს ბმული არასწორია. გამოიყენე YouTube ან პირდაპირი mp4 ბმული.");
       return;
@@ -245,7 +246,7 @@ export function ProductMediaEditor({ items, onChange }: ProductMediaEditorProps)
                     </div>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.url} alt="მედია" className="h-full w-full object-cover" />
+                    <img src={resolveMediaUrl(item.url) ?? item.url} alt="მედია" className="h-full w-full object-cover" />
                   )}
                 </div>
 

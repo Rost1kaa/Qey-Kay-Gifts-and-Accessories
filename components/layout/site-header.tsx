@@ -120,6 +120,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
           <AppLink href="/" className="justify-self-center no-underline hover:text-black" aria-label={`${BRAND.alt} საწყისი`}>
             <BrandLockup
               logoSrc={BRAND.logoSrc}
+              logoFallbackSrc={BRAND.logoFallbackSrc}
               brandAlt={BRAND.alt}
               tagline={BRAND.tagline}
               taglineClassName="hidden whitespace-nowrap sm:block"

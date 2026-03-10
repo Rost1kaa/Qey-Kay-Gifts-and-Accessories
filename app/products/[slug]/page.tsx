@@ -15,6 +15,7 @@ import { SITE_FULL_NAME } from "@/lib/brand";
 import { getProductBySlugSafe } from "@/lib/data/getProductBySlug";
 import { getRepository } from "@/lib/data/repository";
 import { getCatalogProductById, getCatalogProducts, type ProductWithPrimaryImage } from "@/lib/data/products";
+import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import type { ProductWithImages } from "@/lib/types";
 import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
@@ -23,7 +24,7 @@ interface ProductDetailPageProps {
   params: Promise<{ slug?: string }>;
 }
 
-const FALLBACK_IMAGE = "/images/products/mosaic-light.svg";
+const FALLBACK_IMAGE = CDN_MEDIA_DEFAULTS.productImage;
 const getSafeProductBySlugCached = cache((slug: string) => getProductBySlugSafe(slug));
 
 function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMediaItem[] {
@@ -33,7 +34,7 @@ function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMe
       .sort((a, b) => a.position - b.position)
       .map((item) => ({
         id: item.id,
-        url: item.url,
+        url: resolveMediaUrl(item.url) ?? item.url,
         type: item.type,
         position: item.position,
       }));
@@ -44,7 +45,7 @@ function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMe
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((item, index) => ({
       id: item.id,
-      url: item.url,
+      url: resolveMediaUrl(item.url) ?? item.url,
       type: "image" as const,
       position: index + 1,
     }));
@@ -52,7 +53,7 @@ function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMe
 
 function resolvePrimaryImageUrl(product: ProductWithPrimaryImage) {
   const media = resolveGalleryMedia(product);
-  return media.find((item) => item.type === "image")?.url ?? product.primary_image_url ?? FALLBACK_IMAGE;
+  return media.find((item) => item.type === "image")?.url ?? resolveMediaUrl(product.primary_image_url) ?? FALLBACK_IMAGE;
 }
 
 function ProductLoadErrorState() {
@@ -98,7 +99,8 @@ async function resolveProduct(slug: string): Promise<{
   return {
     product: {
       ...(rawProduct as ProductWithImages),
-      primary_image_url: [...(rawProduct.images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
+      primary_image_url:
+        resolveMediaUrl([...(rawProduct.images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url) ?? null,
     },
     error: null,
   };
@@ -123,11 +125,7 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
     };
   }
 
-  const primaryImage =
-    [...(product.media ?? [])]
-      .filter((item) => item.type === "image")
-      .sort((a, b) => a.position - b.position)[0]?.url ??
-    [...(product.images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
+  const primaryImage = resolvePrimaryImageUrl(product);
   const description = (product.description_ka || "პროდუქტის აღწერა მალე დაემატება.").slice(0, 160);
 
   return {

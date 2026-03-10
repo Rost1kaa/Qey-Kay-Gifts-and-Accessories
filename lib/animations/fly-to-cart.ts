@@ -1,7 +1,11 @@
 "use client";
 
+import { resolveMediaUrl } from "@/lib/media-url";
+
 export function animateImageToCart(imageUrl: string, sourceEl?: HTMLElement | null) {
-  if (typeof window === "undefined" || typeof document === "undefined" || !imageUrl) {
+  const resolvedImageUrl = resolveMediaUrl(imageUrl);
+
+  if (typeof window === "undefined" || typeof document === "undefined" || !resolvedImageUrl) {
     return;
   }
 
@@ -25,7 +29,7 @@ export function animateImageToCart(imageUrl: string, sourceEl?: HTMLElement | nu
   ghost.style.width = `${Math.max(40, Math.min(72, sourceRect.width || 56))}px`;
   ghost.style.height = `${Math.max(40, Math.min(72, sourceRect.height || 56))}px`;
   ghost.style.borderRadius = "9999px";
-  ghost.style.backgroundImage = `url("${imageUrl}")`;
+  ghost.style.backgroundImage = `url("${resolvedImageUrl}")`;
   ghost.style.backgroundSize = "cover";
   ghost.style.backgroundPosition = "center";
   ghost.style.boxShadow = "0 12px 28px rgba(17,17,17,0.2)";

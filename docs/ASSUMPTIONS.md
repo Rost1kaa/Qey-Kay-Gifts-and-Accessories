@@ -16,7 +16,7 @@
 - Product cleanup can be done with `npm run db:clear-products` (keeps categories).
 
 ## Uploads
-- Admin image uploads are stored in Cloudinary (`products` folder).
+- Admin media uploads are stored in Cloudflare R2 and delivered via `NEXT_PUBLIC_MEDIA_URL`.
 - Uploading does not use local filesystem or Supabase Storage.
 
 ## Payments

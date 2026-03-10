@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveMediaUrl } from "@/lib/media-url";
 import type { ProductMediaType } from "@/lib/types";
 
 interface PreloadableMedia {
@@ -15,28 +16,35 @@ function isDirectVideoUrl(url: string) {
 }
 
 export function preloadImage(url: string) {
-  if (typeof window === "undefined" || !url || preloadedImages.has(url)) {
+  const resolved = resolveMediaUrl(url);
+  if (typeof window === "undefined" || !resolved || preloadedImages.has(resolved)) {
     return;
   }
 
   const image = new Image();
   image.decoding = "async";
-  image.src = url;
-  preloadedImages.add(url);
+  image.src = resolved;
+  preloadedImages.add(resolved);
 }
 
 export function preloadVideo(url: string) {
-  if (typeof document === "undefined" || !url || preloadedVideoHints.has(url) || !isDirectVideoUrl(url)) {
+  const resolved = resolveMediaUrl(url);
+  if (
+    typeof document === "undefined" ||
+    !resolved ||
+    preloadedVideoHints.has(resolved) ||
+    !isDirectVideoUrl(resolved)
+  ) {
     return;
   }
 
   const link = document.createElement("link");
   link.rel = "preload";
   link.as = "video";
-  link.href = url;
+  link.href = resolved;
   link.crossOrigin = "anonymous";
   document.head.appendChild(link);
-  preloadedVideoHints.add(url);
+  preloadedVideoHints.add(resolved);
 
   window.setTimeout(() => {
     if (link.parentNode) {

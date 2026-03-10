@@ -11,10 +11,10 @@
     "db:clear-products": "tsx scripts/db-clear-products.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1005.0",
     "@hookform/resolvers": "^5.2.2",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.98.0",
-    "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.35.0",

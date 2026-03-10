@@ -10,6 +10,7 @@ import { WishlistButton } from "@/components/products/wishlist-button";
 import { AppLink } from "@/components/ui/AppLink";
 import { animateImageToCart } from "@/lib/animations/fly-to-cart";
 import type { ProductWithPrimaryImage } from "@/lib/data/products";
+import { CDN_MEDIA_DEFAULTS, isHttpUrl, resolveMediaUrl } from "@/lib/media-url";
 import { preloadImage } from "@/lib/preloadMedia";
 import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
@@ -22,7 +23,7 @@ function getSecondImageUrl(product: ProductWithPrimaryImage, primary: string) {
   const candidates = (product.images ?? [])
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order)
-    .map((image) => image.url)
+    .map((image) => resolveMediaUrl(image.url) ?? image.url)
     .filter(Boolean);
 
   return candidates.find((url) => url !== primary) ?? null;
@@ -42,9 +43,24 @@ function canUseDesktopHover() {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const image = product.primary_image_url ?? "/images/products/mosaic-light.svg";
+  const image = resolveMediaUrl(product.primary_image_url) ?? CDN_MEDIA_DEFAULTS.productImage;
   const secondImage = useMemo(() => getSecondImageUrl(product, image), [image, product]);
   const primaryVideoUrl = useMemo(() => getPrimaryVideoUrl(product), [product]);
+  const resolvedPrimaryVideoUrl = useMemo(
+    () => {
+      if (!primaryVideoUrl) {
+        return null;
+      }
+
+      const resolved = resolveMediaUrl(primaryVideoUrl);
+      if (resolved) {
+        return resolved;
+      }
+
+      return isHttpUrl(primaryVideoUrl) || primaryVideoUrl.startsWith("/") ? primaryVideoUrl : null;
+    },
+    [primaryVideoUrl],
+  );
   const { addItem } = useCart();
   const [isAdded, setIsAdded] = useState(false);
   const [failedVideoUrl, setFailedVideoUrl] = useState<string | null>(null);
@@ -52,7 +68,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const [glow, setGlow] = useState({ x: 50, y: 50, opacity: 0 });
   const imageAreaRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const showVideoPreview = Boolean(primaryVideoUrl) && failedVideoUrl !== primaryVideoUrl;
+  const showVideoPreview = Boolean(resolvedPrimaryVideoUrl) && failedVideoUrl !== resolvedPrimaryVideoUrl;
 
   const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
 
@@ -130,14 +146,14 @@ export function ProductCard({ product }: ProductCardProps) {
             {showVideoPreview ? (
               <video
                 ref={videoRef}
-                src={primaryVideoUrl ?? undefined}
+                src={resolvedPrimaryVideoUrl ?? undefined}
                 autoPlay
                 muted
                 loop
                 playsInline
                 preload="metadata"
                 className="h-full w-full object-cover transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-                onError={() => setFailedVideoUrl(primaryVideoUrl)}
+                onError={() => setFailedVideoUrl(resolvedPrimaryVideoUrl)}
               />
             ) : (
               <>

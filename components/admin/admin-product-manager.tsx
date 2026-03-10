@@ -396,7 +396,7 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
           </label>
 
           <div className="sm:col-span-2">
-            <ProductMediaEditor items={mediaItems} onChange={setMediaItems} />
+            <ProductMediaEditor items={mediaItems} onChange={setMediaItems} productId={selectedProduct?.id ?? null} />
           </div>
 
           <label className="flex items-center gap-2 text-base text-black sm:col-span-2">

@@ -6,6 +6,7 @@ import { useMemo, useRef } from "react";
 import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 import { SmartImage } from "@/components/ui/smart-image";
 import { getYoutubeEmbedUrl, isDirectVideoUrl, isYoutubeUrl } from "@/lib/media";
+import { isHttpUrl, resolveMediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
 interface ProductGalleryThumbsProps {
@@ -57,7 +58,8 @@ function VideoThumb({
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const youtubeThumb = isYoutubeUrl(url) ? getYoutubeThumb(url) : null;
-  const directVideo = isDirectVideoUrl(url);
+  const resolvedVideoUrl = resolveMediaUrl(url) ?? (isHttpUrl(url) || url.startsWith("/") ? url : null);
+  const directVideo = Boolean(resolvedVideoUrl && isDirectVideoUrl(resolvedVideoUrl));
 
   if (youtubeThumb) {
     return (
@@ -108,7 +110,7 @@ function VideoThumb({
           videoRef.current.currentTime = 0;
         }}
       >
-        <source src={url} />
+        <source src={resolvedVideoUrl ?? undefined} />
       </video>
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-white">
         <Play size={18} />

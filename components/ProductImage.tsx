@@ -1,6 +1,7 @@
 "use client";
 
 import { SmartImage } from "@/components/ui/smart-image";
+import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
 interface ProductImageProps {
@@ -30,10 +31,13 @@ export function ProductImage({
   optimizeWidth,
   optimizeHeight,
 }: ProductImageProps) {
+  const source = src ?? CDN_MEDIA_DEFAULTS.productImage;
+
   if (fill) {
     return (
       <SmartImage
-        src={src ?? "/images/products/mosaic-light.svg"}
+        src={source}
+        fallbackSrc={LEGACY_MEDIA_FALLBACKS.productImage}
         alt={alt}
         fill
         sizes={sizes}
@@ -48,7 +52,8 @@ export function ProductImage({
 
   return (
     <SmartImage
-      src={src ?? "/images/products/mosaic-light.svg"}
+      src={source}
+      fallbackSrc={LEGACY_MEDIA_FALLBACKS.productImage}
       alt={alt}
       width={width ?? 1200}
       height={height ?? 1200}

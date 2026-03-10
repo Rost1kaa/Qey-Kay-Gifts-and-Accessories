@@ -1,9 +1,9 @@
-import type { UploadApiResponse } from "cloudinary";
 import { NextResponse } from "next/server";
 
 import { isAdminRequest } from "@/lib/auth/session";
-import cloudinary from "@/lib/cloudinary";
-import { getMissingCloudinaryEnvKeys } from "@/lib/env";
+import { getMissingR2EnvKeys } from "@/lib/env";
+import { uploadToR2 } from "@/lib/r2";
+import { createImageObjectKey, parseImageUploadScope } from "@/lib/upload-keys";
 
 export const runtime = "nodejs";
 
@@ -14,69 +14,60 @@ function jsonError(status: number, error: string, detail?: string) {
   return NextResponse.json({ error, detail }, { status });
 }
 
-function uploadToCloudinary(buffer: Buffer) {
-  return new Promise<UploadApiResponse>((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      {
-        folder: "products",
-        resource_type: "image",
-        transformation: [{ quality: "auto", fetch_format: "auto" }],
-      },
-      (error, result) => {
-        if (error || !result) {
-          reject(error ?? new Error("Cloudinary response missing result"));
-          return;
-        }
-        resolve(result);
-      },
-    );
-
-    stream.end(buffer);
-  });
-}
-
 export async function POST(request: Request) {
   try {
     const isAdmin = await isAdminRequest();
     if (!isAdmin) {
-      return jsonError(403, "წვდომა აკრძალულია.");
+      return jsonError(403, "Access denied.");
     }
 
-    const missingCloudinary = getMissingCloudinaryEnvKeys();
-    if (missingCloudinary.length > 0) {
-      return jsonError(
-        500,
-        "Cloudinary კონფიგურაცია არ არის დასრულებული.",
-        `აკლია: ${missingCloudinary.join(", ")}`,
-      );
+    const missingR2 = getMissingR2EnvKeys();
+    if (missingR2.length > 0) {
+      return jsonError(500, "Cloudflare R2 configuration is incomplete.", `Missing: ${missingR2.join(", ")}`);
     }
 
     const form = await request.formData();
     const file = form.get("file");
 
     if (!(file instanceof File)) {
-      return jsonError(400, "ფაილი ვერ მოიძებნა.");
+      return jsonError(400, "File was not provided.");
     }
 
     if (!allowedMimeTypes.has(file.type)) {
-      return jsonError(400, "მხარდაჭერილია მხოლოდ JPG, PNG და WEBP ფორმატები.");
+      return jsonError(400, "Only JPG, PNG, and WEBP images are supported.");
     }
 
     if (file.size > MAX_UPLOAD_SIZE) {
-      return jsonError(400, "ფაილის ზომა არ უნდა აჭარბებდეს 5MB-ს.");
+      return jsonError(400, "Image size must be 5MB or less.");
     }
 
+    const scopeRaw = form.get("scope");
+    const scope = parseImageUploadScope(typeof scopeRaw === "string" ? scopeRaw : null);
+    const productId = form.get("productId");
+    const name = form.get("name");
+
+    const objectKey = createImageObjectKey({
+      fileName: file.name,
+      mimeType: file.type,
+      scope,
+      productId: typeof productId === "string" ? productId : null,
+      name: typeof name === "string" ? name : null,
+    });
+
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const uploaded = await uploadToCloudinary(buffer);
+    const upload = await uploadToR2({
+      key: objectKey,
+      body: Buffer.from(bytes),
+      contentType: file.type,
+    });
 
     return NextResponse.json({
-      url: uploaded.secure_url,
-      public_id: uploaded.public_id,
+      url: upload.url,
+      key: upload.key,
     });
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "უცნობი შეცდომა";
-    console.error("[upload-image] Cloudinary upload failed", error);
-    return jsonError(500, "სურათის ატვირთვა ვერ შესრულდა", detail);
+    const detail = error instanceof Error ? error.message : "Unknown error";
+    console.error("[upload-image] R2 upload failed", error);
+    return jsonError(500, "Image upload failed.", detail);
   }
 }

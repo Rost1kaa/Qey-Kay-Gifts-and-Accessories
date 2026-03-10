@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { ProductGalleryMediaItem } from "@/components/product/gallery-types";
 import { SmartImage } from "@/components/ui/smart-image";
 import { getYoutubeEmbedUrl, isDirectVideoUrl, isYoutubeUrl } from "@/lib/media";
+import { isHttpUrl, resolveMediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
 interface GalleryMediaProps {
@@ -95,6 +96,10 @@ export function GalleryMedia({
   const className = mode === "modal" ? "h-full w-full object-contain" : "h-full w-full object-cover";
 
   if (item.type === "video") {
+    const resolvedVideoUrl = resolveMediaUrl(item.url);
+    const directVideoUrl =
+      resolvedVideoUrl ??
+      (isHttpUrl(item.url) || item.url.startsWith("/") ? item.url : null);
     const youtubeEmbedUrl = isYoutubeUrl(item.url) ? getYoutubeEmbedUrl(item.url) : null;
 
     if (youtubeEmbedUrl) {
@@ -109,8 +114,8 @@ export function GalleryMedia({
       );
     }
 
-    if (isDirectVideoUrl(item.url)) {
-      return <VideoPlayer src={item.url} className={className} autoplayWhenInView={autoplayWhenInView} />;
+    if (directVideoUrl && isDirectVideoUrl(directVideoUrl)) {
+      return <VideoPlayer src={directVideoUrl} className={className} autoplayWhenInView={autoplayWhenInView} />;
     }
 
     return (

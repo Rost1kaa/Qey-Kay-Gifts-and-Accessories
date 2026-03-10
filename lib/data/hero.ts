@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 
+import { resolveMediaUrl } from "@/lib/media-url";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 interface ProductImageRow {
@@ -53,7 +54,7 @@ async function loadHeroProductImages(poolSize: number): Promise<HeroProductImage
         .filter((image) => Boolean(image.url))
         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0];
 
-      const imageUrl = primaryMediaImage?.url ?? primaryLegacyImage?.url ?? null;
+      const imageUrl = resolveMediaUrl(primaryMediaImage?.url ?? primaryLegacyImage?.url ?? null);
       if (!imageUrl) {
         return null;
       }

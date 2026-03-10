@@ -3,13 +3,15 @@ import { z } from "zod";
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_MEDIA_URL: z.string().url().default("https://cdn.qey.ge"),
   NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
-  CLOUDINARY_CLOUD_NAME: z.string().optional(),
-  CLOUDINARY_API_KEY: z.string().optional(),
-  CLOUDINARY_API_SECRET: z.string().optional(),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
   RECAPTCHA_SECRET_KEY: z.string().optional(),
   REVALIDATE_SECRET: z.string().default("local-revalidate-secret"),
   ADMIN_EMAILS: z.string().default("admin@example.com"),
@@ -62,19 +64,20 @@ export function getSupabaseConfigErrorMessage() {
   return `Supabase configuration missing. Set: ${missing.join(", ")}.`;
 }
 
-export const requiredCloudinaryEnvKeys = [
-  "CLOUDINARY_CLOUD_NAME",
-  "CLOUDINARY_API_KEY",
-  "CLOUDINARY_API_SECRET",
+export const requiredR2EnvKeys = [
+  "R2_ACCOUNT_ID",
+  "R2_BUCKET",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
 ] as const;
 
-export function getMissingCloudinaryEnvKeys() {
-  return requiredCloudinaryEnvKeys.filter((key) => !env[key]);
+export function getMissingR2EnvKeys() {
+  return requiredR2EnvKeys.filter((key) => !env[key]);
 }
 
-export function getCloudinaryConfigErrorMessage() {
-  const missing = getMissingCloudinaryEnvKeys();
-  return `Cloudinary configuration missing. Set: ${missing.join(", ")}.`;
+export function getR2ConfigErrorMessage() {
+  const missing = getMissingR2EnvKeys();
+  return `Cloudflare R2 configuration missing. Set: ${missing.join(", ")}.`;
 }
 
 export const adminEmailSet = new Set(

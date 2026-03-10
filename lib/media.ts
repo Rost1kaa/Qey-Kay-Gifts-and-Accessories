@@ -1,4 +1,5 @@
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
+import { isHttpUrl, resolveMediaUrl } from "@/lib/media-url";
 import type { ProductMediaInput } from "@/lib/data/repository-types";
 import type { ProductMediaType } from "@/lib/types";
 
@@ -44,6 +45,36 @@ export function getYoutubeEmbedUrl(url: string) {
   }
 }
 
+export function normalizeVideoMediaUrl(rawValue?: string | null) {
+  if (!rawValue) {
+    return null;
+  }
+
+  const value = rawValue.trim();
+  if (!value) {
+    return null;
+  }
+
+  if (isYoutubeUrl(value)) {
+    return value;
+  }
+
+  const resolved = resolveMediaUrl(value);
+  if (resolved && isDirectVideoUrl(resolved)) {
+    return resolved;
+  }
+
+  if ((isHttpUrl(value) || value.startsWith("/")) && isDirectVideoUrl(value)) {
+    return value;
+  }
+
+  if (!resolved) {
+    return null;
+  }
+
+  return isDirectVideoUrl(resolved) ? resolved : null;
+}
+
 export function normalizeAdminMediaInput(
   media: Array<{ url: string; type: ProductMediaType; position: number }>,
 ): ProductMediaInput[] {
@@ -67,13 +98,14 @@ export function normalizeAdminMediaInput(
         };
       }
 
-      if (!isDirectVideoUrl(url) && !isYoutubeUrl(url)) {
+      const normalizedVideo = normalizeVideoMediaUrl(url);
+      if (!normalizedVideo) {
         return null;
       }
 
       return {
         type: "video" as const,
-        url,
+        url: normalizedVideo,
         position: index + 1,
       };
     })

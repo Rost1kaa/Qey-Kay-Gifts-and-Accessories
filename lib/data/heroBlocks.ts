@@ -1,6 +1,6 @@
 import { unstable_noStore as noStore } from "next/cache";
 
-import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
+import { resolveMediaUrl } from "@/lib/media-url";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 interface HeroCategoryRow {
@@ -105,7 +105,7 @@ function buildPrimaryImageMap(images: HeroProductImageRow[]) {
       return;
     }
 
-    const normalized = normalizeImageUrl(image.url);
+    const normalized = resolveMediaUrl(image.url);
     primaryByProductId.set(image.product_id, normalized ?? null);
   });
 

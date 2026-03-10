@@ -19,6 +19,7 @@ import { getCatalogProducts } from "@/lib/data/products";
 import { buildHeroImageExclusions, filterDistinctHeroMainImages } from "@/lib/hero-images";
 import { HERO_CTA_CLASS } from "@/lib/hero-cta";
 import { HOMEPAGE_PRODUCTS_LIMIT } from "@/lib/homepage-product-limits";
+import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS } from "@/lib/media-url";
 
 export const metadata: Metadata = {
   title: {
@@ -55,7 +56,8 @@ export default async function HomePage() {
             <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">
               <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
                 <SmartImage
-                  src={heroBlocks.accessories?.primary_image_url ?? "/images/products/canvas-blush.svg"}
+                  src={heroBlocks.accessories?.primary_image_url ?? CDN_MEDIA_DEFAULTS.heroAccessories}
+                  fallbackSrc={LEGACY_MEDIA_FALLBACKS.heroAccessories}
                   alt="აქსესუარების კოლექცია"
                   fill
                   optimizeWidth={1200}
@@ -79,7 +81,8 @@ export default async function HomePage() {
             <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">
               <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
                 <SmartImage
-                  src={heroBlocks.handmade?.primary_image_url ?? "/images/products/mosaic-light.svg"}
+                  src={heroBlocks.handmade?.primary_image_url ?? CDN_MEDIA_DEFAULTS.heroHandmade}
+                  fallbackSrc={LEGACY_MEDIA_FALLBACKS.heroHandmade}
                   alt="ხელნაკეთი კოლექცია"
                   fill
                   optimizeWidth={1200}
@@ -206,4 +209,3 @@ export default async function HomePage() {
     </div>
   );
 }
-

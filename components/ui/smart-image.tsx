@@ -3,7 +3,7 @@
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 
-import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary-image";
+import { LEGACY_MEDIA_FALLBACKS, resolveMediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
 interface SmartImageProps extends Omit<ImageProps, "src"> {
@@ -17,7 +17,7 @@ interface SmartImageProps extends Omit<ImageProps, "src"> {
 
 export function SmartImage({
   src,
-  fallbackSrc = "/images/products/mosaic-light.svg",
+  fallbackSrc = LEGACY_MEDIA_FALLBACKS.productImage,
   className,
   wrapperClassName,
   optimizeWidth,
@@ -27,18 +27,18 @@ export function SmartImage({
   fill,
   ...props
 }: SmartImageProps) {
-  const source = src || fallbackSrc;
+  void optimizeWidth;
+  void optimizeHeight;
+  void optimizeCrop;
+
+  const fallbackSource = resolveMediaUrl(fallbackSrc) ?? LEGACY_MEDIA_FALLBACKS.productImage;
+  const source = resolveMediaUrl(src) ?? fallbackSource;
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [loadedSource, setLoadedSource] = useState<string | null>(null);
 
-  const resolvedSrc = failedSource === source ? fallbackSrc : source;
-  const optimizedSrc = getCloudinaryOptimizedUrl(resolvedSrc, {
-    width: optimizeWidth,
-    height: optimizeHeight,
-    crop: optimizeCrop,
-  });
+  const resolvedSrc = failedSource === source ? fallbackSource : source;
 
-  const isLoaded = loadedSource === optimizedSrc;
+  const isLoaded = loadedSource === resolvedSrc;
 
   return (
     <div className={cn("relative overflow-hidden", fill && "h-full w-full", wrapperClassName)}>
@@ -49,11 +49,11 @@ export function SmartImage({
         )}
       />
       <Image
-        key={optimizedSrc}
+        key={resolvedSrc}
         fill={fill}
         {...props}
         alt={alt}
-        src={optimizedSrc}
+        src={resolvedSrc}
         className={cn(
           className,
           !isLoaded && "opacity-0",
@@ -62,18 +62,18 @@ export function SmartImage({
         )}
         onLoad={(event) => {
           props.onLoad?.(event);
-          setLoadedSource(optimizedSrc);
+          setLoadedSource(resolvedSrc);
         }}
         onError={(event) => {
           props.onError?.(event);
 
-          if (resolvedSrc !== fallbackSrc) {
+          if (resolvedSrc !== fallbackSource) {
             setFailedSource(source);
             setLoadedSource(null);
             return;
           }
 
-          setLoadedSource(optimizedSrc);
+          setLoadedSource(resolvedSrc);
         }}
       />
     </div>

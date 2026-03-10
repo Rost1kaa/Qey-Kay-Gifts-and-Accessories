@@ -9,6 +9,8 @@ import type {
   UpdateCategoryInput,
   UpdateProductInput,
 } from "@/lib/data/repository-types";
+import { normalizeVideoMediaUrl } from "@/lib/media";
+import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
@@ -104,7 +106,10 @@ async function fetchAllProductsAndMeta(): Promise<{
     images: imagesResult.data as ProductImage[],
     media: ((mediaResult.data ?? []) as ProductMedia[]).map((item) => ({
       ...item,
-      url: normalizeImageUrl(item.url) ?? item.url,
+      url:
+        item.type === "video"
+          ? normalizeVideoMediaUrl(item.url) ?? resolveMediaUrl(item.url) ?? item.url
+          : normalizeImageUrl(item.url) ?? resolveMediaUrl(item.url) ?? item.url,
       type: (item.type === "video" ? "video" : "image") as ProductMedia["type"],
       position: Number(item.position),
     })),
@@ -148,7 +153,7 @@ function enrichProducts(
         .filter((image) => image.product_id === product.id)
         .map((image) => ({
           ...image,
-          url: normalizeImageUrl(image.url) ?? "/images/products/mosaic-light.svg",
+          url: normalizeImageUrl(image.url) ?? resolveMediaUrl(image.url) ?? CDN_MEDIA_DEFAULTS.productImage,
         }))
         .sort((a, b) => a.sort_order - b.sort_order);
     })(),
@@ -222,9 +227,14 @@ function normalizeMediaInputs(media: ProductMediaInput[]): ProductMediaInput[] {
         } satisfies ProductMediaInput;
       }
 
+      const normalizedVideo = normalizeVideoMediaUrl(rawUrl);
+      if (!normalizedVideo) {
+        throw new Error("áƒ•áƒ˜áƒ“áƒ”áƒáƒ¡ áƒ‘áƒ›áƒ£áƒšáƒ˜ áƒáƒ áƒáƒ¡áƒ¬áƒáƒ áƒ˜áƒ.");
+      }
+
       return {
         type: "video",
-        url: rawUrl,
+        url: normalizedVideo,
         position: index + 1,
       } satisfies ProductMediaInput;
     })
@@ -1250,7 +1260,7 @@ export const supabaseRepository: Repository = {
     if (result.error) {
       if (isMissingRelationError(result.error, "reviews")) {
         throw new Error(
-          "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+          "Reviews schema is missing. Run migration: supabase/migrations/202603090001_master_schema.sql",
         );
       }
       throw result.error;
@@ -1341,7 +1351,7 @@ export const supabaseRepository: Repository = {
       if (existing.error) {
         if (isMissingRelationError(existing.error, "reviews")) {
           throw new Error(
-            "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+            "Reviews schema is missing. Run migration: supabase/migrations/202603090001_master_schema.sql",
           );
         }
         throw existing.error;
@@ -1359,7 +1369,7 @@ export const supabaseRepository: Repository = {
     if (result.error) {
       if (isMissingRelationError(result.error, "reviews")) {
         throw new Error(
-          "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+          "Reviews schema is missing. Run migration: supabase/migrations/202603090001_master_schema.sql",
         );
       }
       throw result.error;
@@ -1375,7 +1385,7 @@ export const supabaseRepository: Repository = {
     if (result.error) {
       if (isMissingRelationError(result.error, "reviews")) {
         throw new Error(
-          "Reviews schema is missing. Run migration: supabase/migrations/202603020001_account_reviews.sql",
+          "Reviews schema is missing. Run migration: supabase/migrations/202603090001_master_schema.sql",
         );
       }
       throw result.error;

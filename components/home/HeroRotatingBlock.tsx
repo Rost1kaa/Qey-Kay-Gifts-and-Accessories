@@ -1,14 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AppLink } from "@/components/ui/AppLink";
 import { MouseParallax } from "@/components/ui/MouseParallax";
+import { SmartImage } from "@/components/ui/smart-image";
 import type { HeroProductImage } from "@/lib/data/hero";
 import { HERO_CTA_CLASS } from "@/lib/hero-cta";
+import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS, resolveMediaUrl } from "@/lib/media-url";
 
 interface HeroRotatingBlockProps {
   images: HeroProductImage[];
@@ -49,18 +50,37 @@ export function HeroRotatingBlock({
   const reduceMotion = useReducedMotion();
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [priorityImageUrl, setPriorityImageUrl] = useState<string | null>(null);
-  const excludedImageSet = useMemo(() => new Set(excludedImageUrls), [excludedImageUrls]);
+  const excludedImageSet = useMemo(
+    () =>
+      new Set(
+        excludedImageUrls
+          .map((url) => resolveMediaUrl(url) ?? url)
+          .filter(Boolean),
+      ),
+    [excludedImageUrls],
+  );
   const excludedProductSet = useMemo(() => new Set(excludedProductIds), [excludedProductIds]);
+
+  const normalizedImages = useMemo(
+    () =>
+      images
+        .map((entry) => ({
+          ...entry,
+          imageUrl: resolveMediaUrl(entry.imageUrl) ?? entry.imageUrl,
+        }))
+        .filter((entry) => Boolean(entry.imageUrl)),
+    [images],
+  );
 
   const filteredImages = useMemo(
     () =>
-      images.filter(
+      normalizedImages.filter(
         (entry) =>
           !failedUrls.includes(entry.imageUrl) &&
           !excludedImageSet.has(entry.imageUrl) &&
           !excludedProductSet.has(entry.productId),
       ),
-    [excludedImageSet, excludedProductSet, failedUrls, images],
+    [excludedImageSet, excludedProductSet, failedUrls, normalizedImages],
   );
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -156,8 +176,9 @@ export function HeroRotatingBlock({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
               >
-                <Image
+                <SmartImage
                   src={currentImage.imageUrl}
+                  fallbackSrc={LEGACY_MEDIA_FALLBACKS.heroMain}
                   alt="მთავარი კოლექცია"
                   fill
                   sizes="(max-width: 1024px) 100vw, 60vw"
@@ -175,8 +196,9 @@ export function HeroRotatingBlock({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
               >
-                <Image
-                  src="/images/products/linen-gold.svg"
+                <SmartImage
+                  src={CDN_MEDIA_DEFAULTS.heroMain}
+                  fallbackSrc={LEGACY_MEDIA_FALLBACKS.heroMain}
                   alt="მთავარი კოლექცია"
                   fill
                   sizes="(max-width: 1024px) 100vw, 60vw"
@@ -218,4 +240,3 @@ export function HeroRotatingBlock({
     </MouseParallax>
   );
 }
-

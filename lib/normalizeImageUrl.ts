@@ -1,3 +1,5 @@
+import { isHttpUrl, isMediaCdnPath, toMediaCdnUrl } from "@/lib/media-url";
+
 const DIRECT_IMAGE_EXTENSION = /\.(jpg|jpeg|png|webp)(\?.*)?$/i;
 const IMGUR_ID_REGEX = /^[a-zA-Z0-9]{5,12}$/;
 
@@ -33,18 +35,22 @@ export function normalizeImageUrl(rawValue?: string | null) {
     return null;
   }
 
+  if (isMediaCdnPath(value)) {
+    return toMediaCdnUrl(value);
+  }
+
   if (value.startsWith("/")) {
     return value;
+  }
+
+  if (!isHttpUrl(value)) {
+    return null;
   }
 
   let parsed: URL;
   try {
     parsed = new URL(value);
   } catch {
-    return null;
-  }
-
-  if (!["http:", "https:"].includes(parsed.protocol)) {
     return null;
   }
 
@@ -64,13 +70,5 @@ export function normalizeImageUrl(rawValue?: string | null) {
     return parsed.toString();
   }
 
-  if (host === "res.cloudinary.com") {
-    return parsed.toString();
-  }
-
-  if (DIRECT_IMAGE_EXTENSION.test(parsed.pathname)) {
-    return parsed.toString();
-  }
-
-  return null;
+  return parsed.toString();
 }

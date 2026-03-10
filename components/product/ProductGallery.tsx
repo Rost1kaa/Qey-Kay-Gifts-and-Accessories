@@ -10,6 +10,7 @@ import { LightboxModal } from "@/components/product/LightboxModal";
 import { ProductGalleryThumbs } from "@/components/product/ProductGalleryThumbs";
 import { Button } from "@/components/ui/button";
 import { useSwipe } from "@/lib/hooks/useSwipe";
+import { CDN_MEDIA_DEFAULTS } from "@/lib/media-url";
 import { preloadAdjacentMedia } from "@/lib/preloadMedia";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +45,7 @@ export function ProductGallery({
   productTitle,
   media,
   className,
-  fallbackImageUrl = "/images/products/mosaic-light.svg",
+  fallbackImageUrl = CDN_MEDIA_DEFAULTS.productImage,
 }: ProductGalleryProps) {
   const galleryMedia = useMemo(() => buildGalleryMedia(media, fallbackImageUrl), [fallbackImageUrl, media]);
   const [activeIndex, setActiveIndex] = useState(0);
