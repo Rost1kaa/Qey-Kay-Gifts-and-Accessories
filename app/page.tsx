@@ -18,7 +18,7 @@ import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
 import { getCatalogProducts } from "@/lib/data/products";
 import { HERO_CTA_CLASS } from "@/lib/hero-cta";
 import { HOMEPAGE_PRODUCTS_LIMIT } from "@/lib/homepage-product-limits";
-import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS } from "@/lib/media-url";
+import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS, resolveMediaUrl } from "@/lib/media-url";
 
 export const metadata: Metadata = {
   title: {
@@ -38,18 +38,23 @@ export default async function HomePage() {
 
   const featured = featuredProducts.slice(0, HOMEPAGE_PRODUCTS_LIMIT);
   const newArrivals = newProducts.slice(0, HOMEPAGE_PRODUCTS_LIMIT);
+  const accessoriesHeroImage = heroBlocks.accessories?.primary_image_url ?? CDN_MEDIA_DEFAULTS.heroAccessories;
+  const handmadeHeroImage = heroBlocks.handmade?.primary_image_url ?? CDN_MEDIA_DEFAULTS.heroHandmade;
+  const sideBlockImageUrls = [accessoriesHeroImage, handmadeHeroImage]
+    .map((url) => resolveMediaUrl(url) ?? url)
+    .filter((url): url is string => Boolean(url));
 
   return (
     <div className="space-y-20 pb-8">
       <ScrollReveal>
         <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
-          <HeroRotatingBlock images={heroImages} />
+          <HeroRotatingBlock images={heroImages} excludedImageUrls={sideBlockImageUrls} />
 
           <div className="grid gap-5">
             <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">
               <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
                 <SmartImage
-                  src={heroBlocks.accessories?.primary_image_url ?? CDN_MEDIA_DEFAULTS.heroAccessories}
+                  src={accessoriesHeroImage}
                   fallbackSrc={LEGACY_MEDIA_FALLBACKS.heroAccessories}
                   alt="აქსესუარების კოლექცია"
                   fill
@@ -74,7 +79,7 @@ export default async function HomePage() {
             <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">
               <div data-parallax-layer="background" data-parallax-factor="1" className="absolute -inset-3">
                 <SmartImage
-                  src={heroBlocks.handmade?.primary_image_url ?? CDN_MEDIA_DEFAULTS.heroHandmade}
+                  src={handmadeHeroImage}
                   fallbackSrc={LEGACY_MEDIA_FALLBACKS.heroHandmade}
                   alt="ხელნაკეთი კოლექცია"
                   fill

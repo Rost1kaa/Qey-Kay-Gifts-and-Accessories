@@ -13,6 +13,7 @@ import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS, resolveMediaUrl } from "@/l
 
 interface HeroRotatingBlockProps {
   images: HeroProductImage[];
+  excludedImageUrls?: string[];
 }
 
 function pickRandomDifferentIndex(current: number, length: number) {
@@ -25,11 +26,20 @@ function pickRandomDifferentIndex(current: number, length: number) {
   return (normalized + offset) % length;
 }
 
-export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
+export function HeroRotatingBlock({ images, excludedImageUrls = [] }: HeroRotatingBlockProps) {
   const router = useRouter();
   const rootRef = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const excludedImageSet = useMemo(
+    () =>
+      new Set(
+        excludedImageUrls
+          .map((url) => resolveMediaUrl(url) ?? url)
+          .filter(Boolean),
+      ),
+    [excludedImageUrls],
+  );
 
   const normalizedImages = useMemo(
     () =>
@@ -43,8 +53,11 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
   );
 
   const filteredImages = useMemo(
-    () => normalizedImages.filter((entry) => !failedUrls.includes(entry.imageUrl)),
-    [failedUrls, normalizedImages],
+    () =>
+      normalizedImages.filter(
+        (entry) => !failedUrls.includes(entry.imageUrl) && !excludedImageSet.has(entry.imageUrl),
+      ),
+    [excludedImageSet, failedUrls, normalizedImages],
   );
 
   const [currentIndex, setCurrentIndex] = useState(0);

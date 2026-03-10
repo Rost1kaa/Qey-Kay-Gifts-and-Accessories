@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -43,6 +44,18 @@ interface AdminProductManagerProps {
   categories: Category[];
   initialProducts: ProductWithImages[];
 }
+
+const UNCATEGORIZED_GROUP_ID = "__uncategorized";
+const ADMIN_PRODUCTS_LABELS = {
+  title: "\u10de\u10e0\u10dd\u10d3\u10e3\u10e5\u10e2\u10d4\u10d1\u10d8",
+  searchPlaceholder: "\u10de\u10e0\u10dd\u10d3\u10e3\u10e5\u10e2\u10d8\u10e1 \u10eb\u10d4\u10d1\u10dc\u10d0 (\u10e1\u10d0\u10ee\u10d4\u10da\u10d8, slug)",
+  emptyState: "\u10de\u10e0\u10dd\u10d3\u10e3\u10e5\u10e2\u10d4\u10d1\u10d8 \u10ef\u10d4\u10e0 \u10d0\u10e0 \u10d0\u10e0\u10d8\u10e1.",
+  noResults: "\u10e8\u10d4\u10d3\u10d4\u10d2\u10d8 \u10d0\u10e0 \u10db\u10dd\u10d8\u10eb\u10d4\u10d1\u10dc\u10d0.",
+  fallbackCategoryName: "\u10e1\u10ee\u10d5\u10d0",
+  featuredBadge: "\u10db\u10d7\u10d0\u10d5\u10d0\u10e0 \u10d2\u10d5\u10d4\u10e0\u10d3\u10d6\u10d4",
+  newBadge: "\u10d0\u10ee\u10d0\u10da\u10d8",
+  saleBadgePrefix: "\u10e4\u10d0\u10e1\u10d3\u10d0\u10d9\u10da\u10d4\u10d1\u10d0",
+} as const;
 
 function buildDefaultValues(firstParentId?: string): FormValues {
   return {
@@ -99,17 +112,51 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mediaItems, setMediaItems] = useState<ProductMediaDraftItem[]>([]);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
+  const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<string[]>([]);
 
   const topCategories = useMemo(
     () => sortTopLevelCategories(categories.filter((category) => !category.parent_id)),
     [categories],
   );
   const defaultValues = useMemo(() => buildDefaultValues(topCategories[0]?.id), [topCategories]);
+  const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
 
   const topCategoryById = useMemo(
     () => new Map(topCategories.map((category) => [category.id, category])),
     [topCategories],
   );
+  const topCategoryIdByCategoryId = useMemo(() => {
+    const resolved = new Map<string, string>();
+
+    function resolveTopCategoryId(categoryId: string): string {
+      const existing = resolved.get(categoryId);
+      if (existing) {
+        return existing;
+      }
+
+      const category = categoryById.get(categoryId);
+      if (!category) {
+        resolved.set(categoryId, UNCATEGORIZED_GROUP_ID);
+        return UNCATEGORIZED_GROUP_ID;
+      }
+
+      if (!category.parent_id) {
+        resolved.set(category.id, category.id);
+        return category.id;
+      }
+
+      const parentTopId = resolveTopCategoryId(category.parent_id);
+      resolved.set(category.id, parentTopId);
+      return parentTopId;
+    }
+
+    categories.forEach((category) => {
+      resolveTopCategoryId(category.id);
+    });
+
+    return resolved;
+  }, [categories, categoryById]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -117,6 +164,63 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
   });
 
   const selectedProduct = products.find((product) => product.id === selectedId) ?? null;
+  const normalizedProductSearch = productSearch.trim().toLocaleLowerCase("ka");
+  const visibleProducts = useMemo(() => {
+    if (!normalizedProductSearch) {
+      return products;
+    }
+
+    return products.filter((product) => {
+      const nameMatch = product.name_ka.toLocaleLowerCase("ka").includes(normalizedProductSearch);
+      const slugMatch = product.slug.toLocaleLowerCase().includes(normalizedProductSearch);
+      return nameMatch || slugMatch;
+    });
+  }, [normalizedProductSearch, products]);
+
+  const groupedProducts = useMemo(() => {
+    const groups = new Map<string, ProductWithImages[]>();
+
+    visibleProducts.forEach((product) => {
+      const topCategoryId = topCategoryIdByCategoryId.get(product.category_id) ?? UNCATEGORIZED_GROUP_ID;
+      const current = groups.get(topCategoryId) ?? [];
+      current.push(product);
+      groups.set(topCategoryId, current);
+    });
+
+    return groups;
+  }, [topCategoryIdByCategoryId, visibleProducts]);
+
+  const groupedSections = useMemo(() => {
+    const sections: Array<{ id: string; name: string; products: ProductWithImages[] }> = [];
+
+    topCategories.forEach((category) => {
+      const categoryProducts = groupedProducts.get(category.id);
+      if (!categoryProducts || categoryProducts.length === 0) {
+        return;
+      }
+
+      sections.push({
+        id: category.id,
+        name: category.name_ka,
+        products: categoryProducts,
+      });
+    });
+
+    groupedProducts.forEach((categoryProducts, categoryId) => {
+      if (categoryProducts.length === 0 || topCategoryById.has(categoryId)) {
+        return;
+      }
+
+      sections.push({
+        id: categoryId,
+        name: categoryById.get(categoryId)?.name_ka ?? ADMIN_PRODUCTS_LABELS.fallbackCategoryName,
+        products: categoryProducts,
+      });
+    });
+
+    return sections;
+  }, [categoryById, groupedProducts, topCategories, topCategoryById]);
+
   const selectedCategoryId = useWatch({ control: form.control, name: "category_id" });
   const isSale = useWatch({ control: form.control, name: "is_sale" });
   const nameValue = useWatch({ control: form.control, name: "name_ka" });
@@ -172,6 +276,12 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
     setSlugTouched(false);
     setMediaItems([]);
     form.reset(defaultValues);
+  }
+
+  function toggleCategorySection(categoryId: string) {
+    setCollapsedCategoryIds((previous) =>
+      previous.includes(categoryId) ? previous.filter((id) => id !== categoryId) : [...previous, categoryId],
+    );
   }
 
   async function handleCreate(values: FormValues) {
@@ -253,6 +363,8 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
   }
 
   function selectProduct(product: ProductWithImages) {
+    const topCategoryId = topCategoryIdByCategoryId.get(product.category_id) ?? UNCATEGORIZED_GROUP_ID;
+    setCollapsedCategoryIds((previous) => previous.filter((id) => id !== topCategoryId));
     setSelectedId(product.id);
     setSlugTouched(false);
     form.reset({
@@ -274,49 +386,93 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.1fr_2fr]">
-      <aside className="space-y-3 border border-neutral-200 bg-white p-4">
-        <h3 className="font-editorial text-2xl text-black">პროდუქტები</h3>
+            <aside className="flex min-h-[640px] flex-col border border-neutral-200 bg-white">
+        <div className="space-y-3 border-b border-neutral-100 p-4">
+          <h3 className="font-editorial text-2xl text-black">{ADMIN_PRODUCTS_LABELS.title}</h3>
+          <Input
+            value={productSearch}
+            onChange={(event) => setProductSearch(event.target.value)}
+            placeholder={ADMIN_PRODUCTS_LABELS.searchPlaceholder}
+            className="h-10"
+          />
+        </div>
 
-        <div className="max-h-[640px] space-y-2 overflow-auto pr-1">
+        <div className="flex-1 overflow-auto px-3 py-3">
           {products.length === 0 ? (
             <p className="border border-dashed border-neutral-300 px-3 py-6 text-center text-base text-neutral-600">
-              პროდუქტები ჯერ არ არის.
+              {ADMIN_PRODUCTS_LABELS.emptyState}
             </p>
           ) : null}
 
-          {products.map((product) => {
-            const isActive = selectedId === product.id;
+          {products.length > 0 && groupedSections.length === 0 ? (
+            <p className="border border-dashed border-neutral-300 px-3 py-6 text-center text-sm text-neutral-600">
+              {ADMIN_PRODUCTS_LABELS.noResults}
+            </p>
+          ) : null}
 
-            return (
-              <Button
-                key={product.id}
-                type="button"
-                variant="ghost"
-                onClick={() => selectProduct(product)}
-                className={cn(
-                  "h-auto w-full items-start justify-between border px-3 py-2 text-left text-sm font-normal",
-                  isActive
-                    ? "border-black bg-black text-white hover:bg-neutral-900 hover:text-white"
-                    : "border-neutral-200 text-black hover:border-black hover:bg-neutral-50 hover:text-black",
-                )}
-              >
-                <span className="space-y-1">
-                  <span className="block font-medium">{product.name_ka}</span>
-                  <span className={cn("block text-xs", isActive ? "text-white/80" : "text-neutral-500")}>{product.slug}</span>
-                  <span className="flex flex-wrap gap-1 pt-1 text-[10px]">
-                    {product.featured ? <span className="border border-current px-1.5 py-0.5">მთავარ გვერდზე</span> : null}
-                    {product.is_new ? <span className="border border-current px-1.5 py-0.5">ახალი</span> : null}
-                    {product.is_sale && product.sale_percent ? (
-                      <span className="border border-current px-1.5 py-0.5">ფასდაკლება -{product.sale_percent}%</span>
+          {groupedSections.length > 0 ? (
+            <div className="space-y-2">
+              {groupedSections.map((section) => {
+                const isExpanded = !collapsedCategoryIds.includes(section.id);
+
+                return (
+                  <section key={section.id} className="overflow-hidden rounded-md border border-neutral-200 bg-neutral-50/40">
+                    <button
+                      type="button"
+                      onClick={() => toggleCategorySection(section.id)}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-black transition-colors hover:bg-neutral-100"
+                    >
+                      <span className="truncate font-medium">{section.name}</span>
+                      <span className="ml-auto rounded-full border border-neutral-300 bg-white px-2 py-0.5 text-xs text-neutral-600">
+                        {section.products.length}
+                      </span>
+                      <ChevronDown className={cn("h-4 w-4 text-neutral-600 transition-transform", isExpanded ? "rotate-180" : "")} />
+                    </button>
+
+                    {isExpanded ? (
+                      <div className="space-y-1 border-t border-neutral-200 bg-white px-2 py-2">
+                        {section.products.map((product) => {
+                          const isActive = selectedId === product.id;
+
+                          return (
+                            <Button
+                              key={product.id}
+                              type="button"
+                              variant="ghost"
+                              onClick={() => selectProduct(product)}
+                              className={cn(
+                                "h-auto w-full items-start justify-between rounded-md border px-3 py-2 text-left text-sm font-normal transition-colors",
+                                isActive
+                                  ? "border-black bg-black text-white hover:bg-neutral-900 hover:text-white"
+                                  : "border-neutral-200 bg-white text-black hover:border-black hover:bg-neutral-50 hover:text-black",
+                              )}
+                            >
+                              <span className="space-y-1">
+                                <span className="block font-medium">{product.name_ka}</span>
+                                <span className={cn("block text-xs", isActive ? "text-white/80" : "text-neutral-500")}>{product.slug}</span>
+                                <span className="flex flex-wrap gap-1 pt-1 text-[10px]">
+                                  {product.featured ? <span className="border border-current px-1.5 py-0.5">{ADMIN_PRODUCTS_LABELS.featuredBadge}</span> : null}
+                                  {product.is_new ? <span className="border border-current px-1.5 py-0.5">{ADMIN_PRODUCTS_LABELS.newBadge}</span> : null}
+                                  {product.is_sale && product.sale_percent ? (
+                                    <span className="border border-current px-1.5 py-0.5">
+                                      {ADMIN_PRODUCTS_LABELS.saleBadgePrefix} -{product.sale_percent}%
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </span>
+                              <span className={cn("text-sm font-semibold", isActive ? "text-white" : "text-black")}>
+                                {formatGel(Number(product.price_gel))}
+                              </span>
+                            </Button>
+                          );
+                        })}
+                      </div>
                     ) : null}
-                  </span>
-                </span>
-                <span className={cn("text-sm font-semibold", isActive ? "text-white" : "text-black")}>
-                  {formatGel(Number(product.price_gel))}
-                </span>
-              </Button>
-            );
-          })}
+                  </section>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </aside>
 
@@ -459,3 +615,4 @@ export function AdminProductManager({ categories, initialProducts }: AdminProduc
     </div>
   );
 }
+
