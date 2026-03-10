@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { ProductGallery } from "@/components/product/ProductGallery";
@@ -13,7 +12,6 @@ import { AppLink } from "@/components/ui/AppLink";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { SITE_FULL_NAME } from "@/lib/brand";
 import { getProductBySlugSafe } from "@/lib/data/getProductBySlug";
-import { getRepository } from "@/lib/data/repository";
 import { getCatalogProductById, getCatalogProducts, type ProductWithPrimaryImage } from "@/lib/data/products";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import type { ProductWithImages } from "@/lib/types";
@@ -24,8 +22,9 @@ interface ProductDetailPageProps {
   params: Promise<{ slug?: string }>;
 }
 
+export const dynamic = "force-dynamic";
+
 const FALLBACK_IMAGE = CDN_MEDIA_DEFAULTS.productImage;
-const getSafeProductBySlugCached = cache((slug: string) => getProductBySlugSafe(slug));
 
 function resolveGalleryMedia(product: ProductWithPrimaryImage): ProductGalleryMediaItem[] {
   if (Array.isArray(product.media) && product.media.length > 0) {
@@ -74,7 +73,7 @@ async function resolveProduct(slug: string): Promise<{
   product: ProductWithPrimaryImage | null;
   error: string | null;
 }> {
-  const { product: rawProduct, error } = await getSafeProductBySlugCached(slug);
+  const { product: rawProduct, error } = await getProductBySlugSafe(slug);
   if (error) {
     return { product: null, error };
   }
@@ -146,17 +145,6 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
       images: primaryImage ? [primaryImage] : undefined,
     },
   };
-}
-
-export async function generateStaticParams() {
-  try {
-    const slugs = await getRepository().listProductSlugs();
-    return slugs.map((entry) => ({ slug: entry.slug }));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "უცნობი შეცდომა";
-    console.error("[product-page] listProductSlugs failed", { message });
-    return [];
-  }
 }
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {

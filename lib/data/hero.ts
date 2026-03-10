@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { unstable_noStore as noStore } from "next/cache";
 
 import { resolveMediaUrl } from "@/lib/media-url";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -70,17 +70,13 @@ async function loadHeroProductImages(poolSize: number): Promise<HeroProductImage
     .slice(0, poolSize);
 }
 
-export const getHeroProductImages = unstable_cache(
-  async () => {
-    try {
-      return await loadHeroProductImages(48);
-    } catch (error) {
-      console.error("Failed to load hero rotating images", error);
-      return [] as HeroProductImage[];
-    }
-  },
-  ["home:hero:images"],
-  {
-    tags: ["products:list"],
-  },
-);
+export async function getHeroProductImages() {
+  noStore();
+
+  try {
+    return await loadHeroProductImages(48);
+  } catch (error) {
+    console.error("Failed to load hero rotating images", error);
+    return [] as HeroProductImage[];
+  }
+}

@@ -1,43 +1,18 @@
-import { unstable_cache } from "next/cache";
+import { unstable_cache, unstable_noStore as noStore } from "next/cache";
 
 import { getRepository } from "@/lib/data/repository";
 import type { ProductFilters } from "@/lib/types";
 
-function stableStringify(value: unknown) {
-  return JSON.stringify(value, Object.keys(value as object).sort());
-}
-
 export async function getCachedProductById(productId: string) {
+  noStore();
   const repo = getRepository();
-  const cached = unstable_cache(
-    async () => repo.getProductById(productId),
-    [`product:${productId}`],
-    {
-      tags: [`product:${productId}`],
-    },
-  );
-
-  return cached();
+  return repo.getProductById(productId);
 }
 
 export async function getCachedProductsList(filters: ProductFilters = {}) {
+  noStore();
   const repo = getRepository();
-  const key = stableStringify(filters);
-  const tags = ["products:list"];
-
-  if (filters.categorySlug) {
-    tags.push(`category:${filters.categorySlug}`);
-  }
-
-  const cached = unstable_cache(
-    async () => repo.listProducts(filters),
-    [`products:list:${key}`],
-    {
-      tags,
-    },
-  );
-
-  return cached();
+  return repo.listProducts(filters);
 }
 
 export async function getCachedCategoryTree() {
@@ -59,11 +34,7 @@ export async function getCachedCategoryBySlug(slug: string) {
 }
 
 export async function getCachedPublishedReviews(limit?: number) {
+  noStore();
   const repo = getRepository();
-  const cacheKey = limit === undefined ? "all" : String(limit);
-  const cached = unstable_cache(async () => repo.listPublishedReviews(limit), [`reviews:published:${cacheKey}`], {
-    tags: ["reviews:published"],
-  });
-
-  return cached();
+  return repo.listPublishedReviews(limit);
 }
