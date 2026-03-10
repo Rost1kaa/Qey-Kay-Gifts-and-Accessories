@@ -16,7 +16,6 @@ import { getCatalogCategories } from "@/lib/data/categories";
 import { getHeroProductImages } from "@/lib/data/hero";
 import { getHomepageHeroBlocks } from "@/lib/data/heroBlocks";
 import { getCatalogProducts } from "@/lib/data/products";
-import { buildHeroImageExclusions, filterDistinctHeroMainImages } from "@/lib/hero-images";
 import { HERO_CTA_CLASS } from "@/lib/hero-cta";
 import { HOMEPAGE_PRODUCTS_LIMIT } from "@/lib/homepage-product-limits";
 import { CDN_MEDIA_DEFAULTS, LEGACY_MEDIA_FALLBACKS } from "@/lib/media-url";
@@ -37,8 +36,6 @@ export default async function HomePage() {
     getHeroProductImages(),
   ]);
 
-  const heroImageExclusions = buildHeroImageExclusions([heroBlocks.accessories, heroBlocks.handmade]);
-  const heroMainImages = filterDistinctHeroMainImages(heroImages, heroImageExclusions);
   const featured = featuredProducts.slice(0, HOMEPAGE_PRODUCTS_LIMIT);
   const newArrivals = newProducts.slice(0, HOMEPAGE_PRODUCTS_LIMIT);
 
@@ -46,7 +43,7 @@ export default async function HomePage() {
     <div className="space-y-20 pb-8">
       <ScrollReveal>
         <section className="grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
-          <HeroRotatingBlock images={heroMainImages} />
+          <HeroRotatingBlock images={heroImages} />
 
           <div className="grid gap-5">
             <MouseParallax as="article" intensity={10} className="group relative min-h-[260px] overflow-hidden border border-neutral-200">

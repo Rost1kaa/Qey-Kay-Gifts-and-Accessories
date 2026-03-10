@@ -15,6 +15,16 @@ interface HeroRotatingBlockProps {
   images: HeroProductImage[];
 }
 
+function pickRandomDifferentIndex(current: number, length: number) {
+  if (length <= 1) {
+    return 0;
+  }
+
+  const normalized = ((current % length) + length) % length;
+  const offset = Math.floor(Math.random() * (length - 1)) + 1;
+  return (normalized + offset) % length;
+}
+
 export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
   const router = useRouter();
   const rootRef = useRef<HTMLElement | null>(null);
@@ -56,7 +66,7 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
     }
 
     const intervalId = window.setInterval(() => {
-      setCurrentIndex((index) => (index + 1) % filteredImages.length);
+      setCurrentIndex((index) => pickRandomDifferentIndex(index, filteredImages.length));
     }, 5000);
 
     return () => window.clearInterval(intervalId);
@@ -67,7 +77,7 @@ export function HeroRotatingBlock({ images }: HeroRotatingBlockProps) {
       return;
     }
 
-    const upcomingIndex = (safeIndex + 1) % filteredImages.length;
+    const upcomingIndex = pickRandomDifferentIndex(safeIndex, filteredImages.length);
     const upcomingImage = filteredImages[upcomingIndex];
     if (!upcomingImage) {
       return;

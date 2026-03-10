@@ -29,20 +29,41 @@ export interface HeroProductImage {
   createdAt: string;
 }
 
-async function loadHeroProductImages(poolSize: number): Promise<HeroProductImage[]> {
+async function loadHeroProductRows(): Promise<HeroProductRow[]> {
   const supabase = createSupabaseAdminClient();
+  const pageSize = 500;
+  const rows: HeroProductRow[] = [];
+  let offset = 0;
 
-  const { data, error } = await supabase
-    .from("products")
-    .select("id, slug, created_at, product_images(url, sort_order), product_media(url, type, position)")
-    .order("created_at", { ascending: false })
-    .limit(Math.max(poolSize, 30));
+  while (true) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, slug, created_at, product_images(url, sort_order), product_media(url, type, position)")
+      .order("created_at", { ascending: false })
+      .range(offset, offset + pageSize - 1);
 
-  if (error) {
-    throw error;
+    if (error) {
+      throw error;
+    }
+
+    const pageRows = (data ?? []) as HeroProductRow[];
+    if (pageRows.length === 0) {
+      break;
+    }
+
+    rows.push(...pageRows);
+    if (pageRows.length < pageSize) {
+      break;
+    }
+
+    offset += pageSize;
   }
 
-  const rows = (data ?? []) as HeroProductRow[];
+  return rows;
+}
+
+async function loadHeroProductImages(): Promise<HeroProductImage[]> {
+  const rows = await loadHeroProductRows();
 
   return rows
     .map((row) => {
@@ -66,15 +87,14 @@ async function loadHeroProductImages(poolSize: number): Promise<HeroProductImage
         createdAt: row.created_at,
       } satisfies HeroProductImage;
     })
-    .filter((entry): entry is HeroProductImage => Boolean(entry))
-    .slice(0, poolSize);
+    .filter((entry): entry is HeroProductImage => Boolean(entry));
 }
 
 export async function getHeroProductImages() {
   noStore();
 
   try {
-    return await loadHeroProductImages(48);
+    return await loadHeroProductImages();
   } catch (error) {
     console.error("Failed to load hero rotating images", error);
     return [] as HeroProductImage[];
