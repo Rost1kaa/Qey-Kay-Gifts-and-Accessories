@@ -12,7 +12,7 @@ export function SiteFooter() {
           <div className="space-y-4">
             <h3 className="text-2xl text-black">Qey</h3>
             <p className="text-base leading-7 text-neutral-600">
-              პრემიუმ მინიმალისტური საჩუქრები და აქსესუარები თანამედროვე ქართული ესთეტიკით.
+              ქეი შეიქმნა 2020 წელს, რათა ადამიანების ყოველდღიურობა უფრო ლამაზი და განსაკუთრებული გახდეს.
             </p>
           </div>
 
@@ -32,6 +32,16 @@ export function SiteFooter() {
               <li>
                 <AppLink href="/modern-tech" className="no-underline hover:text-black">
                   ტექნოლოგიები
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/terms" className="no-underline hover:text-black">
+                  ვადები და პირობები
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/privacy-policy" className="no-underline hover:text-black">
+                  კონფიდენციალურობის პოლიტიკა
                 </AppLink>
               </li>
             </ul>
@@ -62,8 +72,9 @@ export function SiteFooter() {
             <h4 className="footer-heading text-base text-black">კონტაქტი</h4>
             <ul className="mt-4 space-y-3 text-base text-neutral-600">
               <li>თბილისი, საქართველო</li>
-              <li>hello@qey.ge</li>
-              <li>+995 599 00 00 00</li>
+              <li>email@example.com</li>
+              <li>599 551 441</li>
+              <li>ვმუშაობთ 24/7</li>
             </ul>
           </div>
         </div>
