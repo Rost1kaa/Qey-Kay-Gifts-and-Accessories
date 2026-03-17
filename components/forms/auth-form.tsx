@@ -197,10 +197,17 @@ export function AuthForm({ mode }: AuthFormProps) {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 border border-[#ececec] bg-white p-6 sm:p-7">
       {mode === "signup" ? (
-        <label className="block space-y-1 text-sm text-[#111111]">
-          <span>სახელი / გვარი</span>
-          <Input {...form.register("fullName")} placeholder="შეიყვანე სახელი და გვარი" />
-        </label>
+        <>
+          <label className="block space-y-1 text-sm text-[#111111]">
+            <span>სახელი / გვარი</span>
+            <Input {...form.register("fullName")} placeholder="შეიყვანე სახელი და გვარი" />
+          </label>
+
+          <label className="block space-y-1 text-sm text-[#111111]">
+            <span>მისამართი</span>
+            <Input name="address" placeholder="შეიყვანე მისამართი" autoComplete="street-address" />
+          </label>
+        </>
       ) : null}
 
       <label className="block space-y-1 text-sm text-[#111111]">

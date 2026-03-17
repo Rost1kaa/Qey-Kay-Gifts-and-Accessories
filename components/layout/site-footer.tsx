@@ -30,8 +30,8 @@ export function SiteFooter() {
                 </AppLink>
               </li>
               <li>
-                <AppLink href="/modern-tech" className="no-underline hover:text-black">
-                  ტექნოლოგიები
+                <AppLink href="/faq" className="no-underline hover:text-black">
+                  ხშირად დასმული კითხვები
                 </AppLink>
               </li>
               <li>
@@ -40,7 +40,7 @@ export function SiteFooter() {
                 </AppLink>
               </li>
               <li>
-                <AppLink href="/privacy-policy" className="no-underline hover:text-black">
+                <AppLink href="/privacy" className="no-underline hover:text-black">
                   კონფიდენციალურობის პოლიტიკა
                 </AppLink>
               </li>
