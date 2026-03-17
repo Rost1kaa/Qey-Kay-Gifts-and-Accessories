@@ -14,6 +14,11 @@ export function SiteFooter() {
             <p className="text-base leading-7 text-neutral-600">
               ქეი შეიქმნა 2020 წელს, რათა ადამიანების ყოველდღიურობა უფრო ლამაზი და განსაკუთრებული გახდეს.
             </p>
+            <ul className="space-y-3 text-base text-neutral-600">
+              <li>ტელეფონი: 599 551 441</li>
+              <li>ელფოსტა: email@example.com</li>
+              <li>ვმუშაობთ 24/7</li>
+            </ul>
           </div>
 
           <div>
@@ -27,21 +32,6 @@ export function SiteFooter() {
               <li>
                 <AppLink href="/products" className="no-underline hover:text-black">
                   პროდუქტები
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/faq" className="no-underline hover:text-black">
-                  ხშირად დასმული კითხვები
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/terms" className="no-underline hover:text-black">
-                  ვადები და პირობები
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/privacy" className="no-underline hover:text-black">
-                  კონფიდენციალურობის პოლიტიკა
                 </AppLink>
               </li>
             </ul>
@@ -69,12 +59,33 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h4 className="footer-heading text-base text-black">კონტაქტი</h4>
+            <h4 className="footer-heading text-base text-black">პირობები</h4>
             <ul className="mt-4 space-y-3 text-base text-neutral-600">
-              <li>თბილისი, საქართველო</li>
-              <li>email@example.com</li>
-              <li>599 551 441</li>
-              <li>ვმუშაობთ 24/7</li>
+              <li>
+                <AppLink href="/terms" className="no-underline hover:text-black">
+                  წესები და პირობები
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/warranty" className="no-underline hover:text-black">
+                  საგარანტიო პირობები
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/delivery" className="no-underline hover:text-black">
+                  მიწოდება და გადახდა
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/faq" className="no-underline hover:text-black">
+                  ხშირად დასმული კითხვები
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/privacy" className="no-underline hover:text-black">
+                  კონფიდენციალურობის პოლიტიკა
+                </AppLink>
+              </li>
             </ul>
           </div>
         </div>
