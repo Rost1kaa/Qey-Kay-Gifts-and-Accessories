@@ -16,7 +16,7 @@ export function SiteFooter() {
             </p>
             <ul className="space-y-3 text-base text-neutral-600">
               <li>ტელეფონი: 599 551 441</li>
-              <li>ელფოსტა: email@example.com</li>
+              <li>ელფოსტა: qetigogichadze@yahoo.com</li>
               <li>ვმუშაობთ 24/7</li>
             </ul>
           </div>
