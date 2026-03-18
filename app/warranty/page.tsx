@@ -17,33 +17,9 @@ export default function WarrantyPage() {
 
       <section className="space-y-4 border border-neutral-200 bg-white p-6 sm:p-8">
         <h2 className="font-editorial text-3xl text-black">კომპანიის მონაცემები</h2>
-        <div className="space-y-3 text-base leading-8 text-neutral-600">
-          <p>
-            <strong className="text-black">დასახელება:</strong> ინდივიდუალური მეწარმე
-          </p>
-          <p>
-            <strong className="text-black">საფირმო სახელწოდება:</strong> ქეთევან გოგიჩაძე
-          </p>
-          <p>
-            <strong className="text-black">საიდენტიფიკაციო ნომერი:</strong> 01017003992
-          </p>
-          <p>
-            <strong className="text-black">რეგისტრაციის თარიღი:</strong> 08/04/2021
-          </p>
-          <p>
-            <strong className="text-black">მარეგისტრირებელი ორგანო:</strong> სსიპ საჯარო რეესტრის ეროვნული სააგენტო
-          </p>
-          <p>
-            <strong className="text-black">იურიდიული მისამართი:</strong> საქართველო, ქ. თბილისი, საბურთალოს რაიონი, ქუჩა
-            მარშალ გელოვანის ქ., N 24, ბინა 8
-          </p>
-          <p>
-            <strong className="text-black">ელ ფოსტა:</strong> qetigogichadze@yahoo.com
-          </p>
-          <p>
-            <strong className="text-black">ტელეფონი:</strong> 599 551 441
-          </p>
-        </div>
+        <p className="text-base leading-8 text-neutral-600">
+          საქართველო, ქ. თბილისი, საბურთალოს რაიონი, ჟიული შარტავას ქუჩა, N 24, ბინა 8
+        </p>
       </section>
 
       <section className="space-y-6 border border-neutral-200 bg-white p-6 sm:p-8">
