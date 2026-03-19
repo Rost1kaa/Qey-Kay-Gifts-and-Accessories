@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { isAdminRequest } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
+import { sendOrderStatusNotification } from "@/lib/order-notifications";
 import { adminOrderUpdateSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -34,6 +35,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   }
 
   const payload = parsed.data;
+  const fulfillmentChanged = payload.fulfillment !== undefined && payload.fulfillment !== current.fulfillment;
   const next = await repository.updateOrderForAdmin(id, {
     fulfillment: payload.fulfillment,
     admin_note: payload.admin_note,
@@ -43,6 +45,9 @@ export async function PATCH(request: NextRequest, context: Context) {
     return jsonError(404, "შეკვეთა ვერ მოიძებნა.");
   }
 
+  if (fulfillmentChanged && payload.fulfillment) {
+    await sendOrderStatusNotification(repository, next, payload.fulfillment);
+  }
+
   return NextResponse.json({ order: next });
 }
-

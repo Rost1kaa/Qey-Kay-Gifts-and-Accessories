@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
 import { env } from "@/lib/env";
+import { sendOrderConfirmationNotification } from "@/lib/order-notifications";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "წვდომა აკრძალულია." }, { status: 403 });
   }
 
+  const shouldSendConfirmation = order.status !== "paid" && !order.paid_at;
+
   await repository.markOrderPaid(order.id);
   await repository.insertPaymentEvent({
     provider: "unipay",
@@ -52,6 +55,10 @@ export async function POST(request: Request) {
       status: "paid",
     },
   });
+
+  if (shouldSendConfirmation) {
+    await sendOrderConfirmationNotification(repository, order);
+  }
 
   return NextResponse.json({
     ok: true,

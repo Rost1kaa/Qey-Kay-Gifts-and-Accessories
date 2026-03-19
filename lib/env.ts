@@ -31,6 +31,12 @@ const envSchema = z.object({
   UNIPAY_MOCK_MODE: z
     .preprocess((value) => value !== "false" && value !== false, z.boolean())
     .default(true),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM_EMAIL: z.string().email().default("support@qey.ge"),
+  SMTP_FROM_NAME: z.string().default("Qey"),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getRepository } from "@/lib/data/repository";
 import { env } from "@/lib/env";
+import { sendOrderConfirmationNotification } from "@/lib/order-notifications";
 import { getUniPayEventId, mapUniPayStatus, verifyUniPaySignature } from "@/lib/payments/unipay-signature";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
@@ -109,9 +110,13 @@ export async function POST(request: Request) {
       : eventType === "payment.failed"
         ? "failed"
         : mapUniPayStatus(typeof payload.status === "string" ? payload.status : undefined);
+  const shouldSendConfirmation = nextStatus === "paid" && order.status !== "paid" && !order.paid_at;
 
   if (nextStatus === "paid") {
     await repository.markOrderPaid(order.id);
+    if (shouldSendConfirmation) {
+      await sendOrderConfirmationNotification(repository, order);
+    }
   } else if (nextStatus === "canceled") {
     await repository.updateOrderStatus(order.id, "canceled");
     await repository.updateOrderForAdmin(order.id, { fulfillment: "canceled" });
