@@ -35,15 +35,14 @@ export default function AboutPage() {
             <span className="text-black">მარეგისტრირებელი ორგანო:</span> სსიპ საჯარო რეესტრის ეროვნული სააგენტო
           </p>
           <p>
-            <span className="text-black">იურიდიული მისამართი:</span> საქართველო, ქ. თბილისი, საბურთალოს რაიონი,
-            ყვარლის ქუჩა N 24, ბინა 8
+            <span className="text-black">იურიდიული მისამართი:</span> საქართველო, ქ. თბილისი, საბურთალოს რაიონი, ჟიული შარტავას ქუჩა, N 24, ბინა 8
           </p>
         </div>
 
         <div className="space-y-3 border-t border-neutral-200 pt-6 text-base leading-8 text-neutral-600">
           <p className="text-black">დამატებითი ინფორმაცია:</p>
           <p>
-            <span className="text-black">ელ. ფოსტა:</span> qetigogichadze@yahoo.com
+            <span className="text-black">ელ. ფოსტა:</span> contact@qey.ge
           </p>
           <p>დამატებითი ინფორმაციის ნამდვილობაზე პასუხისმგებელია ინფორმაციის მომწოდებელი პირი.</p>
         </div>

@@ -62,7 +62,7 @@ export function SiteFooter() {
             <h4 className="footer-heading text-base text-black">კონტაქტი</h4>
             <ul className="mt-4 space-y-3 text-base text-neutral-600">
               <li>თბილისი, საქართველო</li>
-              <li>qetigogichadze@yahoo.com</li>
+              <li>contact@qey.ge</li>
               <li>+995 599 551 441</li>
               <li>ვმუშაობთ 24/7</li>
             </ul>
