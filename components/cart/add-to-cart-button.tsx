@@ -16,9 +16,16 @@ interface AddToCartButtonProps {
     imageUrl: string;
   };
   className?: string;
+  disabled?: boolean;
+  disabledLabel?: string;
 }
 
-export function AddToCartButton({ product, className }: AddToCartButtonProps) {
+export function AddToCartButton({
+  product,
+  className,
+  disabled = false,
+  disabledLabel = "არ არის ხელმისაწვდომი",
+}: AddToCartButtonProps) {
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -29,7 +36,12 @@ export function AddToCartButton({ product, className }: AddToCartButtonProps) {
       type="button"
       variant="primary"
       className={cn(className)}
+      disabled={disabled}
       onClick={() => {
+        if (disabled) {
+          return;
+        }
+
         animateImageToCart(product.imageUrl, buttonRef.current);
         addItem(
           {
@@ -45,7 +57,7 @@ export function AddToCartButton({ product, className }: AddToCartButtonProps) {
         setTimeout(() => setAdded(false), 1200);
       }}
     >
-      {added ? "დამატებულია" : "კალათაში დამატება"}
+      {disabled ? disabledLabel : added ? "დამატებულია" : "კალათაში დამატება"}
     </Button>
   );
 }

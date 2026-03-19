@@ -1,3 +1,5 @@
+import { CartSuccessCleanup } from "@/components/cart/cart-success-cleanup";
+import { getRepository } from "@/lib/data/repository";
 import { AppLink } from "@/components/ui/AppLink";
 
 interface CheckoutSuccessPageProps {
@@ -7,9 +9,17 @@ interface CheckoutSuccessPageProps {
 export default async function CheckoutSuccessPage({ searchParams }: CheckoutSuccessPageProps) {
   const params = await searchParams;
   const orderId = params.orderId ?? params.order_id ?? "-";
+  const order =
+    orderId !== "-"
+      ? await getRepository()
+          .getOrderById(orderId)
+          .catch(() => null)
+      : null;
+  const shouldClearCart = Boolean(order && (order.status === "paid" || order.paid_at));
 
   return (
     <div className="border border-neutral-200 bg-white p-10">
+      {shouldClearCart && order ? <CartSuccessCleanup productIds={order.items.map((item) => item.product_id)} /> : null}
       <h1 className="font-editorial text-5xl text-black">გადახდის გვერდიდან დაბრუნება</h1>
       <p className="mt-4 text-sm text-neutral-600">
         შეკვეთა: {orderId} | ინვოისი: {params.invoice_id ?? "-"}
@@ -28,4 +38,3 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
     </div>
   );
 }
-

@@ -14,6 +14,7 @@ interface IconLabelButtonAsButton extends IconLabelButtonBaseProps {
   href?: never;
   type?: "button" | "submit" | "reset";
   onClick?: () => void;
+  disabled?: boolean;
 }
 
 interface IconLabelButtonAsLink extends IconLabelButtonBaseProps {
@@ -30,6 +31,7 @@ const baseClassName = cn(
   "hover:-translate-y-0.5 hover:border-black/20 hover:bg-white hover:text-black hover:shadow-md hover:ring-1 hover:ring-black/10",
   "active:scale-95 active:bg-neutral-50 active:text-black",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/25 focus-visible:ring-offset-2",
+  "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:border-black/10 disabled:hover:bg-white/90 disabled:hover:shadow-sm disabled:hover:ring-0",
 );
 
 function Label({ text }: { text: string }) {
@@ -58,6 +60,7 @@ export function IconLabelButton(props: IconLabelButtonProps) {
     <button
       type={buttonProps.type ?? "button"}
       onClick={buttonProps.onClick}
+      disabled={buttonProps.disabled}
       className={cn(baseClassName, buttonProps.className)}
       aria-label={buttonProps["aria-label"] ?? buttonProps.label}
     >

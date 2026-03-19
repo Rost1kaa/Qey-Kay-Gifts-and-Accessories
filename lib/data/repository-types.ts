@@ -120,6 +120,14 @@ export interface ReviewModerationInput {
   rating?: number;
 }
 
+export interface FinalizePaidOrderResult {
+  ok: boolean;
+  alreadyFinalized: boolean;
+  order: OrderWithItems | null;
+  reason?: "missing_order" | "sold_out" | "insufficient_stock" | "concurrency_conflict";
+  productName?: string;
+}
+
 export interface Repository {
   getCategories(): Promise<Category[]>;
   getCategoryBySlug(slug: string): Promise<Category | null>;
@@ -144,6 +152,7 @@ export interface Repository {
   updateOrderPaymentIntent(orderId: string, paymentIntentId: string): Promise<void>;
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
   markOrderPaid(orderId: string): Promise<void>;
+  finalizePaidOrder(orderId: string): Promise<FinalizePaidOrderResult>;
   updateOrderForAdmin(
     orderId: string,
     input: {

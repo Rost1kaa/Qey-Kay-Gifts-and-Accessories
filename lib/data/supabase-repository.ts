@@ -4,6 +4,7 @@ import { adminEmailSet } from "@/lib/env";
 import type {
   CreateCategoryInput,
   CreateProductInput,
+  FinalizePaidOrderResult,
   ProductMediaInput,
   Repository,
   UpdateCategoryInput,
@@ -12,6 +13,7 @@ import type {
 import { normalizeVideoMediaUrl } from "@/lib/media";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
+import { getStockValidationMessage, normalizeStock } from "@/lib/stock";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
   AppLog,
@@ -337,6 +339,42 @@ async function mapReviewsWithAuthors(reviews: Review[]): Promise<ReviewWithAutho
       user_full_name: profile?.full_name ?? null,
     };
   });
+}
+
+interface StockAdjustment {
+  productId: string;
+  productName: string;
+  previousStock: number;
+  nextStock: number;
+}
+
+function aggregateOrderQuantities(order: OrderWithItems) {
+  return order.items.reduce<Map<string, { qty: number; productName: string }>>((acc, item) => {
+    const existing = acc.get(item.product_id);
+    const nextQty = (existing?.qty ?? 0) + Number(item.qty);
+    acc.set(item.product_id, {
+      qty: nextQty,
+      productName: existing?.productName ?? item.product.name_ka,
+    });
+    return acc;
+  }, new Map<string, { qty: number; productName: string }>());
+}
+
+async function rollbackStockAdjustments(client: ReturnType<typeof getClientOrThrow>, adjustments: StockAdjustment[]) {
+  for (const adjustment of [...adjustments].reverse()) {
+    const rollback = await client
+      .from("products")
+      .update({ stock: adjustment.previousStock })
+      .eq("id", adjustment.productId)
+      .eq("stock", adjustment.nextStock);
+
+    if (rollback.error) {
+      console.error("Failed to rollback product stock", {
+        productId: adjustment.productId,
+        error: rollback.error.message,
+      });
+    }
+  }
 }
 
 export const supabaseRepository: Repository = {
@@ -794,6 +832,144 @@ export const supabaseRepository: Repository = {
     if (result.error) {
       throw result.error;
     }
+  },
+
+  async finalizePaidOrder(orderId): Promise<FinalizePaidOrderResult> {
+    const client = getClientOrThrow();
+    const currentOrder = await this.getOrderById(orderId);
+
+    if (!currentOrder) {
+      return {
+        ok: false,
+        alreadyFinalized: false,
+        order: null,
+        reason: "missing_order",
+      };
+    }
+
+    if (currentOrder.status === "paid" || currentOrder.paid_at) {
+      return {
+        ok: true,
+        alreadyFinalized: true,
+        order: currentOrder,
+      };
+    }
+
+    const aggregatedItems = aggregateOrderQuantities(currentOrder);
+    const productIds = Array.from(aggregatedItems.keys());
+    const productsResult = await client.from("products").select("id,name_ka,stock").in("id", productIds);
+
+    if (productsResult.error) {
+      throw productsResult.error;
+    }
+
+    const currentProducts = new Map(
+      ((productsResult.data ?? []) as Array<Pick<Product, "id" | "name_ka" | "stock">>).map((product) => [
+        product.id,
+        product,
+      ]),
+    );
+
+    const adjustments: StockAdjustment[] = [];
+
+    for (const [productId, item] of aggregatedItems.entries()) {
+      const product = currentProducts.get(productId);
+      const currentStock = normalizeStock(product?.stock);
+      const validationMessage = getStockValidationMessage(currentStock, item.qty);
+
+      if (!product || validationMessage) {
+        return {
+          ok: false,
+          alreadyFinalized: false,
+          order: currentOrder,
+          reason: currentStock <= 0 ? "sold_out" : "insufficient_stock",
+          productName: product?.name_ka ?? item.productName,
+        };
+      }
+
+      adjustments.push({
+        productId,
+        productName: product.name_ka,
+        previousStock: currentStock,
+        nextStock: Math.max(0, currentStock - item.qty),
+      });
+    }
+
+    const completedAdjustments: StockAdjustment[] = [];
+
+    for (const adjustment of adjustments) {
+      const updateResult = await client
+        .from("products")
+        .update({ stock: adjustment.nextStock })
+        .eq("id", adjustment.productId)
+        .eq("stock", adjustment.previousStock)
+        .select("id")
+        .maybeSingle();
+
+      if (updateResult.error) {
+        await rollbackStockAdjustments(client, completedAdjustments);
+        throw updateResult.error;
+      }
+
+      if (!updateResult.data) {
+        await rollbackStockAdjustments(client, completedAdjustments);
+
+        const latestProductResult = await client
+          .from("products")
+          .select("name_ka,stock")
+          .eq("id", adjustment.productId)
+          .maybeSingle();
+
+        if (latestProductResult.error) {
+          throw latestProductResult.error;
+        }
+
+        const latestStock = normalizeStock(latestProductResult.data?.stock);
+
+        return {
+          ok: false,
+          alreadyFinalized: false,
+          order: await this.getOrderById(orderId),
+          reason: latestStock <= 0 ? "sold_out" : "concurrency_conflict",
+          productName: latestProductResult.data?.name_ka ?? adjustment.productName,
+        };
+      }
+
+      completedAdjustments.push(adjustment);
+    }
+
+    const paidAt = new Date().toISOString();
+    const markPaidResult = await client
+      .from("orders")
+      .update({
+        status: "paid",
+        paid_at: paidAt,
+        fulfillment: "packing",
+      })
+      .eq("id", orderId)
+      .is("paid_at", null)
+      .select("id")
+      .maybeSingle();
+
+    if (markPaidResult.error) {
+      await rollbackStockAdjustments(client, completedAdjustments);
+      throw markPaidResult.error;
+    }
+
+    if (!markPaidResult.data) {
+      await rollbackStockAdjustments(client, completedAdjustments);
+      return {
+        ok: true,
+        alreadyFinalized: true,
+        order: await this.getOrderById(orderId),
+      };
+    }
+
+    return {
+      ok: true,
+      alreadyFinalized: false,
+      order: await this.getOrderById(orderId),
+    };
   },
 
   async updateOrderForAdmin(orderId, input) {

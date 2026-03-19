@@ -31,6 +31,7 @@ interface CartContextValue {
   removeItem: (productId: string) => void;
   updateQty: (productId: string, qty: number) => void;
   clearCart: () => void;
+  clearPurchasedItems: (productIds: string[]) => void;
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -82,6 +83,15 @@ export function CartProvider({ children }: PropsWithChildren) {
     setItems([]);
   }, []);
 
+  const clearPurchasedItems = useCallback((productIds: string[]) => {
+    if (productIds.length === 0) {
+      return;
+    }
+
+    const purchasedSet = new Set(productIds);
+    setItems((current) => current.filter((entry) => !purchasedSet.has(entry.productId)));
+  }, []);
+
   const value = useMemo(
     () => ({
       items,
@@ -91,8 +101,9 @@ export function CartProvider({ children }: PropsWithChildren) {
       removeItem,
       updateQty,
       clearCart,
+      clearPurchasedItems,
     }),
-    [items, addItem, removeItem, updateQty, clearCart],
+    [items, addItem, removeItem, updateQty, clearCart, clearPurchasedItems],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

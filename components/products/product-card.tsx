@@ -13,7 +13,8 @@ import type { ProductWithPrimaryImage } from "@/lib/data/products";
 import { CDN_MEDIA_DEFAULTS, isHttpUrl, resolveMediaUrl } from "@/lib/media-url";
 import { preloadImage } from "@/lib/preloadMedia";
 import { getDiscountedPrice } from "@/lib/product-pricing";
-import { formatGel } from "@/lib/utils";
+import { isSoldOut } from "@/lib/stock";
+import { cn, formatGel } from "@/lib/utils";
 
 interface ProductCardProps {
   product: ProductWithPrimaryImage;
@@ -69,10 +70,15 @@ export function ProductCard({ product }: ProductCardProps) {
   const imageAreaRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const showVideoPreview = Boolean(resolvedPrimaryVideoUrl) && failedVideoUrl !== resolvedPrimaryVideoUrl;
+  const soldOut = isSoldOut(product.stock);
 
   const discountedPrice = getDiscountedPrice(Number(product.price_gel), product.sale_percent, product.is_sale);
 
   function handleAddToCart() {
+    if (soldOut) {
+      return;
+    }
+
     animateImageToCart(image, imageAreaRef.current);
     addItem(
       {
@@ -91,7 +97,10 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article
-      className="flex h-full flex-col border border-neutral-200 bg-white transition-[transform,box-shadow,border-color,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-neutral-300 hover:bg-neutral-50 hover:shadow-sm"
+      className={cn(
+        "flex h-full flex-col border border-neutral-200 bg-white transition-[transform,box-shadow,border-color,background-color,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-neutral-300 hover:bg-neutral-50 hover:shadow-sm",
+        soldOut && "opacity-90",
+      )}
       style={{
         transform: `perspective(1000px) rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg) translateZ(0)`,
         willChange: "transform",
@@ -190,14 +199,21 @@ export function ProductCard({ product }: ProductCardProps) {
           }}
         />
 
-        <ProductBadges isNew={product.is_new} isSale={product.is_sale} salePercent={product.sale_percent} className="absolute left-3 top-3" />
+        <ProductBadges
+          isNew={product.is_new}
+          isSale={product.is_sale}
+          salePercent={product.sale_percent}
+          soldOut={soldOut}
+          className="absolute left-3 top-3"
+        />
 
         <WishlistButton productId={product.id} compact className="absolute right-3 top-3 z-20" />
 
         <ProductCardActions
           productHref={`/products/${product.slug}`}
           onAddToCart={handleAddToCart}
-          addToCartLabel={isAdded ? "დამატებულია" : "კალათაში"}
+          addToCartLabel={soldOut ? "არ არის ხელმისაწვდომი" : isAdded ? "დამატებულია" : "კალათაში"}
+          disableAddToCart={soldOut}
         />
       </div>
 

@@ -41,9 +41,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "წვდომა აკრძალულია." }, { status: 403 });
   }
 
-  const shouldSendConfirmation = order.status !== "paid" && !order.paid_at;
+  const finalized = await repository.finalizePaidOrder(order.id);
+  if (!finalized.ok) {
+    await repository.log("warn", "mock_paid_stock_unavailable", {
+      orderId: order.id,
+      reason: finalized.reason,
+      productName: finalized.productName,
+    });
 
-  await repository.markOrderPaid(order.id);
+    return NextResponse.json(
+      {
+        error: finalized.reason === "sold_out" ? "პროდუქტი აღარ არის ხელმისაწვდომი" : "მარაგი აღარ არის საკმარისი",
+      },
+      { status: 409 },
+    );
+  }
+
   await repository.insertPaymentEvent({
     provider: "unipay",
     event_id: `mock_success:${order.id}`,
@@ -56,8 +69,8 @@ export async function POST(request: Request) {
     },
   });
 
-  if (shouldSendConfirmation) {
-    await sendOrderConfirmationNotification(repository, order);
+  if (!finalized.alreadyFinalized && finalized.order) {
+    await sendOrderConfirmationNotification(repository, finalized.order);
   }
 
   return NextResponse.json({

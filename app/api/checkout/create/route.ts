@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
 import { env } from "@/lib/env";
 import { createUniPayCheckoutSession } from "@/lib/payments/unipay-client";
+import { getStockValidationMessage } from "@/lib/stock";
 import { checkoutCreateSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -50,10 +51,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "კალათაში არსებული პროდუქტი ვერ მოიძებნა" }, { status: 400 });
       }
 
-      if (product.stock < item.qty) {
+      const stockMessage = getStockValidationMessage(product.stock, item.qty);
+      if (stockMessage) {
         return NextResponse.json(
           {
-            error: `${product.name_ka}-სთვის საკმარისი მარაგი არ არის`,
+            error: stockMessage,
           },
           { status: 400 },
         );

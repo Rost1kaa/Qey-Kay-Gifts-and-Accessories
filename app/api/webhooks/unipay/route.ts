@@ -110,12 +110,29 @@ export async function POST(request: Request) {
       : eventType === "payment.failed"
         ? "failed"
         : mapUniPayStatus(typeof payload.status === "string" ? payload.status : undefined);
-  const shouldSendConfirmation = nextStatus === "paid" && order.status !== "paid" && !order.paid_at;
 
   if (nextStatus === "paid") {
-    await repository.markOrderPaid(order.id);
-    if (shouldSendConfirmation) {
-      await sendOrderConfirmationNotification(repository, order);
+    const finalized = await repository.finalizePaidOrder(order.id);
+
+    if (!finalized.ok) {
+      await repository.log("warn", "unipay_paid_stock_unavailable", {
+        orderId: order.id,
+        invoiceId,
+        eventId,
+        reason: finalized.reason,
+        productName: finalized.productName,
+      });
+
+      return NextResponse.json(
+        {
+          error: finalized.reason === "sold_out" ? "პროდუქტი აღარ არის ხელმისაწვდომი" : "მარაგი აღარ არის საკმარისი",
+        },
+        { status: 409 },
+      );
+    }
+
+    if (!finalized.alreadyFinalized && finalized.order) {
+      await sendOrderConfirmationNotification(repository, finalized.order);
     }
   } else if (nextStatus === "canceled") {
     await repository.updateOrderStatus(order.id, "canceled");

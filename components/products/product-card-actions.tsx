@@ -10,6 +10,7 @@ interface ProductCardActionsProps {
   onAddToCart: () => void;
   className?: string;
   addToCartLabel?: string;
+  disableAddToCart?: boolean;
 }
 
 export function ProductCardActions({
@@ -17,6 +18,7 @@ export function ProductCardActions({
   onAddToCart,
   className,
   addToCartLabel = "კალათაში",
+  disableAddToCart = false,
 }: ProductCardActionsProps) {
   return (
     <div className={cn("pointer-events-none absolute inset-0 z-10", className)}>
@@ -28,6 +30,7 @@ export function ProductCardActions({
             icon={<ShoppingBag className="h-5 w-5" strokeWidth={1.9} />}
             label={addToCartLabel}
             onClick={onAddToCart}
+            disabled={disableAddToCart}
           />
           <IconLabelButton
             icon={<Eye className="h-5 w-5" strokeWidth={1.9} />}

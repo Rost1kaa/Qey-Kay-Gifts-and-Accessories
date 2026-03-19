@@ -14,6 +14,7 @@ import { SITE_FULL_NAME } from "@/lib/brand";
 import { getProductBySlugSafe } from "@/lib/data/getProductBySlug";
 import { getCatalogProductById, getCatalogProducts, type ProductWithPrimaryImage } from "@/lib/data/products";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
+import { isSoldOut } from "@/lib/stock";
 import type { ProductWithImages } from "@/lib/types";
 import { getDiscountedPrice } from "@/lib/product-pricing";
 import { formatGel } from "@/lib/utils";
@@ -189,6 +190,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const discountedPrice = getDiscountedPrice(price, product.sale_percent, product.is_sale);
   const description = product.description_ka?.trim() || "პროდუქტის აღწერა მალე დაემატება.";
   const stock = Number.isFinite(Number(product.stock)) ? Number(product.stock) : 0;
+  const soldOut = isSoldOut(stock);
 
   return (
     <div className="space-y-14">
@@ -210,7 +212,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
           </p>
           <h1 className="font-editorial text-5xl text-black">{product.name_ka}</h1>
 
-          <ProductBadges isNew={product.is_new} isSale={product.is_sale} salePercent={product.sale_percent} />
+          <ProductBadges
+            isNew={product.is_new}
+            isSale={product.is_sale}
+            salePercent={product.sale_percent}
+            soldOut={soldOut}
+          />
 
           {discountedPrice ? (
             <div className="space-y-1">
@@ -234,6 +241,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                 priceGel: discountedPrice ?? price,
                 imageUrl: primaryImageUrl,
               }}
+              disabled={soldOut}
+              disabledLabel="არ არის ხელმისაწვდომი"
             />
             <WishlistButton productId={product.id} />
             <AppLink href="/cart" variant="outline" tone="light">
