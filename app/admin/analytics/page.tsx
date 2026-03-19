@@ -1,19 +1,43 @@
+import { unstable_noStore as noStore } from "next/cache";
 import { ExternalLink } from "lucide-react";
 
 import { AdminNav } from "@/components/admin/admin-nav";
 import { AppLink } from "@/components/ui/AppLink";
 import { getRepository } from "@/lib/data/repository";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function AdminAnalyticsPage() {
+  noStore();
+
   const repository = getRepository();
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const gaLink = "https://analytics.google.com/analytics/web/";
+  const analyticsWindowDays = 7;
+  const analyticsLimit = 10;
 
-  const [dailyViews, topPaths, topProducts] = await Promise.all([
-    repository.listDailyPageViews(7),
-    repository.listTopPaths(7, 10),
-    repository.listTopProductPages(7, 10),
+  const [dailyViewsResult, topPathsResult, topProductsResult] = await Promise.allSettled([
+    repository.listDailyPageViews(analyticsWindowDays),
+    repository.listTopPaths(analyticsWindowDays, analyticsLimit),
+    repository.listTopProductPages(analyticsWindowDays, analyticsLimit),
   ]);
+
+  const dailyViews = dailyViewsResult.status === "fulfilled" ? dailyViewsResult.value : [];
+  const topPaths = topPathsResult.status === "fulfilled" ? topPathsResult.value : [];
+  const topProducts = topProductsResult.status === "fulfilled" ? topProductsResult.value : [];
+  const analyticsError =
+    dailyViewsResult.status === "rejected" ||
+    topPathsResult.status === "rejected" ||
+    topProductsResult.status === "rejected";
+
+  if (analyticsError) {
+    console.error("Failed to load admin analytics data", {
+      dailyViewsError: dailyViewsResult.status === "rejected" ? dailyViewsResult.reason : null,
+      topPathsError: topPathsResult.status === "rejected" ? topPathsResult.reason : null,
+      topProductsError: topProductsResult.status === "rejected" ? topProductsResult.reason : null,
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -40,6 +64,11 @@ export default async function AdminAnalyticsPage() {
           <ExternalLink size={16} />
           Google Analytics გახსნა
         </AppLink>
+        {analyticsError ? (
+          <p className="mt-4 text-sm text-amber-700">
+            ანალიტიკის ნაწილის ჩატვირთვა ვერ მოხერხდა. სცადე გვერდის თავიდან გახსნა.
+          </p>
+        ) : null}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
