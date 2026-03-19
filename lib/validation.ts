@@ -122,3 +122,10 @@ export const reviewModerationSchema = z.object({
   body: z.string().trim().min(8).max(1000).optional(),
   rating: z.number().int().min(1).max(5).optional(),
 });
+
+export const contactFormSchema = z.object({
+  firstName: z.string().trim().min(2, "სახელი სავალდებულოა."),
+  lastName: z.string().trim().min(2, "გვარი სავალდებულოა."),
+  email: z.string().trim().email("ელფოსტა არასწორია."),
+  message: z.string().trim().min(8, "ტექსტი სავალდებულოა.").max(2000, "ტექსტი ძალიან გრძელია."),
+});

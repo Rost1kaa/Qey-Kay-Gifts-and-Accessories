@@ -5,8 +5,6 @@ import { HeroRotatingBlock } from "@/components/home/HeroRotatingBlock";
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
 import { HomeProductsCarousel } from "@/components/products/home-products-carousel";
 import { AppLink } from "@/components/ui/AppLink";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { MouseParallax } from "@/components/ui/MouseParallax";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SectionDivider } from "@/components/ui/SectionDivider";
@@ -184,25 +182,6 @@ export default async function HomePage() {
 
       <ScrollReveal>
         <TestimonialsCarousel />
-      </ScrollReveal>
-
-      <SectionDivider />
-
-      <ScrollReveal>
-        <section className="border border-neutral-200 bg-neutral-50 px-6 py-14 text-center">
-          <p className="text-base text-neutral-600">სიახლეები</p>
-          <h2 className="mt-3 font-sans text-4xl text-black">ახალი კოლექციები პირდაპირ ელფოსტაზე</h2>
-          <p className="mx-auto mt-3 max-w-xl text-base text-neutral-600">
-            გამოიწერე სიახლეები, სტილის ინსპირაცია და დახურული შეთავაზებები.
-          </p>
-
-          <form className="mx-auto mt-8 flex w-full max-w-xl flex-col gap-3 sm:flex-row">
-            <Input type="email" required placeholder="შეიყვანე ელფოსტა" />
-            <Button type="submit" variant="primary" className="premium-fill">
-              გამოწერა
-            </Button>
-          </form>
-        </section>
       </ScrollReveal>
     </div>
   );

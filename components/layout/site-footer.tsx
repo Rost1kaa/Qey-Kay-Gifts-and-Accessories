@@ -12,26 +12,26 @@ export function SiteFooter() {
           <div className="space-y-4">
             <h3 className="text-2xl text-black">Qey</h3>
             <p className="text-base leading-7 text-neutral-600">
-              ქეი შეიქმნა 2020 წელს, რათა ადამიანების ყოველდღიურობა უფრო ლამაზი და განსაკუთრებული გახდეს.
+              კომპანია ქეი შეიქმნა 2020 წელს, რადგან გავალამაზოთ ადამიანების ყოველდღიურობა.
             </p>
-            <ul className="space-y-3 text-base text-neutral-600">
-              <li>ტელეფონი: 599 551 441</li>
-              <li>ელფოსტა: qetigogichadze@yahoo.com</li>
-              <li>ვმუშაობთ 24/7</li>
-            </ul>
           </div>
 
           <div>
-            <h4 className="footer-heading text-base text-black">ნავიგაცია</h4>
+            <h4 className="footer-heading text-base text-black">პირობები</h4>
             <ul className="mt-4 space-y-3 text-base text-neutral-600">
               <li>
-                <AppLink href="/" className="no-underline hover:text-black">
-                  საწყისი
+                <AppLink href="/about" className="no-underline hover:text-black">
+                  ჩვენს შესახებ
                 </AppLink>
               </li>
               <li>
-                <AppLink href="/products" className="no-underline hover:text-black">
-                  პროდუქტები
+                <AppLink href="/terms" className="no-underline hover:text-black">
+                  ვადები და პირობები
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/privacy-policy" className="no-underline hover:text-black">
+                  კონფიდენციალურობის პოლიტიკა
                 </AppLink>
               </li>
             </ul>
@@ -59,33 +59,12 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h4 className="footer-heading text-base text-black">პირობები</h4>
+            <h4 className="footer-heading text-base text-black">კონტაქტი</h4>
             <ul className="mt-4 space-y-3 text-base text-neutral-600">
-              <li>
-                <AppLink href="/terms" className="no-underline hover:text-black">
-                  წესები და პირობები
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/warranty" className="no-underline hover:text-black">
-                  საგარანტიო პირობები
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/delivery" className="no-underline hover:text-black">
-                  მიწოდება და გადახდა
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/faq" className="no-underline hover:text-black">
-                  ხშირად დასმული კითხვები
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/privacy" className="no-underline hover:text-black">
-                  კონფიდენციალურობის პოლიტიკა
-                </AppLink>
-              </li>
+              <li>თბილისი, საქართველო</li>
+              <li>qetigogichadze@yahoo.com</li>
+              <li>+995 599 551 441</li>
+              <li>ვმუშაობთ 24/7</li>
             </ul>
           </div>
         </div>

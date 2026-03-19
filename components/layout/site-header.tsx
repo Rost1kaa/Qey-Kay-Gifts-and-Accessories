@@ -286,7 +286,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
             })}
 
             <li>
-              <AppLink href="/#contact" className="no-underline hover:text-neutral-600">
+              <AppLink href="/contact" className="no-underline hover:text-neutral-600">
                 კონტაქტი
               </AppLink>
             </li>
@@ -379,7 +379,7 @@ export function SiteHeader({ categories, accountHref, accountLabel, isAdmin }: S
               })}
 
               <li>
-                <AppLink href="/#contact" className="block rounded-lg px-3 py-2 text-base no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
+                <AppLink href="/contact" className="block rounded-lg px-3 py-2 text-base no-underline hover:bg-neutral-50" onClick={() => setIsMobileOpen(false)}>
                   კონტაქტი
                 </AppLink>
               </li>
