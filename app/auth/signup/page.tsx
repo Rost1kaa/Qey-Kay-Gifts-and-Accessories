@@ -9,7 +9,7 @@ export default function SignupPage() {
         <p className="text-sm text-[#555555]">
           შექმენი პირადი კაბინეტი, რომ შეკვეთები სწრაფად და უსაფრთხოდ მართო.
         </p>
-        <p className="text-sm text-[#555555]">რეგისტრაციისთვის აუცილებელია: სახელი და გვარი, მისამართი, იმეილი.</p>
+        <p className="text-sm text-[#555555]">რეგისტრაციისთვის აუცილებელია: სახელი, გვარი, იმეილი და პაროლი.</p>
       </div>
 
       <AuthForm mode="signup" />

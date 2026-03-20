@@ -89,7 +89,8 @@ export const loginSchema = z.object({
 });
 
 export const signupSchema = loginSchema.extend({
-  fullName: z.string().min(2).max(120).optional(),
+  firstName: z.string().trim().min(2, "სახელი სავალდებულოა.").max(60),
+  lastName: z.string().trim().min(2, "გვარი სავალდებულოა.").max(60),
 });
 
 export const profileUpdateSchema = z.object({

@@ -100,7 +100,7 @@ export function ContactForm() {
 
       <label className="block space-y-1 text-sm text-[#111111]">
         <span>ელფოსტა</span>
-        <Input type="email" {...form.register("email")} placeholder="მაგ: qetigogichadze@yahoo.com" />
+        <Input type="email" {...form.register("email")} placeholder="მაგ: contact@qey.ge" />
         {errors.email ? <p className="text-sm text-red-700">{errors.email.message}</p> : null}
       </label>
 

@@ -1,4 +1,5 @@
-﻿import { NextResponse } from "next/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
+import { NextResponse } from "next/server";
 
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -37,11 +38,24 @@ export async function GET(request: Request) {
     return buildLoginRedirect(requestUrl, "supabase_not_configured");
   }
 
-  const code = requestUrl.searchParams.get("code");
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const tokenHash = requestUrl.searchParams.get("token_hash");
+  const authType = requestUrl.searchParams.get("type");
+
+  if (tokenHash && authType) {
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: authType as EmailOtpType,
+    });
     if (error) {
-      return buildLoginRedirect(requestUrl, "oauth_exchange_failed");
+      return buildLoginRedirect(requestUrl, "email_verification_failed");
+    }
+  } else {
+    const code = requestUrl.searchParams.get("code");
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) {
+        return buildLoginRedirect(requestUrl, "oauth_exchange_failed");
+      }
     }
   }
 

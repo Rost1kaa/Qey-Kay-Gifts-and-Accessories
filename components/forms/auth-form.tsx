@@ -31,6 +31,17 @@ type LoginValues = z.infer<typeof loginSchema>;
 type SignupValues = z.infer<typeof signupSchema>;
 type Values = LoginValues & Partial<SignupValues>;
 
+function getAuthOrigin() {
+  const origin = typeof window !== "undefined" ? window.location.origin : publicEnv.NEXT_PUBLIC_SITE_URL;
+  return origin.replace(/\/$/, "");
+}
+
+function getAuthCallbackUrl(nextPath = "/account") {
+  const callbackUrl = new URL("/auth/callback", getAuthOrigin());
+  callbackUrl.searchParams.set("next", nextPath);
+  return callbackUrl.toString();
+}
+
 function GoogleIcon() {
   return (
     <span className="inline-flex h-5 w-5 items-center justify-center" aria-hidden="true">
@@ -72,7 +83,8 @@ export function AuthForm({ mode }: AuthFormProps) {
     defaultValues: {
       email: "",
       password: "",
-      fullName: "",
+      firstName: "",
+      lastName: "",
     },
   });
 
@@ -137,15 +149,16 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      const emailRedirectOrigin =
-        typeof window !== "undefined" ? window.location.origin : publicEnv.NEXT_PUBLIC_SITE_URL;
+      const fullName = [values.firstName?.trim(), values.lastName?.trim()].filter(Boolean).join(" ");
       const { error } = await client.auth.signUp({
         email: values.email,
         password: values.password,
         options: {
-          emailRedirectTo: `${emailRedirectOrigin}/auth/login`,
+          emailRedirectTo: getAuthCallbackUrl("/account"),
           data: {
-            full_name: values.fullName,
+            full_name: fullName,
+            first_name: values.firstName?.trim(),
+            last_name: values.lastName?.trim(),
           },
         },
       });
@@ -177,12 +190,10 @@ export function AuthForm({ mode }: AuthFormProps) {
     setIsGoogleSubmitting(true);
     try {
       const client = createSupabaseBrowserClient();
-      const redirectOrigin =
-        typeof window !== "undefined" ? window.location.origin : publicEnv.NEXT_PUBLIC_SITE_URL;
       const { error } = await client.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${redirectOrigin}/auth/callback`,
+          redirectTo: getAuthCallbackUrl("/account"),
         },
       });
 
@@ -198,15 +209,17 @@ export function AuthForm({ mode }: AuthFormProps) {
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 border border-[#ececec] bg-white p-6 sm:p-7">
       {mode === "signup" ? (
         <>
-          <label className="block space-y-1 text-sm text-[#111111]">
-            <span>სახელი / გვარი</span>
-            <Input {...form.register("fullName")} placeholder="შეიყვანე სახელი და გვარი" />
-          </label>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block space-y-1 text-sm text-[#111111]">
+              <span>სახელი</span>
+              <Input {...form.register("firstName")} placeholder="შეიყვანე სახელი" autoComplete="given-name" />
+            </label>
 
-          <label className="block space-y-1 text-sm text-[#111111]">
-            <span>მისამართი</span>
-            <Input name="address" placeholder="შეიყვანე მისამართი" autoComplete="street-address" />
-          </label>
+            <label className="block space-y-1 text-sm text-[#111111]">
+              <span>გვარი</span>
+              <Input {...form.register("lastName")} placeholder="შეიყვანე გვარი" autoComplete="family-name" />
+            </label>
+          </div>
         </>
       ) : null}
 
