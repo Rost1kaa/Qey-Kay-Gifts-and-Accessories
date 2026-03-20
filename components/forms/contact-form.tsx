@@ -66,14 +66,14 @@ export function ContactForm() {
       const payload = (await response.json().catch(() => ({}))) as ContactResponse;
 
       if (!response.ok || !payload.success) {
-        throw new Error(payload.error || "შეტყობინების გაგზავნა ვერ მოხერხდა.");
+        throw new Error(payload.error || "დაფიქსირდა შეცდომა, სცადეთ თავიდან");
       }
 
       form.reset();
       resetCaptcha();
       setSuccessMessage(payload.message || "შეტყობინება წარმატებით გაიგზავნა");
     } catch (error) {
-      setServerError(error instanceof Error ? error.message : "შეტყობინების გაგზავნა ვერ მოხერხდა.");
+      setServerError(error instanceof Error ? error.message : "დაფიქსირდა შეცდომა, სცადეთ თავიდან");
       resetCaptcha();
     }
   }
@@ -83,7 +83,7 @@ export function ContactForm() {
   } = form;
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 border border-neutral-200 bg-white p-6 sm:p-7">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block space-y-1 text-sm text-[#111111]">
           <span>სახელი</span>
@@ -134,7 +134,7 @@ export function ContactForm() {
       {serverError ? <p className="text-sm text-red-700">{serverError}</p> : null}
       {successMessage ? <p className="text-sm text-emerald-700">{successMessage}</p> : null}
 
-      <Button type="submit" variant="primary" disabled={isSubmitting} className="uppercase tracking-[0.12em]">
+      <Button type="submit" variant="primary" disabled={isSubmitting} className="w-full uppercase tracking-[0.12em] sm:w-auto">
         {isSubmitting ? "იტვირთება..." : "გაგზავნა"}
       </Button>
     </form>

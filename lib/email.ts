@@ -26,6 +26,13 @@ export interface SendOrderStatusEmailInput {
   fulfillmentStatus: FulfillmentStatus;
 }
 
+export interface SendContactFormEmailInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  message: string;
+}
+
 export interface EmailSendResult {
   sent: boolean;
   skipped: boolean;
@@ -43,6 +50,8 @@ interface StatusEmailContent {
   statusLabel: string;
   message: string;
 }
+
+const CONTACT_FORM_EMAIL = "contact@qey.ge";
 
 const statusEmailContentMap: Record<FulfillmentStatus, StatusEmailContent> = {
   new: {
@@ -329,4 +338,129 @@ export async function sendOrderStatusEmail(input: SendOrderStatusEmailInput) {
       closing,
     ].join("\n"),
   });
+}
+
+export async function sendContactFormEmail(input: SendContactFormEmailInput): Promise<EmailSendResult> {
+  const activeTransporter = getTransporter();
+
+  if (!activeTransporter) {
+    console.warn("Contact form email skipped because SMTP configuration is incomplete.");
+    return {
+      sent: false,
+      skipped: true,
+      reason: "missing_config",
+    };
+  }
+
+  const html = `
+    <!doctype html>
+    <html lang="ka">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>ახალი შეტყობინება კონტაქტის ფორმიდან</title>
+      </head>
+      <body style="margin: 0; padding: 24px 12px; background: #f5f5f5; font-family: Arial, sans-serif; color: #111111;">
+        <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" style="border-collapse: collapse;">
+          <tr>
+            <td align="center">
+              <table
+                role="presentation"
+                width="100%"
+                cellPadding="0"
+                cellSpacing="0"
+                style="max-width: 640px; border-collapse: collapse; background: #ffffff; border: 1px solid #e8e8e8;"
+              >
+                <tr>
+                  <td style="padding: 32px;">
+                    <p style="margin: 0 0 10px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #777777;">
+                      Qey
+                    </p>
+                    <h1 style="margin: 0 0 24px; font-size: 28px; line-height: 1.2; color: #111111;">
+                      ახალი შეტყობინება კონტაქტის ფორმიდან
+                    </h1>
+                    <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" style="border-collapse: collapse;">
+                      <tr>
+                        <td style="padding: 0 0 12px; font-size: 14px; color: #555555;">სახელი</td>
+                        <td style="padding: 0 0 12px; font-size: 14px; text-align: right; color: #111111; font-weight: 600;">
+                          ${escapeHtml(input.firstName)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 0 0 12px; font-size: 14px; color: #555555;">გვარი</td>
+                        <td style="padding: 0 0 12px; font-size: 14px; text-align: right; color: #111111; font-weight: 600;">
+                          ${escapeHtml(input.lastName)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 0 0 12px; font-size: 14px; color: #555555;">ელფოსტა</td>
+                        <td style="padding: 0 0 12px; font-size: 14px; text-align: right; color: #111111; font-weight: 600;">
+                          ${escapeHtml(input.email)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colSpan="2" style="padding: 20px 0 10px; font-size: 14px; color: #555555;">ტექსტი</td>
+                      </tr>
+                      <tr>
+                        <td colSpan="2" style="padding: 16px; background: #fafafa; border: 1px solid #ececec; font-size: 15px; line-height: 1.8; color: #111111;">
+                          ${escapeHtml(input.message).replaceAll("\n", "<br />")}
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+  `;
+
+  const text = [
+    "ახალი შეტყობინება კონტაქტის ფორმიდან",
+    "",
+    `სახელი: ${input.firstName}`,
+    `გვარი: ${input.lastName}`,
+    `ელფოსტა: ${input.email}`,
+    "",
+    "ტექსტი:",
+    input.message,
+  ].join("\n");
+
+  async function sendWithFrom(address: string) {
+    return activeTransporter.sendMail({
+      from: {
+        name: env.SMTP_FROM_NAME,
+        address,
+      },
+      to: CONTACT_FORM_EMAIL,
+      subject: "ახალი შეტყობინება კონტაქტის ფორმიდან",
+      html,
+      text,
+      replyTo: input.email,
+    });
+  }
+
+  try {
+    const info = await sendWithFrom(CONTACT_FORM_EMAIL);
+    return {
+      sent: true,
+      skipped: false,
+      messageId: info.messageId,
+    };
+  } catch (primaryError) {
+    if (env.SMTP_FROM_EMAIL === CONTACT_FORM_EMAIL) {
+      throw primaryError;
+    }
+
+    console.warn("Contact form alias sender failed, retrying with default sender.", primaryError);
+
+    const fallbackInfo = await sendWithFrom(env.SMTP_FROM_EMAIL);
+    return {
+      sent: true,
+      skipped: false,
+      messageId: fallbackInfo.messageId,
+    };
+  }
 }

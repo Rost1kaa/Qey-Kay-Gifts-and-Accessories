@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { sendContactFormEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { contactFormSchema } from "@/lib/validation";
 
@@ -55,12 +56,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: "CAPTCHA ვერიფიკაცია ვერ შესრულდა." }, { status: 400 });
   }
 
-  console.log("Contact form submission", {
-    firstName: parsed.data.firstName,
-    lastName: parsed.data.lastName,
-    email: parsed.data.email,
-    message: parsed.data.message,
-  });
+  try {
+    const result = await sendContactFormEmail({
+      firstName: parsed.data.firstName,
+      lastName: parsed.data.lastName,
+      email: parsed.data.email,
+      message: parsed.data.message,
+    });
+
+    if (!result.sent) {
+      console.error("Contact form email was not sent", { reason: result.reason });
+      return NextResponse.json({ success: false, error: "დაფიქსირდა შეცდომა, სცადეთ თავიდან" }, { status: 500 });
+    }
+  } catch (error) {
+    console.error("Contact form email send failed", error);
+    return NextResponse.json({ success: false, error: "დაფიქსირდა შეცდომა, სცადეთ თავიდან" }, { status: 500 });
+  }
 
   return NextResponse.json({
     success: true,
