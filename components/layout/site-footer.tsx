@@ -10,7 +10,7 @@ export function SiteFooter() {
       <div className="mx-auto w-full max-w-[1440px] px-5 py-16 sm:px-8 lg:px-12">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
-            <h3 className="text-2xl text-black">Qey</h3>
+            <h3 className="text-2xl text-black">ქეი</h3>
             <p className="text-base leading-7 text-neutral-600">
               კომპანია ქეი შეიქმნა 2020 წელს, რადგან გავალამაზოთ ადამიანების ყოველდღიურობა.
             </p>
