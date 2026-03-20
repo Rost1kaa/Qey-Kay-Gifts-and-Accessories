@@ -46,6 +46,11 @@ interface EmailContent {
   text: string;
 }
 
+interface DeliverEmailOptions {
+  fromAddress?: string;
+  replyTo?: string;
+}
+
 interface StatusEmailContent {
   statusLabel: string;
   message: string;
@@ -78,13 +83,21 @@ const statusEmailContentMap: Record<FulfillmentStatus, StatusEmailContent> = {
 
 let transporter: nodemailer.Transporter | null = null;
 
+function hasAnySmtpConfig() {
+  return Boolean(env.SMTP_HOST || env.SMTP_USER || env.SMTP_PASS);
+}
+
 function isSmtpConfigured() {
   return Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 }
 
 function getTransporter() {
-  if (!isSmtpConfigured()) {
+  if (!hasAnySmtpConfig()) {
     return null;
+  }
+
+  if (!isSmtpConfigured()) {
+    throw new Error("SMTP configuration is incomplete. Set SMTP_HOST, SMTP_USER, and SMTP_PASS.");
   }
 
   if (!transporter) {
@@ -100,6 +113,14 @@ function getTransporter() {
   }
 
   return transporter;
+}
+
+function getOrdersFromAddress() {
+  return env.SMTP_FROM_ORDERS || env.SMTP_FROM_EMAIL;
+}
+
+function getContactFromAddress() {
+  return env.SMTP_FROM_CONTACT || env.SMTP_FROM_EMAIL;
 }
 
 function formatGel(amount: number) {
@@ -246,7 +267,27 @@ function buildOrderSummary(orderId: string, items: OrderEmailItem[], totalGel: n
   `;
 }
 
-async function deliverEmail(to: string, content: EmailContent): Promise<EmailSendResult> {
+async function sendWithTransporter(
+  activeTransporter: nodemailer.Transporter,
+  to: string,
+  content: EmailContent,
+  fromAddress: string,
+  replyTo?: string,
+) {
+  return activeTransporter.sendMail({
+    from: {
+      name: env.SMTP_FROM_NAME,
+      address: fromAddress,
+    },
+    to,
+    subject: content.subject,
+    html: content.html,
+    text: content.text,
+    replyTo,
+  });
+}
+
+async function deliverEmail(to: string, content: EmailContent, options: DeliverEmailOptions = {}): Promise<EmailSendResult> {
   const normalizedRecipient = to.trim();
   if (!normalizedRecipient) {
     return {
@@ -266,22 +307,43 @@ async function deliverEmail(to: string, content: EmailContent): Promise<EmailSen
     };
   }
 
-  const info = await activeTransporter.sendMail({
-    from: {
-      name: env.SMTP_FROM_NAME,
-      address: env.SMTP_FROM_EMAIL,
-    },
-    to: normalizedRecipient,
-    subject: content.subject,
-    html: content.html,
-    text: content.text,
-  });
+  const primaryFromAddress = options.fromAddress?.trim() || env.SMTP_FROM_EMAIL;
 
-  return {
-    sent: true,
-    skipped: false,
-    messageId: info.messageId,
-  };
+  try {
+    const info = await sendWithTransporter(
+      activeTransporter,
+      normalizedRecipient,
+      content,
+      primaryFromAddress,
+      options.replyTo,
+    );
+
+    return {
+      sent: true,
+      skipped: false,
+      messageId: info.messageId,
+    };
+  } catch (primaryError) {
+    if (primaryFromAddress === env.SMTP_FROM_EMAIL) {
+      throw primaryError;
+    }
+
+    console.warn("Alias sender failed, retrying with default SMTP_FROM_EMAIL.", primaryError);
+
+    const fallbackInfo = await sendWithTransporter(
+      activeTransporter,
+      normalizedRecipient,
+      content,
+      env.SMTP_FROM_EMAIL,
+      options.replyTo,
+    );
+
+    return {
+      sent: true,
+      skipped: false,
+      messageId: fallbackInfo.messageId,
+    };
+  }
 }
 
 export function getOrderStatusEmailContent(status: FulfillmentStatus) {
@@ -290,28 +352,34 @@ export function getOrderStatusEmailContent(status: FulfillmentStatus) {
 
 export async function sendOrderConfirmationEmail(input: SendOrderConfirmationEmailInput) {
   const statusLabel = "შეკვეთა მიღებულია";
-  const intro = "თქვენი შეკვეთა წარმატებით დადასტურდა. შეკვეთა მიღებულია და დამუშავდება უახლოეს პერიოდში.";
+  const intro =
+    "თქვენი შეკვეთა წარმატებით დადასტურდა. შეკვეთა მიღებულია და დამუშავდება უახლოეს პერიოდში.";
   const summary = buildOrderSummary(input.orderId, input.items, input.totalGel, statusLabel);
-  const closing = "გმადლობთ, რომ აირჩიეთ Qey. საჭიროების შემთხვევაში მალე დაგიკავშირდებით.";
+  const closing =
+    "გმადლობთ, რომ აირჩიეთ Qey. საჭიროების შემთხვევაში მალე დაგიკავშირდებით.";
 
-  return deliverEmail(input.to, {
-    subject: "შეკვეთა დადასტურდა – Qey",
-    html: renderLayout("მადლობა თქვენი შეკვეთისთვის", intro, "შეკვეთის დეტალები", summary, closing),
-    text: [
-      "მადლობა თქვენი შეკვეთისთვის",
-      "",
-      "თქვენი შეკვეთა წარმატებით დადასტურდა.",
-      `შეკვეთის ნომერი: #${formatOrderCode(input.orderId)}`,
-      `სტატუსი: ${statusLabel}`,
-      "",
-      "პროდუქტები:",
-      ...input.items.map((item) => `- ${item.name} x ${item.quantity} — ${formatGel(item.unitPriceGel * item.quantity)}`),
-      "",
-      `ჯამური თანხა: ${formatGel(input.totalGel)}`,
-      "",
-      closing,
-    ].join("\n"),
-  });
+  return deliverEmail(
+    input.to,
+    {
+      subject: "შეკვეთა დადასტურდა – Qey",
+      html: renderLayout("მადლობა თქვენი შეკვეთისთვის", intro, "შეკვეთის დეტალები", summary, closing),
+      text: [
+        "მადლობა თქვენი შეკვეთისთვის",
+        "",
+        "თქვენი შეკვეთა წარმატებით დადასტურდა.",
+        `შეკვეთის ნომერი: #${formatOrderCode(input.orderId)}`,
+        `სტატუსი: ${statusLabel}`,
+        "",
+        "პროდუქტები:",
+        ...input.items.map((item) => `- ${item.name} x ${item.quantity} — ${formatGel(item.unitPriceGel * item.quantity)}`),
+        "",
+        `ჯამური თანხა: ${formatGel(input.totalGel)}`,
+        "",
+        closing,
+      ].join("\n"),
+    },
+    { fromAddress: getOrdersFromAddress() },
+  );
 }
 
 export async function sendOrderStatusEmail(input: SendOrderStatusEmailInput) {
@@ -320,38 +388,31 @@ export async function sendOrderStatusEmail(input: SendOrderStatusEmailInput) {
   const summary = buildOrderSummary(input.orderId, input.items, input.totalGel, statusContent.statusLabel);
   const closing = "გმადლობთ, რომ სარგებლობთ Qey-ით.";
 
-  return deliverEmail(input.to, {
-    subject: "თქვენი შეკვეთის სტატუსი განახლდა – Qey",
-    html: renderLayout("შეკვეთის განახლება", intro, "განახლებული ინფორმაცია", summary, closing),
-    text: [
-      "თქვენი შეკვეთის სტატუსი განახლდა",
-      "",
-      statusContent.message,
-      `შეკვეთის ნომერი: #${formatOrderCode(input.orderId)}`,
-      `სტატუსი: ${statusContent.statusLabel}`,
-      "",
-      "პროდუქტები:",
-      ...input.items.map((item) => `- ${item.name} x ${item.quantity} — ${formatGel(item.unitPriceGel * item.quantity)}`),
-      "",
-      `ჯამური თანხა: ${formatGel(input.totalGel)}`,
-      "",
-      closing,
-    ].join("\n"),
-  });
+  return deliverEmail(
+    input.to,
+    {
+      subject: "თქვენი შეკვეთის სტატუსი განახლდა – Qey",
+      html: renderLayout("შეკვეთის განახლება", intro, "განახლებული ინფორმაცია", summary, closing),
+      text: [
+        "თქვენი შეკვეთის სტატუსი განახლდა",
+        "",
+        statusContent.message,
+        `შეკვეთის ნომერი: #${formatOrderCode(input.orderId)}`,
+        `სტატუსი: ${statusContent.statusLabel}`,
+        "",
+        "პროდუქტები:",
+        ...input.items.map((item) => `- ${item.name} x ${item.quantity} — ${formatGel(item.unitPriceGel * item.quantity)}`),
+        "",
+        `ჯამური თანხა: ${formatGel(input.totalGel)}`,
+        "",
+        closing,
+      ].join("\n"),
+    },
+    { fromAddress: getOrdersFromAddress() },
+  );
 }
 
 export async function sendContactFormEmail(input: SendContactFormEmailInput): Promise<EmailSendResult> {
-  const activeTransporter = getTransporter();
-
-  if (!activeTransporter) {
-    console.warn("Contact form email skipped because SMTP configuration is incomplete.");
-    return {
-      sent: false,
-      skipped: true,
-      reason: "missing_config",
-    };
-  }
-
   const html = `
     <!doctype html>
     <html lang="ka">
@@ -428,39 +489,16 @@ export async function sendContactFormEmail(input: SendContactFormEmailInput): Pr
     input.message,
   ].join("\n");
 
-  async function sendWithFrom(address: string) {
-    return activeTransporter.sendMail({
-      from: {
-        name: env.SMTP_FROM_NAME,
-        address,
-      },
-      to: CONTACT_FORM_EMAIL,
+  return deliverEmail(
+    CONTACT_FORM_EMAIL,
+    {
       subject: "ახალი შეტყობინება კონტაქტის ფორმიდან",
       html,
       text,
+    },
+    {
+      fromAddress: getContactFromAddress(),
       replyTo: input.email,
-    });
-  }
-
-  try {
-    const info = await sendWithFrom(CONTACT_FORM_EMAIL);
-    return {
-      sent: true,
-      skipped: false,
-      messageId: info.messageId,
-    };
-  } catch (primaryError) {
-    if (env.SMTP_FROM_EMAIL === CONTACT_FORM_EMAIL) {
-      throw primaryError;
-    }
-
-    console.warn("Contact form alias sender failed, retrying with default sender.", primaryError);
-
-    const fallbackInfo = await sendWithFrom(env.SMTP_FROM_EMAIL);
-    return {
-      sent: true,
-      skipped: false,
-      messageId: fallbackInfo.messageId,
-    };
-  }
+    },
+  );
 }

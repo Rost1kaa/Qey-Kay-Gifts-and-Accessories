@@ -37,6 +37,8 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   SMTP_FROM_EMAIL: z.string().email().default("support@qey.ge"),
   SMTP_FROM_NAME: z.string().default("Qey"),
+  SMTP_FROM_ORDERS: z.string().email().optional(),
+  SMTP_FROM_CONTACT: z.string().email().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
