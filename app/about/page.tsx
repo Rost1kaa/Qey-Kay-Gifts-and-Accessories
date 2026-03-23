@@ -20,7 +20,7 @@ export default function AboutPage() {
 
         <div className="space-y-4 text-base leading-8 text-neutral-600">
           <p>
-            <span className="text-black">საგარემო სახელი/გვარი:</span> ქეთევან გოგიჩაძე
+            <span className="text-black">საფირმო სახელწოდება:</span> ქეთევან გოგიჩაძე
           </p>
           <p>
             <span className="text-black">სამართლებრივი ფორმა:</span> ინდივიდუალური მეწარმე
