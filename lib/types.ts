@@ -9,6 +9,7 @@ export type OrderStatus =
 export type FulfillmentStatus = "new" | "packing" | "shipped" | "delivered" | "canceled";
 
 export type UserRole = "customer" | "admin";
+export type StaticPageSlug = "about" | "terms" | "privacy";
 
 export interface Category {
   id: string;
@@ -128,6 +129,15 @@ export interface Profile {
   location_text: string | null;
   updated_at: string;
   created_at: string;
+}
+
+export interface StaticPage {
+  id: string;
+  slug: StaticPageSlug;
+  title: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Review {

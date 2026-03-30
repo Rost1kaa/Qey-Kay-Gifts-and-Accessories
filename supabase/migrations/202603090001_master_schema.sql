@@ -243,6 +243,15 @@ CREATE TABLE IF NOT EXISTS public.wishlist_items (
   UNIQUE (user_id, product_id)
 );
 
+CREATE TABLE IF NOT EXISTS public.static_pages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE CHECK (slug IN ('about', 'terms', 'privacy')),
+  title text NOT NULL,
+  content text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Ensure evolved columns exist on older installs
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS full_name text,
@@ -309,6 +318,7 @@ CREATE INDEX IF NOT EXISTS idx_reviews_created_at_desc ON public.reviews(created
 CREATE INDEX IF NOT EXISTS idx_reviews_user_id ON public.reviews(user_id);
 CREATE INDEX IF NOT EXISTS idx_wishlist_items_user_id ON public.wishlist_items(user_id);
 CREATE INDEX IF NOT EXISTS idx_wishlist_items_product_id ON public.wishlist_items(product_id);
+CREATE INDEX IF NOT EXISTS idx_static_pages_slug ON public.static_pages(slug);
 
 -- Functions
 CREATE OR REPLACE FUNCTION public.is_admin()
@@ -339,6 +349,7 @@ ALTER TABLE public.payment_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wishlist_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.static_pages ENABLE ROW LEVEL SECURITY;
 
 -- Policies: profiles
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
@@ -385,6 +396,14 @@ FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "product_media_admin_manage" ON public.product_media;
 CREATE POLICY "product_media_admin_manage" ON public.product_media
+FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "static_pages_public_read" ON public.static_pages;
+CREATE POLICY "static_pages_public_read" ON public.static_pages
+FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "static_pages_admin_manage" ON public.static_pages;
+CREATE POLICY "static_pages_admin_manage" ON public.static_pages
 FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Policies: orders/order_items

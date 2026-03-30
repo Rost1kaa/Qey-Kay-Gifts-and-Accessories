@@ -15,6 +15,8 @@ import type {
   ProductWithImages,
   Review,
   ReviewWithAuthor,
+  StaticPage,
+  StaticPageSlug,
   UserRole,
   ProductMediaType,
 } from "@/lib/types";
@@ -106,6 +108,12 @@ export interface UpdateProfileInput {
   location_text?: string | null;
 }
 
+export interface UpsertStaticPageInput {
+  slug: StaticPageSlug;
+  title: string;
+  content: string;
+}
+
 export interface CreateReviewInput {
   orderId: string;
   userId: string;
@@ -183,6 +191,10 @@ export interface Repository {
 
   getProfileByUserId(userId: string): Promise<Profile | null>;
   upsertProfile(userId: string, email: string | null, input: UpdateProfileInput): Promise<Profile>;
+
+  listStaticPages(): Promise<StaticPage[]>;
+  getStaticPageBySlug(slug: StaticPageSlug): Promise<StaticPage | null>;
+  upsertStaticPage(input: UpsertStaticPageInput): Promise<StaticPage>;
 
   getReviewByOrderId(orderId: string): Promise<Review | null>;
   createReview(input: CreateReviewInput): Promise<Review>;

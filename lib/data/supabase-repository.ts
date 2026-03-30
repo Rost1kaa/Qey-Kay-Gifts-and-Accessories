@@ -7,6 +7,7 @@ import type {
   FinalizePaidOrderResult,
   ProductMediaInput,
   Repository,
+  UpsertStaticPageInput,
   UpdateCategoryInput,
   UpdateProductInput,
 } from "@/lib/data/repository-types";
@@ -32,6 +33,7 @@ import type {
   ProductWithImages,
   Review,
   ReviewWithAuthor,
+  StaticPage,
   UserRole,
 } from "@/lib/types";
 
@@ -259,6 +261,14 @@ function normalizeOrder(order: Order): Order {
     ship_notes: (order as Partial<Order>).ship_notes ?? null,
     admin_note: (order as Partial<Order>).admin_note ?? null,
     paid_at: typeof paidAtRaw === "string" ? paidAtRaw : null,
+  };
+}
+
+function normalizeStaticPage(page: StaticPage): StaticPage {
+  return {
+    ...page,
+    title: page.title ?? "",
+    content: page.content ?? "",
   };
 }
 
@@ -1404,6 +1414,62 @@ export const supabaseRepository: Repository = {
     }
 
     return result.data as Profile;
+  },
+
+  async listStaticPages() {
+    const client = getClientOrThrow();
+    const result = await client.from("static_pages").select("*").order("slug", { ascending: true });
+
+    if (result.error) {
+      if (isMissingRelationError(result.error, "static_pages")) {
+        return [];
+      }
+      throw result.error;
+    }
+
+    return ((result.data ?? []) as StaticPage[]).map((page) => normalizeStaticPage(page));
+  },
+
+  async getStaticPageBySlug(slug) {
+    const client = getClientOrThrow();
+    const result = await client.from("static_pages").select("*").eq("slug", slug).maybeSingle();
+
+    if (result.error) {
+      if (isMissingRelationError(result.error, "static_pages")) {
+        return null;
+      }
+      throw result.error;
+    }
+
+    return result.data ? normalizeStaticPage(result.data as StaticPage) : null;
+  },
+
+  async upsertStaticPage(input: UpsertStaticPageInput) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("static_pages")
+      .upsert(
+        {
+          slug: input.slug,
+          title: input.title,
+          content: input.content,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "slug" },
+      )
+      .select("*")
+      .single();
+
+    if (result.error) {
+      if (isMissingRelationError(result.error, "static_pages")) {
+        throw new Error(
+          "Static pages schema is missing. Run migration: supabase/migrations/202603300001_static_pages.sql",
+        );
+      }
+      throw result.error;
+    }
+
+    return normalizeStaticPage(result.data as StaticPage);
   },
 
   async getReviewByOrderId(orderId) {

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { STATIC_PAGE_SLUGS } from "@/lib/static-pages";
+
 const imageUrlSchema = z.string().refine((value) => value.startsWith("/") || /^https?:\/\//i.test(value), {
   message: "სურათის URL არასწორია.",
 });
@@ -91,6 +93,12 @@ export const loginSchema = z.object({
 export const signupSchema = loginSchema.extend({
   firstName: z.string().trim().min(2, "სახელი სავალდებულოა.").max(60),
   lastName: z.string().trim().min(2, "გვარი სავალდებულოა.").max(60),
+});
+
+export const staticPageUpsertSchema = z.object({
+  slug: z.enum(STATIC_PAGE_SLUGS),
+  title: z.string().trim().min(2, "სათაური სავალდებულოა.").max(160),
+  content: z.string().trim().max(20000),
 });
 
 export const profileUpdateSchema = z.object({
