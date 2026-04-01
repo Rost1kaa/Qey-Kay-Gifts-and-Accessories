@@ -25,16 +25,6 @@ export function SiteFooter() {
                 </AppLink>
               </li>
               <li>
-                <AppLink href="/terms" className="no-underline hover:text-black">
-                  ვადები და პირობები
-                </AppLink>
-              </li>
-              <li>
-                <AppLink href="/privacy-policy" className="no-underline hover:text-black">
-                  კონფიდენციალურობის პოლიტიკა
-                </AppLink>
-              </li>
-              <li>
                 <AppLink href="/rules" className="no-underline hover:text-black">
                   წესები და პირობები
                 </AppLink>
