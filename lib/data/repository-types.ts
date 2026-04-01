@@ -112,7 +112,6 @@ export interface UpsertStaticPageInput {
   slug: StaticPageSlug;
   title: string;
   content: string;
-  path: string;
 }
 
 export interface CreateReviewInput {
@@ -195,7 +194,6 @@ export interface Repository {
 
   listStaticPages(): Promise<StaticPage[]>;
   getStaticPageBySlug(slug: StaticPageSlug): Promise<StaticPage | null>;
-  getStaticPageByPath(path: string): Promise<StaticPage | null>;
   upsertStaticPage(input: UpsertStaticPageInput): Promise<StaticPage>;
   deleteStaticPage(slug: StaticPageSlug): Promise<void>;
 

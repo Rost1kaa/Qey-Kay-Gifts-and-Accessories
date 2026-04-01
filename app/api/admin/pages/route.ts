@@ -64,18 +64,8 @@ function logRouteError(scope: string, error: unknown, extra?: Record<string, unk
   });
 }
 
-function revalidateStaticPagePaths(slug: (typeof STATIC_PAGE_SLUGS)[number], paths: Array<string | null | undefined>) {
-  const uniquePaths = new Set<string>([getStaticPageDefinition(slug).route]);
-
-  paths.forEach((path) => {
-    if (path) {
-      uniquePaths.add(path);
-    }
-  });
-
-  uniquePaths.forEach((path) => {
-    applyRevalidation({ path });
-  });
+function revalidateStaticPage(slug: (typeof STATIC_PAGE_SLUGS)[number]) {
+  applyRevalidation({ path: getStaticPageDefinition(slug).route });
 }
 
 export async function GET() {
@@ -110,16 +100,8 @@ export async function POST(request: NextRequest) {
       return jsonError(400, "არასწორი მონაცემებია.", formatZodIssues(parsed.error));
     }
 
-    const repository = getRepository();
-    const existingPage = await repository.getStaticPageBySlug(parsed.data.slug);
-    const conflictingPage = await repository.getStaticPageByPath(parsed.data.path);
-
-    if (conflictingPage && conflictingPage.slug !== parsed.data.slug) {
-      return jsonError(409, "მითითებული საჯარო მისამართი უკვე გამოიყენება.");
-    }
-
-    const page = await repository.upsertStaticPage(parsed.data);
-    revalidateStaticPagePaths(parsed.data.slug, [existingPage?.path, page.path]);
+    const page = await getRepository().upsertStaticPage(parsed.data);
+    revalidateStaticPage(parsed.data.slug);
 
     return NextResponse.json({ page });
   } catch (error) {
@@ -144,11 +126,8 @@ export async function DELETE(request: NextRequest) {
       return jsonError(400, "არასწორი მოთხოვნა.", formatZodIssues(parsed.error));
     }
 
-    const repository = getRepository();
-    const existingPage = await repository.getStaticPageBySlug(parsed.data.slug);
-
-    await repository.deleteStaticPage(parsed.data.slug);
-    revalidateStaticPagePaths(parsed.data.slug, [existingPage?.path]);
+    await getRepository().deleteStaticPage(parsed.data.slug);
+    revalidateStaticPage(parsed.data.slug);
 
     return NextResponse.json({ ok: true });
   } catch (error) {

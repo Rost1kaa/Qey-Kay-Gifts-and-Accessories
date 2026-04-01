@@ -9,7 +9,7 @@ export type OrderStatus =
 export type FulfillmentStatus = "new" | "packing" | "shipped" | "delivered" | "canceled";
 
 export type UserRole = "customer" | "admin";
-export type StaticPageSlug = "about" | "terms" | "privacy" | "rules" | "privacy-info";
+export type StaticPageSlug = "about" | "rules" | "privacy-info";
 
 export interface Category {
   id: string;
@@ -136,7 +136,6 @@ export interface StaticPage {
   slug: StaticPageSlug;
   title: string;
   content: string;
-  path: string | null;
   created_at: string;
   updated_at: string;
 }

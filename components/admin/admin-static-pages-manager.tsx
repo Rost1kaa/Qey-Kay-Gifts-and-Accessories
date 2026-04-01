@@ -16,7 +16,6 @@ interface AdminStaticPagesManagerProps {
 interface EditableStaticPage {
   slug: StaticPageSlug;
   title: string;
-  path: string;
   content: string;
   route: string;
   label: string;
@@ -45,7 +44,6 @@ function buildEditablePages(initialPages: StaticPage[]): Record<StaticPageSlug, 
       acc[slug] = {
         slug,
         title: resolved.title,
-        path: resolved.path,
         content: resolved.content,
         route: resolved.route,
         label: resolved.label,
@@ -61,7 +59,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
   const [pages, setPages] = useState(() => buildEditablePages(initialPages));
   const [activeSlug, setActiveSlug] = useState<StaticPageSlug>("about");
   const [title, setTitle] = useState(pages.about.title);
-  const [path, setPath] = useState(pages.about.path);
   const [content, setContent] = useState(pages.about.content);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,12 +67,10 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
 
   const activePage = pages[activeSlug];
   const pageList = useMemo(() => STATIC_PAGE_SLUGS.map((slug) => pages[slug]), [pages]);
-  const previewPath = path.trim() ? (path.trim().startsWith("/") ? path.trim() : `/${path.trim()}`) : activePage.route;
 
   function switchPage(slug: StaticPageSlug) {
     setActiveSlug(slug);
     setTitle(pages[slug].title);
-    setPath(pages[slug].path);
     setContent(pages[slug].content);
     setMessage(null);
     setError(null);
@@ -90,11 +85,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
       return;
     }
 
-    if (!path.trim()) {
-      setError("საჯარო მისამართი სავალდებულოა.");
-      return;
-    }
-
     setIsSaving(true);
     try {
       const response = await fetch("/api/admin/pages", {
@@ -105,7 +95,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
         body: JSON.stringify({
           slug: activeSlug,
           title: title.trim(),
-          path: path.trim(),
           content,
         }),
       });
@@ -127,7 +116,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
         [activeSlug]: {
           slug: activeSlug,
           title: resolved.title,
-          path: resolved.path,
           content: resolved.content,
           route: resolved.route,
           label: resolved.label,
@@ -135,7 +123,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
         },
       }));
       setTitle(resolved.title);
-      setPath(resolved.path);
       setContent(resolved.content);
       setMessage("ცვლილება შენახულია.");
     } catch (saveError) {
@@ -186,7 +173,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
         [activeSlug]: {
           slug: activeSlug,
           title: resolved.title,
-          path: resolved.path,
           content: resolved.content,
           route: resolved.route,
           label: resolved.label,
@@ -194,7 +180,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
         },
       }));
       setTitle(resolved.title);
-      setPath(resolved.path);
       setContent(resolved.content);
       setMessage("შენახული ჩანაწერი წაიშალა და საწყისი ტექსტი დაბრუნდა.");
     } catch (deleteError) {
@@ -229,7 +214,7 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
                   {page.existsInDb ? "შენახული კონტენტი" : "გამოიყენება საწყისი ტექსტი"}
                 </span>
                 <span className={cn("mt-2 block text-xs", active ? "text-white/65" : "text-neutral-400")}>
-                  {page.path}
+                  {page.slug}
                 </span>
               </button>
             );
@@ -242,9 +227,9 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
           <div className="space-y-1">
             <h2 className="font-editorial text-3xl text-black">{activePage.label}</h2>
             <p className="text-sm text-neutral-600">
-              საჯარო მისამართი:{" "}
-              <AppLink href={previewPath} className="no-underline hover:underline">
-                {previewPath}
+              საჯარო გვერდი:{" "}
+              <AppLink href={activePage.route} className="no-underline hover:underline">
+                {activePage.route}
               </AppLink>
             </p>
           </div>
@@ -269,14 +254,6 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
           <label className="block space-y-1 text-sm text-black">
             <span>სათაური</span>
             <Input value={title} onChange={(event) => setTitle(event.target.value)} />
-          </label>
-
-          <label className="block space-y-1 text-sm text-black">
-            <span>საჯარო მისამართი</span>
-            <Input value={path} onChange={(event) => setPath(event.target.value)} />
-            <span className="block text-xs text-neutral-500">
-              შეგიძლიათ შეცვალოთ გვერდის საჯარო ბმული. მაგალითი: /rules
-            </span>
           </label>
 
           <label className="block space-y-1 text-sm text-black">

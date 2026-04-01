@@ -14,7 +14,7 @@ import type {
 import { normalizeVideoMediaUrl } from "@/lib/media";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
-import { getStaticPageDefinition, getStaticPageDefinitionByPath, normalizeStaticPagePath } from "@/lib/static-pages";
+import { isManagedStaticPageSlug } from "@/lib/static-pages";
 import { getStockValidationMessage, normalizeStock } from "@/lib/stock";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
@@ -278,19 +278,24 @@ function normalizeOrder(order: Order): Order {
   };
 }
 
-function normalizeStaticPage(page: StaticPage): StaticPage {
-  const source = page as StaticPage & { path?: string | null };
+type StaticPageRow = Omit<StaticPage, "slug"> & {
+  slug: string;
+};
 
+function normalizeStaticPage(page: StaticPageRow): StaticPageRow {
   return {
-    ...source,
-    title: source.title ?? "",
-    content: source.content ?? "",
-    path: source.path?.trim() ? normalizeStaticPagePath(source.path) : null,
+    ...page,
+    title: page.title ?? "",
+    content: page.content ?? "",
   };
 }
 
-function isLegacyStaticPageSlug(slug: StaticPage["slug"]) {
-  return slug === "about" || slug === "terms" || slug === "privacy";
+function normalizeManagedStaticPage(page: StaticPageRow | null | undefined): StaticPage | null {
+  if (!page || !isManagedStaticPageSlug(page.slug)) {
+    return null;
+  }
+
+  return normalizeStaticPage(page) as StaticPage;
 }
 
 function isConstraintViolationForStaticPages(error: { code?: string; message?: string; details?: string | null }) {
@@ -1457,7 +1462,9 @@ export const supabaseRepository: Repository = {
       throw result.error;
     }
 
-    return ((result.data ?? []) as StaticPage[]).map((page) => normalizeStaticPage(page));
+    return ((result.data ?? []) as StaticPageRow[])
+      .map((page) => normalizeManagedStaticPage(page))
+      .filter((page): page is StaticPage => Boolean(page));
   },
 
   async getStaticPageBySlug(slug) {
@@ -1471,31 +1478,11 @@ export const supabaseRepository: Repository = {
       throw result.error;
     }
 
-    return result.data ? normalizeStaticPage(result.data as StaticPage) : null;
-  },
-
-  async getStaticPageByPath(path) {
-    const client = getClientOrThrow();
-    const normalizedPath = normalizeStaticPagePath(path);
-    const result = await client.from("static_pages").select("*").eq("path", normalizedPath).maybeSingle();
-
-    if (result.error) {
-      if (isMissingRelationError(result.error, "static_pages")) {
-        return null;
-      }
-      if (isMissingColumnError(result.error, "static_pages", "path")) {
-        const legacyDefinition = getStaticPageDefinitionByPath(normalizedPath);
-        return legacyDefinition ? this.getStaticPageBySlug(legacyDefinition.slug) : null;
-      }
-      throw result.error;
-    }
-
-    return result.data ? normalizeStaticPage(result.data as StaticPage) : null;
+    return result.data ? normalizeManagedStaticPage(result.data as StaticPageRow) : null;
   },
 
   async upsertStaticPage(input: UpsertStaticPageInput) {
     const client = getClientOrThrow();
-    const normalizedPath = normalizeStaticPagePath(input.path);
     const result = await client
       .from("static_pages")
       .upsert(
@@ -1503,7 +1490,6 @@ export const supabaseRepository: Repository = {
           slug: input.slug,
           title: input.title,
           content: input.content,
-          path: normalizedPath,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "slug" },
@@ -1517,57 +1503,24 @@ export const supabaseRepository: Repository = {
           "Static pages schema is missing. Run migration: supabase/migrations/202603300001_static_pages.sql",
         );
       }
-      if (isMissingColumnError(result.error, "static_pages", "path")) {
-        const defaultPath = getStaticPageDefinition(input.slug).route;
-
-        if (isLegacyStaticPageSlug(input.slug) && normalizedPath === defaultPath) {
-          console.warn("Falling back to legacy static_pages save without path column", {
-            slug: input.slug,
-            path: normalizedPath,
-          });
-
-          const legacyResult = await client
-            .from("static_pages")
-            .upsert(
-              {
-                slug: input.slug,
-                title: input.title,
-                content: input.content,
-                updated_at: new Date().toISOString(),
-              },
-              { onConflict: "slug" },
-            )
-            .select("*")
-            .single();
-
-          if (legacyResult.error) {
-            throw legacyResult.error;
-          }
-
-          return normalizeStaticPage(legacyResult.data as StaticPage);
-        }
-
+      if (result.error.code === "42P10") {
         throw new Error(
-          "Static pages route schema is missing. Run migration: supabase/migrations/202604010001_static_pages_routes.sql",
+          "Static pages slug index is missing. Run migration: supabase/migrations/202604010003_static_pages_slug_unique.sql",
         );
       }
       if (isConstraintViolationForStaticPages(result.error)) {
         throw new Error(
-          "Static pages slug schema is outdated. Run migration: supabase/migrations/202604010001_static_pages_routes.sql",
+          "Static pages slug schema is outdated. Ensure the slug column allows only managed page slugs.",
         );
       }
       if (result.error.code === "23505") {
-        const uniqueHaystack = `${result.error.message ?? ""} ${result.error.details ?? ""}`.toLowerCase();
-        if (uniqueHaystack.includes("path")) {
-          throw new Error("მითითებული საჯარო მისამართი უკვე გამოიყენება.");
-        }
-        throw new Error("მითითებული მნიშვნელობა უკვე არსებობს. გადაამოწმეთ სათაური და საჯარო მისამართი.");
+        throw new Error("მითითებული slug უკვე გამოიყენება.");
       }
-      
+
       throw result.error;
     }
 
-    return normalizeStaticPage(result.data as StaticPage);
+    return normalizeManagedStaticPage(result.data as StaticPageRow) as StaticPage;
   },
 
   async deleteStaticPage(slug) {
