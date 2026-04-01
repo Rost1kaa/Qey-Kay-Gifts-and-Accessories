@@ -14,7 +14,7 @@ import type {
 import { normalizeVideoMediaUrl } from "@/lib/media";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
-import { normalizeStaticPagePath } from "@/lib/static-pages";
+import { getStaticPageDefinition, getStaticPageDefinitionByPath, normalizeStaticPagePath } from "@/lib/static-pages";
 import { getStockValidationMessage, normalizeStock } from "@/lib/stock";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
@@ -247,7 +247,7 @@ function normalizeMediaInputs(media: ProductMediaInput[]): ProductMediaInput[] {
 
       const normalizedVideo = normalizeVideoMediaUrl(rawUrl);
       if (!normalizedVideo) {
-        throw new Error("áƒ•áƒ˜áƒ“áƒ”áƒáƒ¡ áƒ‘áƒ›áƒ£áƒšáƒ˜ áƒáƒ áƒáƒ¡áƒ¬áƒáƒ áƒ˜áƒ.");
+        throw new Error("ვიდეოს ბმული არასწორია.");
       }
 
       return {
@@ -287,6 +287,19 @@ function normalizeStaticPage(page: StaticPage): StaticPage {
     content: source.content ?? "",
     path: source.path?.trim() ? normalizeStaticPagePath(source.path) : null,
   };
+}
+
+function isLegacyStaticPageSlug(slug: StaticPage["slug"]) {
+  return slug === "about" || slug === "terms" || slug === "privacy";
+}
+
+function isConstraintViolationForStaticPages(error: { code?: string; message?: string; details?: string | null }) {
+  if (error.code !== "23514") {
+    return false;
+  }
+
+  const haystack = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+  return haystack.includes("static_pages");
 }
 
 async function mapOrder(order: Order): Promise<OrderWithItems> {
@@ -1467,8 +1480,12 @@ export const supabaseRepository: Repository = {
     const result = await client.from("static_pages").select("*").eq("path", normalizedPath).maybeSingle();
 
     if (result.error) {
-      if (isMissingRelationError(result.error, "static_pages") || isMissingColumnError(result.error, "static_pages", "path")) {
+      if (isMissingRelationError(result.error, "static_pages")) {
         return null;
+      }
+      if (isMissingColumnError(result.error, "static_pages", "path")) {
+        const legacyDefinition = getStaticPageDefinitionByPath(normalizedPath);
+        return legacyDefinition ? this.getStaticPageBySlug(legacyDefinition.slug) : null;
       }
       throw result.error;
     }
@@ -1478,6 +1495,7 @@ export const supabaseRepository: Repository = {
 
   async upsertStaticPage(input: UpsertStaticPageInput) {
     const client = getClientOrThrow();
+    const normalizedPath = normalizeStaticPagePath(input.path);
     const result = await client
       .from("static_pages")
       .upsert(
@@ -1485,7 +1503,7 @@ export const supabaseRepository: Repository = {
           slug: input.slug,
           title: input.title,
           content: input.content,
-          path: normalizeStaticPagePath(input.path),
+          path: normalizedPath,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "slug" },
@@ -1500,13 +1518,52 @@ export const supabaseRepository: Repository = {
         );
       }
       if (isMissingColumnError(result.error, "static_pages", "path")) {
+        const defaultPath = getStaticPageDefinition(input.slug).route;
+
+        if (isLegacyStaticPageSlug(input.slug) && normalizedPath === defaultPath) {
+          console.warn("Falling back to legacy static_pages save without path column", {
+            slug: input.slug,
+            path: normalizedPath,
+          });
+
+          const legacyResult = await client
+            .from("static_pages")
+            .upsert(
+              {
+                slug: input.slug,
+                title: input.title,
+                content: input.content,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "slug" },
+            )
+            .select("*")
+            .single();
+
+          if (legacyResult.error) {
+            throw legacyResult.error;
+          }
+
+          return normalizeStaticPage(legacyResult.data as StaticPage);
+        }
+
         throw new Error(
           "Static pages route schema is missing. Run migration: supabase/migrations/202604010001_static_pages_routes.sql",
         );
       }
-      if (result.error.code === "23505") {
-        throw new Error("მითითებული საჯარო მისამართი უკვე გამოიყენება.");
+      if (isConstraintViolationForStaticPages(result.error)) {
+        throw new Error(
+          "Static pages slug schema is outdated. Run migration: supabase/migrations/202604010001_static_pages_routes.sql",
+        );
       }
+      if (result.error.code === "23505") {
+        const uniqueHaystack = `${result.error.message ?? ""} ${result.error.details ?? ""}`.toLowerCase();
+        if (uniqueHaystack.includes("path")) {
+          throw new Error("მითითებული საჯარო მისამართი უკვე გამოიყენება.");
+        }
+        throw new Error("მითითებული მნიშვნელობა უკვე არსებობს. გადაამოწმეთ სათაური და საჯარო მისამართი.");
+      }
+      
       throw result.error;
     }
 
@@ -1689,3 +1746,4 @@ export const supabaseRepository: Repository = {
     }
   },
 };
+

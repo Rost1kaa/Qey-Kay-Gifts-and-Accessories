@@ -13,8 +13,55 @@ const staticPageDeleteSchema = z.object({
   slug: z.enum(STATIC_PAGE_SLUGS),
 });
 
+type RouteErrorLike = {
+  message?: string;
+  code?: string;
+  details?: string | null;
+  hint?: string | null;
+};
+
 function jsonError(status: number, error: string, detail?: string) {
   return NextResponse.json({ error, detail }, { status });
+}
+
+function formatZodIssues(error: z.ZodError) {
+  return error.issues.map((issue) => issue.message).join(" ");
+}
+
+function formatBackendError(error: unknown) {
+  if (error instanceof z.ZodError) {
+    return formatZodIssues(error);
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (typeof error === "object" && error !== null) {
+    const candidate = error as RouteErrorLike;
+    const parts = [candidate.message, candidate.details ?? undefined, candidate.hint ?? undefined].filter(
+      (value): value is string => Boolean(value && value.trim()),
+    );
+
+    if (parts.length > 0) {
+      return parts.join(" ");
+    }
+  }
+
+  return "უცნობი შეცდომა";
+}
+
+function logRouteError(scope: string, error: unknown, extra?: Record<string, unknown>) {
+  const candidate = (typeof error === "object" && error !== null ? error : {}) as RouteErrorLike;
+
+  console.error(`[admin-pages:${scope}] failed`, {
+    message: candidate.message,
+    code: candidate.code,
+    details: candidate.details,
+    hint: candidate.hint,
+    extra,
+    raw: error,
+  });
 }
 
 function revalidateStaticPagePaths(slug: (typeof STATIC_PAGE_SLUGS)[number], paths: Array<string | null | undefined>) {
@@ -41,22 +88,26 @@ export async function GET() {
     const pages = await getRepository().listStaticPages();
     return NextResponse.json({ pages });
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "უცნობი შეცდომა";
-    console.error("[admin-pages:get] failed", error);
+    const detail = formatBackendError(error);
+    logRouteError("get", error);
     return jsonError(500, "გვერდების ჩატვირთვა ვერ შესრულდა.", detail);
   }
 }
 
 export async function POST(request: NextRequest) {
+  let requestBody: unknown = null;
+
   try {
     const isAdmin = await isAdminRequest();
     if (!isAdmin) {
       return jsonError(403, "წვდომა აკრძალულია.");
     }
 
-    const parsed = staticPageUpsertSchema.safeParse(await request.json().catch(() => null));
+    requestBody = await request.json().catch(() => null);
+    const parsed = staticPageUpsertSchema.safeParse(requestBody);
+
     if (!parsed.success) {
-      return jsonError(400, "არასწორი მონაცემები.");
+      return jsonError(400, "არასწორი მონაცემებია.", formatZodIssues(parsed.error));
     }
 
     const repository = getRepository();
@@ -72,22 +123,25 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ page });
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "უცნობი შეცდომა";
-    console.error("[admin-pages:upsert] failed", error);
+    const detail = formatBackendError(error);
+    logRouteError("upsert", error, { requestBody });
     return jsonError(500, "გვერდის შენახვა ვერ შესრულდა.", detail);
   }
 }
 
 export async function DELETE(request: NextRequest) {
+  let requestBody: unknown = null;
+
   try {
     const isAdmin = await isAdminRequest();
     if (!isAdmin) {
       return jsonError(403, "წვდომა აკრძალულია.");
     }
 
-    const parsed = staticPageDeleteSchema.safeParse(await request.json().catch(() => null));
+    requestBody = await request.json().catch(() => null);
+    const parsed = staticPageDeleteSchema.safeParse(requestBody);
     if (!parsed.success) {
-      return jsonError(400, "არასწორი მოთხოვნა.");
+      return jsonError(400, "არასწორი მოთხოვნა.", formatZodIssues(parsed.error));
     }
 
     const repository = getRepository();
@@ -98,8 +152,8 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "უცნობი შეცდომა";
-    console.error("[admin-pages:delete] failed", error);
+    const detail = formatBackendError(error);
+    logRouteError("delete", error, { requestBody });
     return jsonError(500, "გვერდის წაშლა ვერ შესრულდა.", detail);
   }
 }

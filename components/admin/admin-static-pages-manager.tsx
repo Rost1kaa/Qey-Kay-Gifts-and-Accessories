@@ -23,6 +23,18 @@ interface EditableStaticPage {
   existsInDb: boolean;
 }
 
+function formatApiError(payload: { error?: string; detail?: string }, fallback: string) {
+  if (payload.detail?.trim()) {
+    return payload.detail;
+  }
+
+  if (payload.error?.trim()) {
+    return payload.error;
+  }
+
+  return fallback;
+}
+
 function buildEditablePages(initialPages: StaticPage[]): Record<StaticPageSlug, EditableStaticPage> {
   const bySlug = new Map(initialPages.map((page) => [page.slug, page]));
 
@@ -100,11 +112,12 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
 
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
+        detail?: string;
         page?: StaticPage;
       };
 
       if (!response.ok || !payload.page) {
-        setError(payload.error || "გვერდის შენახვა ვერ შესრულდა.");
+        setError(formatApiError(payload, "გვერდის შენახვა ვერ შესრულდა."));
         return;
       }
 
@@ -159,10 +172,11 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
 
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
+        detail?: string;
       };
 
       if (!response.ok) {
-        setError(payload.error || "გვერდის წაშლა ვერ შესრულდა.");
+        setError(formatApiError(payload, "გვერდის წაშლა ვერ შესრულდა."));
         return;
       }
 
