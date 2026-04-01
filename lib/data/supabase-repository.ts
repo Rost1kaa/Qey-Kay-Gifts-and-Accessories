@@ -14,6 +14,7 @@ import type {
 import { normalizeVideoMediaUrl } from "@/lib/media";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
+import { normalizeStaticPagePath } from "@/lib/static-pages";
 import { getStockValidationMessage, normalizeStock } from "@/lib/stock";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
@@ -46,6 +47,19 @@ function isMissingRelationError(error: unknown, relation: string) {
     "message" in error &&
     typeof (error as { message?: string }).message === "string" &&
     (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase())
+  );
+}
+
+function isMissingColumnError(error: unknown, relation: string, column: string) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "42703" &&
+    "message" in error &&
+    typeof (error as { message?: string }).message === "string" &&
+    (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase()) &&
+    (error as { message: string }).message.toLowerCase().includes(column.toLowerCase())
   );
 }
 
@@ -265,10 +279,13 @@ function normalizeOrder(order: Order): Order {
 }
 
 function normalizeStaticPage(page: StaticPage): StaticPage {
+  const source = page as StaticPage & { path?: string | null };
+
   return {
-    ...page,
-    title: page.title ?? "",
-    content: page.content ?? "",
+    ...source,
+    title: source.title ?? "",
+    content: source.content ?? "",
+    path: source.path?.trim() ? normalizeStaticPagePath(source.path) : null,
   };
 }
 
@@ -1444,6 +1461,21 @@ export const supabaseRepository: Repository = {
     return result.data ? normalizeStaticPage(result.data as StaticPage) : null;
   },
 
+  async getStaticPageByPath(path) {
+    const client = getClientOrThrow();
+    const normalizedPath = normalizeStaticPagePath(path);
+    const result = await client.from("static_pages").select("*").eq("path", normalizedPath).maybeSingle();
+
+    if (result.error) {
+      if (isMissingRelationError(result.error, "static_pages") || isMissingColumnError(result.error, "static_pages", "path")) {
+        return null;
+      }
+      throw result.error;
+    }
+
+    return result.data ? normalizeStaticPage(result.data as StaticPage) : null;
+  },
+
   async upsertStaticPage(input: UpsertStaticPageInput) {
     const client = getClientOrThrow();
     const result = await client
@@ -1453,6 +1485,7 @@ export const supabaseRepository: Repository = {
           slug: input.slug,
           title: input.title,
           content: input.content,
+          path: normalizeStaticPagePath(input.path),
           updated_at: new Date().toISOString(),
         },
         { onConflict: "slug" },
@@ -1466,10 +1499,32 @@ export const supabaseRepository: Repository = {
           "Static pages schema is missing. Run migration: supabase/migrations/202603300001_static_pages.sql",
         );
       }
+      if (isMissingColumnError(result.error, "static_pages", "path")) {
+        throw new Error(
+          "Static pages route schema is missing. Run migration: supabase/migrations/202604010001_static_pages_routes.sql",
+        );
+      }
+      if (result.error.code === "23505") {
+        throw new Error("მითითებული საჯარო მისამართი უკვე გამოიყენება.");
+      }
       throw result.error;
     }
 
     return normalizeStaticPage(result.data as StaticPage);
+  },
+
+  async deleteStaticPage(slug) {
+    const client = getClientOrThrow();
+    const result = await client.from("static_pages").delete().eq("slug", slug);
+
+    if (result.error) {
+      if (isMissingRelationError(result.error, "static_pages")) {
+        throw new Error(
+          "Static pages schema is missing. Run migration: supabase/migrations/202603300001_static_pages.sql",
+        );
+      }
+      throw result.error;
+    }
   },
 
   async getReviewByOrderId(orderId) {

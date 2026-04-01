@@ -34,6 +34,16 @@ export function SiteFooter() {
                   კონფიდენციალურობის პოლიტიკა
                 </AppLink>
               </li>
+              <li>
+                <AppLink href="/rules" className="no-underline hover:text-black">
+                  წესები და პირობები
+                </AppLink>
+              </li>
+              <li>
+                <AppLink href="/privacy" className="no-underline hover:text-black">
+                  ინფორმაციის კონფიდენციალურობა
+                </AppLink>
+              </li>
             </ul>
           </div>
 

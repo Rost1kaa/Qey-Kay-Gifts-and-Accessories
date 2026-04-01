@@ -13,8 +13,8 @@ export default async function AdminPagesPage() {
       <header className="space-y-3 border-b border-neutral-200 pb-4">
         <h1 className="font-editorial text-4xl text-black">გვერდების მართვა</h1>
         <p className="max-w-2xl text-sm text-neutral-600">
-          აქ შეგიძლია მართო „ჩვენს შესახებ“, „ვადები და პირობები“ და „კონფიდენციალურობის პოლიტიკა“ გვერდების
-          კონტენტი.
+          აქ შეგიძლიათ მართოთ საინფორმაციო გვერდების სათაური, ტექსტი და საჯარო მისამართი, ასევე საჭიროების შემთხვევაში
+          წაშალოთ შენახული ვერსია და დაბრუნდეთ საწყის ტექსტზე.
         </p>
         <AdminNav currentPath="/admin/pages" />
       </header>
