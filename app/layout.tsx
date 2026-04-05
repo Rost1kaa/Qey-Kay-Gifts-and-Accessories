@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { AnalyticsScripts } from "@/components/AnalyticsScripts";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { BackToTopButton } from "@/components/BackToTopButton";
-import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { PageTransition } from "@/components/PageTransition";
+import { CookieConsentBanner } from "@/components/layout/CookieConsentBanner";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppProviders } from "@/components/providers";
@@ -23,17 +23,8 @@ export const metadata: Metadata = {
     default: SITE_FULL_NAME,
     template: `%s - ${SITE_FULL_NAME}`,
   },
-  description:
-    "Qey - ქეი - ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ უნიკალური ქართული კოლექცია.",
-  keywords: [
-    "საჩუქრები",
-    "ქართული საჩუქრები",
-    "აქსესუარები",
-    "ხელნაკეთი ნივთები",
-    "gift shop georgia",
-    "boutique gifts",
-    "Qey gifts",
-  ],
+  description: "Qey - ქეი - ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ უნიკალური ქართული კოლექცია.",
+  keywords: ["საჩუქრები", "ქართული საჩუქრები", "აქსესუარები", "ხელნაკეთი ნივთები", "gift shop georgia", "boutique gifts", "Qey gifts"],
   authors: [{ name: "Qey" }],
   creator: "Qey",
   openGraph: {

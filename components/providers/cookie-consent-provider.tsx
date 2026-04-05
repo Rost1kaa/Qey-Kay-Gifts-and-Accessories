@@ -3,90 +3,79 @@
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 
 import {
-  COOKIE_CONSENT_COOKIE_NAME,
-  COOKIE_CONSENT_STORAGE_KEY,
-  isCookieConsentValue,
-  type CookieConsentValue,
-} from "@/lib/cookie-consent";
+  clearDismissedConsent,
+  createAcceptedConsent,
+  createNecessaryOnlyConsent,
+  getConsent,
+  isDismissed,
+  setConsent,
+  setDismissedConsent,
+  type CookieConsentState,
+} from "@/lib/cookies/consent";
 
 interface CookieConsentContextValue {
-  consent: CookieConsentValue | null;
+  consent: CookieConsentState | null;
+  showBanner: boolean;
   canUseAnalytics: boolean;
+  canUseFunctional: boolean;
+  canUseMarketing: boolean;
   isReady: boolean;
-  accept: () => void;
-  decline: () => void;
+  acceptAll: () => void;
+  acceptNecessaryOnly: () => void;
+  reject: () => void;
   dismiss: () => void;
+  reopen: () => void;
 }
 
 const CookieConsentContext = createContext<CookieConsentContextValue | null>(null);
 
-function readCookieConsentFromCookie() {
-  if (typeof document === "undefined") {
-    return null;
-  }
-
-  const cookieEntry = document.cookie
-    .split(";")
-    .map((item) => item.trim())
-    .find((item) => item.startsWith(`${COOKIE_CONSENT_COOKIE_NAME}=`));
-
-  if (!cookieEntry) {
-    return null;
-  }
-
-  const value = decodeURIComponent(cookieEntry.split("=")[1] ?? "");
-  return isCookieConsentValue(value) ? value : null;
-}
-
-function persistCookieConsent(value: CookieConsentValue) {
-  try {
-    localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, value);
-  } catch (error) {
-    console.error("Failed to store cookie consent in localStorage", error);
-  }
-
-  document.cookie = `${COOKIE_CONSENT_COOKIE_NAME}=${encodeURIComponent(value)}; path=/; max-age=31536000; SameSite=Lax`;
-}
-
 export function CookieConsentProvider({ children }: PropsWithChildren) {
-  const [consent, setConsent] = useState<CookieConsentValue | null>(null);
+  const [consent, setConsentState] = useState<CookieConsentState | null>(null);
+  const [isDismissedState, setIsDismissedState] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    try {
-      const storedValue = localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
-      if (storedValue && isCookieConsentValue(storedValue)) {
-        setConsent(storedValue);
-      } else {
-        setConsent(readCookieConsentFromCookie());
-      }
-    } catch (error) {
-      console.error("Failed to read cookie consent", error);
-      setConsent(readCookieConsentFromCookie());
-    } finally {
-      setIsReady(true);
-    }
+    setConsentState(getConsent());
+    setIsDismissedState(isDismissed());
+    setIsReady(true);
   }, []);
 
   const value = useMemo<CookieConsentContextValue>(
     () => ({
       consent,
-      canUseAnalytics: consent === "accepted",
+      showBanner: !consent && !isDismissedState,
+      canUseAnalytics: Boolean(consent?.analytics),
+      canUseFunctional: Boolean(consent?.functional),
+      canUseMarketing: Boolean(consent?.marketing),
       isReady,
-      accept: () => {
-        persistCookieConsent("accepted");
-        setConsent("accepted");
+      acceptAll: () => {
+        const nextConsent = createAcceptedConsent();
+        setConsent(nextConsent);
+        setConsentState(nextConsent);
+        setIsDismissedState(false);
       },
-      decline: () => {
-        persistCookieConsent("declined");
-        setConsent("declined");
+      acceptNecessaryOnly: () => {
+        const nextConsent = createNecessaryOnlyConsent("necessary_only");
+        setConsent(nextConsent);
+        setConsentState(nextConsent);
+        setIsDismissedState(false);
+      },
+      reject: () => {
+        const nextConsent = createNecessaryOnlyConsent("rejected");
+        setConsent(nextConsent);
+        setConsentState(nextConsent);
+        setIsDismissedState(false);
       },
       dismiss: () => {
-        persistCookieConsent("dismissed");
-        setConsent("dismissed");
+        setDismissedConsent();
+        setIsDismissedState(true);
+      },
+      reopen: () => {
+        clearDismissedConsent();
+        setIsDismissedState(false);
       },
     }),
-    [consent, isReady],
+    [consent, isDismissedState, isReady],
   );
 
   return <CookieConsentContext.Provider value={value}>{children}</CookieConsentContext.Provider>;
