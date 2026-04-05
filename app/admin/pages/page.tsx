@@ -13,8 +13,8 @@ export default async function AdminPagesPage() {
       <header className="space-y-3 border-b border-neutral-200 pb-4">
         <h1 className="font-editorial text-4xl text-black">გვერდების მართვა</h1>
         <p className="max-w-2xl text-sm text-neutral-600">
-          აქ შეგიძლიათ მართოთ საინფორმაციო გვერდების სათაური და ტექსტი, ასევე საჭიროების შემთხვევაში წაშალოთ
-          შენახული ვერსია და დაბრუნდეთ საწყის ტექსტზე.
+          აქ შეგიძლია მართო საინფორმაციო გვერდების სათაური და ფორმატირებული ტექსტი. ცვლილებები ინახება მხოლოდ
+          განსაზღვრული slug-ებისთვის და პირდაპირ საჯარო გვერდებზე აისახება.
         </p>
         <AdminNav currentPath="/admin/pages" />
       </header>

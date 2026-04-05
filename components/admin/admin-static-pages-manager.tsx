@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { StaticPageRichText } from "@/components/content/static-page-content";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input, textareaClassName } from "@/components/ui/input";
@@ -20,6 +21,12 @@ interface EditableStaticPage {
   route: string;
   label: string;
   existsInDb: boolean;
+}
+
+interface SelectionTransformResult {
+  value: string;
+  selectionStart: number;
+  selectionEnd: number;
 }
 
 function formatApiError(payload: { error?: string; detail?: string }, fallback: string) {
@@ -55,6 +62,51 @@ function buildEditablePages(initialPages: StaticPage[]): Record<StaticPageSlug, 
   );
 }
 
+function applyHeading(value: string, start: number, end: number): SelectionTransformResult {
+  const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+  const lineEnd = value.indexOf("\n", end);
+  const safeLineEnd = lineEnd === -1 ? value.length : lineEnd;
+  const selectedLine = value.slice(lineStart, safeLineEnd).trim();
+  const updatedLine = selectedLine.startsWith("## ") ? selectedLine : `## ${selectedLine.replace(/^#+\s*/, "")}`;
+
+  const nextValue = `${value.slice(0, lineStart)}${updatedLine}${value.slice(safeLineEnd)}`;
+  return {
+    value: nextValue,
+    selectionStart: lineStart,
+    selectionEnd: lineStart + updatedLine.length,
+  };
+}
+
+function wrapSelection(
+  value: string,
+  start: number,
+  end: number,
+  before: string,
+  after: string,
+  placeholder: string,
+): SelectionTransformResult {
+  const selected = value.slice(start, end) || placeholder;
+  const replacement = `${before}${selected}${after}`;
+  const nextValue = `${value.slice(0, start)}${replacement}${value.slice(end)}`;
+  const hasSelection = end > start;
+
+  return {
+    value: nextValue,
+    selectionStart: start + before.length,
+    selectionEnd: start + before.length + (hasSelection ? selected.length : placeholder.length),
+  };
+}
+
+function insertText(value: string, start: number, end: number, text: string): SelectionTransformResult {
+  const nextValue = `${value.slice(0, start)}${text}${value.slice(end)}`;
+  const cursor = start + text.length;
+  return {
+    value: nextValue,
+    selectionStart: cursor,
+    selectionEnd: cursor,
+  };
+}
+
 export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManagerProps) {
   const [pages, setPages] = useState(() => buildEditablePages(initialPages));
   const [activeSlug, setActiveSlug] = useState<StaticPageSlug>("about");
@@ -64,6 +116,7 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const activePage = pages[activeSlug];
   const pageList = useMemo(() => STATIC_PAGE_SLUGS.map((slug) => pages[slug]), [pages]);
@@ -76,12 +129,34 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
     setError(null);
   }
 
+  function applySelectionTransform(
+    transform: (value: string, start: number, end: number) => SelectionTransformResult,
+  ) {
+    const textarea = textareaRef.current;
+    if (!textarea) {
+      return;
+    }
+
+    const nextState = transform(content, textarea.selectionStart, textarea.selectionEnd);
+    setContent(nextState.value);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(nextState.selectionStart, nextState.selectionEnd);
+    });
+  }
+
   async function handleSave() {
     setMessage(null);
     setError(null);
 
     if (!title.trim()) {
       setError("სათაური სავალდებულოა.");
+      return;
+    }
+
+    if (!content.trim()) {
+      setError("კონტენტი სავალდებულოა.");
       return;
     }
 
@@ -95,7 +170,7 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
         body: JSON.stringify({
           slug: activeSlug,
           title: title.trim(),
-          content,
+          content: content.trim(),
         }),
       });
 
@@ -192,7 +267,7 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
   return (
     <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
       <section className="border border-neutral-200 bg-white p-4">
-        <h2 className="font-editorial text-2xl text-black">ინფორმაციული გვერდები</h2>
+        <h2 className="font-editorial text-2xl text-black">საინფორმაციო გვერდები</h2>
         <div className="mt-4 space-y-2">
           {pageList.map((page) => {
             const active = page.slug === activeSlug;
@@ -256,15 +331,56 @@ export function AdminStaticPagesManager({ initialPages }: AdminStaticPagesManage
             <Input value={title} onChange={(event) => setTitle(event.target.value)} />
           </label>
 
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="border border-neutral-200 text-sm"
+                onClick={() => applySelectionTransform((value, start, end) => wrapSelection(value, start, end, "**", "**", "გამუქებული ტექსტი"))}
+              >
+                გამუქება
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="border border-neutral-200 text-sm"
+                onClick={() => applySelectionTransform((value, start, end) => applyHeading(value, start, end))}
+              >
+                სათაური H2
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="border border-neutral-200 text-sm"
+                onClick={() => applySelectionTransform((value, start, end) => insertText(value, start, end, "\n\n"))}
+              >
+                ახალი აბზაცი
+              </Button>
+            </div>
+
+            <p className="text-xs leading-6 text-neutral-500">
+              მონიშნე ტექსტი და გამოიყენე ღილაკები. `##` იქცევა სათაურად, `**ტექსტი**` კი გამუქდება.
+            </p>
+          </div>
+
           <label className="block space-y-1 text-sm text-black">
             <span>კონტენტი</span>
             <textarea
+              ref={textareaRef}
               value={content}
               onChange={(event) => setContent(event.target.value)}
               className={textareaClassName}
               rows={18}
             />
           </label>
+
+          <div className="space-y-3 border-t border-neutral-100 pt-4">
+            <h3 className="text-sm font-medium text-black">წინასწარი ნახვა</h3>
+            <div className="border border-neutral-200 bg-neutral-50 p-4">
+              <StaticPageRichText content={content} />
+            </div>
+          </div>
 
           {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
           {error ? <p className="text-sm text-red-700">{error}</p> : null}

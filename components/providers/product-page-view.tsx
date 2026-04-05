@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { useCookieConsent } from "@/components/providers/cookie-consent-provider";
 import { getOrCreateAnonId } from "@/lib/analytics/anon-id";
 
 interface ProductPageViewProps {
@@ -10,7 +11,13 @@ interface ProductPageViewProps {
 }
 
 export function ProductPageView({ path, productId }: ProductPageViewProps) {
+  const { canUseAnalytics, isReady } = useCookieConsent();
+
   useEffect(() => {
+    if (!isReady || !canUseAnalytics) {
+      return;
+    }
+
     void fetch("/api/page-view", {
       method: "POST",
       headers: {
@@ -22,7 +29,7 @@ export function ProductPageView({ path, productId }: ProductPageViewProps) {
         anonId: getOrCreateAnonId(),
       }),
     });
-  }, [path, productId]);
+  }, [canUseAnalytics, isReady, path, productId]);
 
   return null;
 }

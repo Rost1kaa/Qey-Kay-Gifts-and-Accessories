@@ -122,6 +122,7 @@ export async function DELETE(request: NextRequest) {
 
     requestBody = await request.json().catch(() => null);
     const parsed = staticPageDeleteSchema.safeParse(requestBody);
+
     if (!parsed.success) {
       return jsonError(400, "არასწორი მოთხოვნა.", formatZodIssues(parsed.error));
     }

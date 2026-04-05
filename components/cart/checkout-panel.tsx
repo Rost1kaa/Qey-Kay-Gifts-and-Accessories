@@ -26,6 +26,9 @@ const checkoutFormSchema = z.object({
   address_line1: z.string().trim().min(4, "მისამართი სავალდებულოა."),
   address_line2: z.string().trim().optional(),
   notes: z.string().trim().optional(),
+  acceptedRules: z.boolean().refine((value) => value, {
+    message: "გთხოვ, დაეთანხმო საიტის წესებს.",
+  }),
 });
 
 type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
@@ -68,6 +71,7 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
       address_line1: initialCustomer?.address_line1 ?? "",
       address_line2: initialCustomer?.address_line2 ?? "",
       notes: initialCustomer?.notes ?? "",
+      acceptedRules: false,
     }),
     [initialCustomer],
   );
@@ -91,7 +95,16 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
         body: JSON.stringify({
           items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
           anonId: getAnonId(),
-          customer: values,
+          acceptedRules: values.acceptedRules,
+          customer: {
+            full_name: values.full_name,
+            phone: values.phone,
+            country: values.country,
+            city: values.city,
+            address_line1: values.address_line1,
+            address_line2: values.address_line2,
+            notes: values.notes,
+          },
         }),
       });
 
@@ -227,6 +240,25 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
           </label>
         </div>
 
+        <div className="space-y-2 border-t border-neutral-100 pt-4">
+          <label className="flex items-start gap-3 text-sm leading-6 text-neutral-700">
+            <input
+              type="checkbox"
+              {...form.register("acceptedRules")}
+              className="mt-1 h-4 w-4 border-neutral-300 text-black focus:ring-black/20"
+            />
+            <span>
+              ვეთანხმები საიტის წესებს{" "}
+              <AppLink href="/rules" className="font-medium text-black no-underline hover:underline">
+                წესები და პირობები
+              </AppLink>
+            </span>
+          </label>
+          {form.formState.errors.acceptedRules ? (
+            <p className="text-xs text-red-700">{form.formState.errors.acceptedRules.message}</p>
+          ) : null}
+        </div>
+
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
         {mockOrderId ? (
@@ -271,7 +303,8 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
 
         <div className="border-t border-neutral-300 pt-4 text-2xl font-semibold text-black">ჯამი: {formatGel(totalGel)}</div>
         <p className="text-sm leading-7 text-neutral-600">
-          შეკვეთა გადახდილად ჩაითვლება მხოლოდ UniPAY-ის სერვერული დადასტურების (ვებჰუქის ან mock-confirm-ის) შემდეგ.
+          შეკვეთა გადახდილად ჩაითვლება მხოლოდ UniPAY-ის სერვერული დადასტურების (ვებჰუქის ან mock-confirm-ის)
+          შემდეგ.
         </p>
       </div>
     </div>

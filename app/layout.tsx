@@ -1,9 +1,10 @@
-﻿import type { Metadata } from "next";
-import Script from "next/script";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { AnalyticsScripts } from "@/components/AnalyticsScripts";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { BackToTopButton } from "@/components/BackToTopButton";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { PageTransition } from "@/components/PageTransition";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -20,10 +21,10 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://qey.vercel.app"),
   title: {
     default: SITE_FULL_NAME,
-    template: `%s — ${SITE_FULL_NAME}`,
+    template: `%s - ${SITE_FULL_NAME}`,
   },
   description:
-    "Qey • ქეი — ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ უნიკალური ქართული კოლექცია.",
+    "Qey - ქეი - ელეგანტური საჩუქრები, აქსესუარები და ხელნაკეთი ნივთები. აღმოაჩინეთ უნიკალური ქართული კოლექცია.",
   keywords: [
     "საჩუქრები",
     "ქართული საჩუქრები",
@@ -82,28 +83,9 @@ export default async function RootLayout({
   return (
     <html lang="ka" suppressHydrationWarning>
       <body suppressHydrationWarning className="bg-white font-sans text-[#111111] antialiased">
-        {gaMeasurementId ? (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga-init" strategy="afterInteractive">
-              {`
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                window.gtag = gtag;
-                gtag('js', new Date());
-                gtag('config', '${gaMeasurementId}', {
-                  anonymize_ip: true,
-                  send_page_view: false
-                });
-              `}
-            </Script>
-          </>
-        ) : null}
-
         <AppProviders>
+          <AnalyticsScripts measurementId={gaMeasurementId} />
+
           <Suspense fallback={null}>
             <AnalyticsProvider />
             <PageViewTracker />
@@ -117,6 +99,8 @@ export default async function RootLayout({
             <SiteFooter />
             <BackToTopButton />
           </div>
+
+          <CookieConsentBanner />
         </AppProviders>
       </body>
     </html>

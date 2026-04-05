@@ -3,14 +3,16 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
+import { useCookieConsent } from "@/components/providers/cookie-consent-provider";
 import { getOrCreateAnonId } from "@/lib/analytics/anon-id";
 
 export function PageViewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { canUseAnalytics, isReady } = useCookieConsent();
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/api") || pathname.startsWith("/admin")) {
+    if (!isReady || !canUseAnalytics || !pathname || pathname.startsWith("/api") || pathname.startsWith("/admin")) {
       return;
     }
 
@@ -28,7 +30,7 @@ export function PageViewTracker() {
         anonId,
       }),
     });
-  }, [pathname, searchParams]);
+  }, [canUseAnalytics, isReady, pathname, searchParams]);
 
   return null;
 }

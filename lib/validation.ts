@@ -22,6 +22,9 @@ export const checkoutCreateSchema = z.object({
     )
     .min(1),
   anonId: z.string().min(3).max(64).optional(),
+  acceptedRules: z.boolean().refine((value) => value, {
+    message: "გთხოვ, დაეთანხმო საიტის წესებს.",
+  }),
   customer: z.object({
     full_name: z.string().trim().min(2, "სახელი სავალდებულოა."),
     phone: z
@@ -98,7 +101,7 @@ export const signupSchema = loginSchema.extend({
 export const staticPageUpsertSchema = z.object({
   slug: z.enum(STATIC_PAGE_SLUGS),
   title: z.string().trim().min(2, "სათაური სავალდებულოა.").max(160),
-  content: z.string().trim().max(20000),
+  content: z.string().trim().min(1, "კონტენტი სავალდებულოა.").max(20000),
 });
 
 export const profileUpdateSchema = z.object({
