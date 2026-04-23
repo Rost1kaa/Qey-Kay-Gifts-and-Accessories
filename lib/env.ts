@@ -19,14 +19,12 @@ const envSchema = z.object({
   ALLOW_LOCAL_ADMIN: z
     .preprocess((value) => value === "true" || value === true, z.boolean())
     .default(false),
-  UNIPAY_API_BASE_URL: z.string().url().default("https://sandbox-api.unipayment.io"),
-  UNIPAY_CLIENT_ID: z.string().optional(),
-  UNIPAY_CLIENT_SECRET: z.string().optional(),
-  UNIPAY_APP_ID: z.string().optional(),
-  UNIPAY_WEBHOOK_SECRET: z.string().default("local-unipay-webhook-secret"),
+  UNIPAY_API_BASE_URL: z.string().url().default("https://api.unipayment.io"),
+  UNIPAY_MERCHANT_ID: z.string().optional(),
+  UNIPAY_SECRET_KEY: z.string().optional(),
   UNIPAY_REDIRECT_URL: z.string().url().optional(),
   UNIPAY_NOTIFY_URL: z.string().url().optional(),
-  UNIPAY_LANG: z.string().default("ka"),
+  UNIPAY_LANG: z.string().default("GE"),
   UNIPAY_PRICE_CURRENCY: z.string().default("GEL"),
   UNIPAY_MOCK_MODE: z
     .preprocess((value) => value !== "false" && value !== false, z.boolean())

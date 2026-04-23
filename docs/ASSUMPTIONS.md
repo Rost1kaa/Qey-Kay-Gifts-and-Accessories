@@ -20,7 +20,7 @@
 - Uploading does not use local filesystem or Supabase Storage.
 
 ## Payments
-- UniPAY integration uses Hosted Checkout (`/v1.0/invoices`) with OAuth2 token retrieval (`/connect/token`).
+- UniPAY integration uses Hosted Checkout via Merchant ID + Secret Key (`/custom/checkout/v1/createorder`).
 - `UNIPAY_MOCK_MODE=true` is kept for local development and affects payment flow only.
 - Orders are not marked paid from success redirects; webhook verification is the source of truth.
 

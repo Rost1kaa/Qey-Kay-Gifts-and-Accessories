@@ -1,7 +1,7 @@
 # PAYMENTS_UNIPAY
 
 ## Integration Model
-Hosted Checkout with server-side invoice creation.
+Hosted Checkout with server-side `createorder` calls using Merchant ID + Secret Key.
 
 Flow:
 1. Client calls `POST /api/checkout/create`.
@@ -11,29 +11,28 @@ Flow:
    - `ship_country`, `ship_city`, `ship_address1`, `ship_address2`, `ship_notes`
    - `fulfillment='new'`
 4. Server calls UniPAY:
-   - `POST /connect/token` (OAuth2 client credentials)
-   - `POST /v1.0/invoices` (create checkout invoice)
-5. Server stores `invoice_id` in `orders.payment_intent_id`.
-6. Client is redirected to `invoice_url` (real mode).
-7. Webhook `POST /api/webhooks/unipay` updates final payment status.
+   - `POST /custom/checkout/v1/createorder`
+   - Request includes `MerchantID`, `MerchantOrderID`, `OrderPrice`, `OrderCurrency`, `SuccessRedirectUrl`, `CancelRedirectUrl`, `CallBackUrl`
+   - Request `Hash` is generated from the request payload + `UNIPAY_SECRET_KEY`
+5. Server stores `UnipayOrderHashID` in `orders.payment_intent_id`.
+6. Client is redirected to `data.Checkout` (real mode).
+7. Webhook `POST /api/webhooks/unipay` verifies `Hash` and updates final payment status.
 
 ## Required Env Vars
 ```env
-UNIPAY_API_BASE_URL=https://sandbox-api.unipayment.io
-UNIPAY_CLIENT_ID=...
-UNIPAY_CLIENT_SECRET=...
-UNIPAY_APP_ID=...
-UNIPAY_WEBHOOK_SECRET=...
+UNIPAY_API_BASE_URL=https://api.unipayment.io
+UNIPAY_MERCHANT_ID=...
+UNIPAY_SECRET_KEY=...
 UNIPAY_PRICE_CURRENCY=GEL
-UNIPAY_LANG=ka
+UNIPAY_LANG=GE
 UNIPAY_NOTIFY_URL=http://localhost:3000/api/webhooks/unipay
 UNIPAY_REDIRECT_URL=http://localhost:3000/checkout/success
-UNIPAY_MOCK_MODE=true
+UNIPAY_MOCK_MODE=false
 ```
 
 ## Security Controls
 - Secrets are server-side only.
-- Webhook HMAC verification is required in real mode.
+- Webhook SHA256 verification is required in real mode.
 - In `UNIPAY_MOCK_MODE=true`, webhook signature validation is skipped by design.
 - Webhook endpoint is rate-limited.
 - Idempotency via `payment_events.event_id UNIQUE`.
@@ -49,12 +48,10 @@ When `UNIPAY_MOCK_MODE=true`:
   - `orders.fulfillment='packing'`
 
 ## Webhook Signature
-Implemented from UniPAY IPN signature pattern:
-- Remove `signature` field
-- Sort keys ascending
-- Join values by `&`
-- Compute `HMAC-SHA256(secret)`
-- Constant-time compare with provided signature (`hmac_signature` or `x-unipayment-signature`)
+Implemented from the UniPAY Merchant callback pattern:
+- Compute `SHA256(UnipayOrderID + "|" + MerchantOrderID + "|" + Status + "|" + SecretKey)`
+- Constant-time compare with `Hash` from the callback payload
+- Match orders by `UnipayOrderID` first, with `MerchantOrderID` fallback
 
 ## Fulfillment Transition
 - Payment success (webhook or mock-success): fulfillment auto moves to `packing`.
@@ -66,7 +63,4 @@ Implemented from UniPAY IPN signature pattern:
   - `canceled`
 
 ## Sources
-- UniPayment API guide: https://help.unipayment.io/api-integration
-- OAuth/token + invoice request shape: https://github.com/UniCryptoLab/UniPaymentClient.Node/wiki
-- IPN signature reference: https://help.unipayment.io/api-integration/ipn
-
+- UniPAY Merchant checkout docs: https://developers.unipay.com/up-checkout

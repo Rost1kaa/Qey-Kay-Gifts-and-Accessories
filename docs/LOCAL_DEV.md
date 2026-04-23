@@ -21,7 +21,8 @@ RECAPTCHA_SECRET_KEY=...
 ADMIN_EMAILS=admin@example.com
 UNIPAY_MOCK_MODE=true
 REVALIDATE_SECRET=change-me
-UNIPAY_WEBHOOK_SECRET=change-me-unipay-secret
+UNIPAY_MERCHANT_ID=
+UNIPAY_SECRET_KEY=
 ```
 
 ## 3) Run app

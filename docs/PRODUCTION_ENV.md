@@ -35,15 +35,13 @@ Configure in Supabase Dashboard -> Authentication -> Providers -> Google:
 
 ## UniPAY
 - `UNIPAY_API_BASE_URL`
-- `UNIPAY_CLIENT_ID`
-- `UNIPAY_CLIENT_SECRET`
-- `UNIPAY_APP_ID`
-- `UNIPAY_WEBHOOK_SECRET`
+- `UNIPAY_MERCHANT_ID`
+- `UNIPAY_SECRET_KEY`
 - `UNIPAY_NOTIFY_URL`
 - `UNIPAY_REDIRECT_URL`
 - `UNIPAY_PRICE_CURRENCY`
 - `UNIPAY_LANG`
-- `UNIPAY_MOCK_MODE=true` (kept enabled for now per current requirement)
+- `UNIPAY_MOCK_MODE=false`
 
 ## Notes
 - Catalog data is Supabase-only. Missing Supabase keys will fail fast with config error.

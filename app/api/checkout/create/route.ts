@@ -3,13 +3,15 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
 import { env } from "@/lib/env";
-import { createUniPayCheckoutSession } from "@/lib/payments/unipay-client";
+import { createUniPayCheckoutSession, UniPayCheckoutError } from "@/lib/payments/unipay-client";
 import { getStockValidationMessage } from "@/lib/stock";
 import { checkoutCreateSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  let orderId: string | null = null;
+
   try {
     const parsed = checkoutCreateSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
@@ -85,6 +87,7 @@ export async function POST(request: Request) {
         notes: payload.customer.notes?.trim() || null,
       },
     });
+    orderId = order.id;
 
     await repository.addOrderItems(order.id, orderItems);
 
@@ -98,27 +101,50 @@ export async function POST(request: Request) {
       description: `Order ${order.id}`,
       successUrl,
       cancelUrl,
+      merchantUser: currentUser.email ?? currentUser.id,
     });
 
-    await repository.updateOrderPaymentIntent(order.id, session.invoiceId);
+    await repository.log("info", "unipay_checkout_request", {
+      orderId: order.id,
+      endpoint: session.providerPayload.endpoint,
+      payload: session.providerPayload.request,
+    });
+
+    await repository.log("info", "unipay_checkout_response", {
+      orderId: order.id,
+      endpoint: session.providerPayload.endpoint,
+      statusCode: session.providerPayload.responseStatus,
+      payload: session.providerPayload.response,
+    });
+
+    await repository.updateOrderPaymentIntent(order.id, session.paymentIntentId);
 
     return NextResponse.json({
       orderId: order.id,
-      paymentIntentId: session.invoiceId,
+      paymentIntentId: session.paymentIntentId,
       redirectUrl: session.redirectUrl,
       isMock: session.isMock,
     });
   } catch (error) {
     const repository = getRepository();
     await repository.log("error", "checkout_create_failed", {
+      orderId,
       message: error instanceof Error ? error.message : "Unknown error",
+      ...(error instanceof UniPayCheckoutError
+        ? {
+            endpoint: error.endpoint,
+            requestPayload: error.requestPayload,
+            responseStatus: error.responseStatus,
+            responsePayload: error.responsePayload,
+          }
+        : {}),
     });
 
     return NextResponse.json(
       {
-        error: "გადახდის სესიის შექმნა ვერ მოხერხდა",
+        error: error instanceof UniPayCheckoutError ? error.message : "გადახდის სესიის შექმნა ვერ მოხერხდა",
       },
-      { status: 500 },
+      { status: error instanceof UniPayCheckoutError ? 502 : 500 },
     );
   }
 }
