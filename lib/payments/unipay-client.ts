@@ -1,7 +1,20 @@
 import { randomUUID } from "node:crypto";
 
-import { env } from "@/lib/env";
 import { computeUniPayCheckoutHash, type UniPayCheckoutRequestPayload } from "@/lib/payments/unipay-signature";
+
+const OFFICIAL_UNIPAY_API_BASE_URL = "https://apiv2.unipay.com";
+const LEGACY_UNIPAY_API_BASE_URL = "https://api.unipayment.io";
+
+export interface UniPayCheckoutConfig {
+  baseUrl: string;
+  merchantId: string;
+  secretKey: string;
+  notifyUrl: string;
+  redirectUrl: string;
+  currency: string;
+  language: string;
+  isMock: boolean;
+}
 
 export interface CreateUniPayCheckoutSessionInput {
   orderId: string;
@@ -11,18 +24,22 @@ export interface CreateUniPayCheckoutSessionInput {
   successUrl: string;
   cancelUrl: string;
   merchantUser?: string;
+  config: UniPayCheckoutConfig;
 }
 
 export interface UniPayCheckoutProviderPayload {
+  baseUrl: string;
   endpoint: string;
   request: Record<string, unknown>;
   responseStatus: number;
-  response: unknown;
+  rawResponseText: string | null;
+  parsedResponse: unknown;
 }
 
 export interface UniPayCheckoutSession {
   paymentIntentId: string;
   redirectUrl: string;
+  checkoutUrl: string;
   providerPayload: UniPayCheckoutProviderPayload;
   isMock: boolean;
 }
@@ -39,53 +56,72 @@ interface UniPayCreateOrderResponse {
 }
 
 export class UniPayCheckoutError extends Error {
+  baseUrl: string;
   endpoint: string;
   requestPayload: Record<string, unknown>;
   responseStatus?: number;
+  rawResponseText?: string | null;
   responsePayload?: unknown;
 
   constructor(
     message: string,
     options: {
+      baseUrl: string;
       endpoint: string;
       requestPayload: Record<string, unknown>;
       responseStatus?: number;
+      rawResponseText?: string | null;
       responsePayload?: unknown;
     },
   ) {
     super(message);
     this.name = "UniPayCheckoutError";
+    this.baseUrl = options.baseUrl;
     this.endpoint = options.endpoint;
     this.requestPayload = options.requestPayload;
     this.responseStatus = options.responseStatus;
+    this.rawResponseText = options.rawResponseText;
     this.responsePayload = options.responsePayload;
   }
 }
 
-function getNotifyUrl() {
-  return env.UNIPAY_NOTIFY_URL ?? `${env.NEXT_PUBLIC_SITE_URL}/api/webhooks/unipay`;
+function sanitizeBaseUrl(baseUrl: string) {
+  return baseUrl.trim().replace(/\/+$/, "");
 }
 
-function getRedirectUrl(successUrl: string) {
-  return env.UNIPAY_REDIRECT_URL ?? successUrl;
-}
+export function resolveUniPayCreateOrderEndpoint(baseUrl: string) {
+  const normalizedBaseUrl = sanitizeBaseUrl(baseUrl);
 
-function isMockMode() {
-  return env.UNIPAY_MOCK_MODE;
-}
-
-function getCreateOrderUrl() {
-  const baseUrl = env.UNIPAY_API_BASE_URL.replace(/\/+$/, "");
-
-  if (baseUrl.endsWith("/custom/checkout/v1/createorder")) {
-    return baseUrl;
+  if (!normalizedBaseUrl) {
+    return `${OFFICIAL_UNIPAY_API_BASE_URL}/custom/checkout/v1/createorder`;
   }
 
-  if (baseUrl.endsWith("/custom/checkout/v1")) {
-    return `${baseUrl}/createorder`;
+  if (normalizedBaseUrl.startsWith(LEGACY_UNIPAY_API_BASE_URL)) {
+    return `${OFFICIAL_UNIPAY_API_BASE_URL}/custom/checkout/v1/createorder`;
   }
 
-  return `${baseUrl}/custom/checkout/v1/createorder`;
+  if (normalizedBaseUrl.endsWith("/custom/checkout/v1/createorder")) {
+    return normalizedBaseUrl;
+  }
+
+  if (normalizedBaseUrl.endsWith("/custom/checkout/v1")) {
+    return `${normalizedBaseUrl}/createorder`;
+  }
+
+  return `${normalizedBaseUrl}/custom/checkout/v1/createorder`;
+}
+
+export function buildUniPaySuccessUrl(redirectUrl: string, orderId: string) {
+  const url = new URL(redirectUrl);
+  url.searchParams.set("orderId", orderId);
+  return url.toString();
+}
+
+export function buildUniPayCancelUrl(redirectUrl: string, orderId: string) {
+  const successUrl = new URL(redirectUrl);
+  const cancelUrl = new URL("/checkout/cancel", successUrl.origin);
+  cancelUrl.searchParams.set("orderId", orderId);
+  return cancelUrl.toString();
 }
 
 function encodeBase64(value: string) {
@@ -93,8 +129,17 @@ function encodeBase64(value: string) {
 }
 
 function normalizeLanguage(language: string) {
-  const normalized = language.trim().toUpperCase();
-  return normalized === "KA" ? "GE" : normalized || "GE";
+  const normalized = language.trim().toLowerCase();
+
+  if (normalized === "ka" || normalized === "ge") {
+    return "GE";
+  }
+
+  if (normalized === "en") {
+    return "EN";
+  }
+
+  return normalized.toUpperCase() || "GE";
 }
 
 function roundAmount(amount: number) {
@@ -108,79 +153,94 @@ function redactCheckoutPayload(payload: UniPayCheckoutRequestPayload) {
   };
 }
 
-function assertUniPayConfigured(endpoint: string) {
-  if (!env.UNIPAY_MERCHANT_ID || !env.UNIPAY_SECRET_KEY) {
-    throw new UniPayCheckoutError("UniPAY Merchant ID and Secret Key are not configured.", {
-      endpoint,
-      requestPayload: {},
-    });
-  }
-}
-
-function buildCheckoutPayload(input: CreateUniPayCheckoutSessionInput): UniPayCheckoutRequestPayload {
+function buildCheckoutPayload(
+  input: CreateUniPayCheckoutSessionInput,
+  config: UniPayCheckoutConfig,
+): UniPayCheckoutRequestPayload {
   const payload: UniPayCheckoutRequestPayload = {
-    MerchantID: env.UNIPAY_MERCHANT_ID!,
+    MerchantID: config.merchantId,
     MerchantUser: input.merchantUser ?? input.orderId,
     MerchantOrderID: input.orderId,
     OrderPrice: roundAmount(input.totalGel),
-    OrderCurrency: env.UNIPAY_PRICE_CURRENCY.toUpperCase(),
-    SuccessRedirectUrl: encodeBase64(getRedirectUrl(input.successUrl)),
+    OrderCurrency: config.currency,
+    SuccessRedirectUrl: encodeBase64(input.successUrl),
     CancelRedirectUrl: encodeBase64(input.cancelUrl),
-    CallBackUrl: encodeBase64(getNotifyUrl()),
-    Language: normalizeLanguage(env.UNIPAY_LANG),
+    CallBackUrl: encodeBase64(config.notifyUrl),
+    Language: normalizeLanguage(config.language),
     OrderName: input.title,
     OrderDescription: input.description,
   };
 
-  payload.Hash = computeUniPayCheckoutHash(payload, env.UNIPAY_SECRET_KEY!);
+  payload.Hash = computeUniPayCheckoutHash(payload, config.secretKey);
   return payload;
 }
 
-async function readUniPayResponse(response: Response) {
-  const text = await response.text();
-  if (!text) {
+function parseResponseText(rawResponseText: string | null) {
+  if (!rawResponseText) {
     return null;
   }
 
   try {
-    return JSON.parse(text) as UniPayCreateOrderResponse;
+    return JSON.parse(rawResponseText) as UniPayCreateOrderResponse;
   } catch {
-    return text;
+    return null;
   }
 }
 
 export async function createUniPayCheckoutSession(
   input: CreateUniPayCheckoutSessionInput,
 ): Promise<UniPayCheckoutSession> {
-  if (isMockMode()) {
+  const config = input.config;
+
+  if (config.isMock) {
     const paymentIntentId = `mock_${randomUUID()}`;
+    const checkoutUrl = buildUniPaySuccessUrl(config.redirectUrl, input.orderId);
+
     return {
       paymentIntentId,
-      redirectUrl: `${env.NEXT_PUBLIC_SITE_URL}/checkout/success?invoice_id=${paymentIntentId}&order_id=${input.orderId}&source=mock`,
+      redirectUrl: checkoutUrl,
+      checkoutUrl,
       providerPayload: {
+        baseUrl: "mock",
         endpoint: "mock",
         request: {
           mock: true,
-          order_id: input.orderId,
-          price_amount: input.totalGel,
-          cancel_url: input.cancelUrl,
+          orderId: input.orderId,
+          amount: input.totalGel,
         },
         responseStatus: 200,
-        response: {
+        rawResponseText: JSON.stringify({
           mock: true,
-          Checkout: `${env.NEXT_PUBLIC_SITE_URL}/checkout/success?invoice_id=${paymentIntentId}&order_id=${input.orderId}&source=mock`,
+          Checkout: checkoutUrl,
           UnipayOrderHashID: paymentIntentId,
+        }),
+        parsedResponse: {
+          mock: true,
+          data: {
+            Checkout: checkoutUrl,
+            UnipayOrderHashID: paymentIntentId,
+          },
         },
       },
       isMock: true,
     };
   }
 
-  const endpoint = getCreateOrderUrl();
-  assertUniPayConfigured(endpoint);
-
-  const requestPayload = buildCheckoutPayload(input);
+  const endpoint = resolveUniPayCreateOrderEndpoint(config.baseUrl);
+  const requestPayload = buildCheckoutPayload(input, config);
   const redactedRequestPayload = redactCheckoutPayload(requestPayload);
+
+  console.info("unipay_checkout_request", {
+    baseUrl: config.baseUrl,
+    endpoint,
+    merchantId: config.merchantId,
+    orderId: input.orderId,
+    amount: input.totalGel,
+    currency: config.currency,
+    notifyUrl: config.notifyUrl,
+    redirectUrl: input.successUrl,
+    payload: redactedRequestPayload,
+  });
 
   let response: Response;
   try {
@@ -188,76 +248,104 @@ export async function createUniPayCheckoutSession(
       method: "POST",
       headers: {
         Accept: "application/json",
-        Authorization: env.UNIPAY_SECRET_KEY!,
+        Authorization: config.secretKey,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(requestPayload),
     });
   } catch (error) {
+    console.error("unipay_checkout_network_error", {
+      baseUrl: config.baseUrl,
+      endpoint,
+      orderId: input.orderId,
+      error: error instanceof Error ? error.message : "Unknown network error",
+    });
+
     throw new UniPayCheckoutError(
-      `UniPAY checkout request failed: ${error instanceof Error ? error.message : "Network error"}`,
+      `UniPay checkout request failed: ${error instanceof Error ? error.message : "Network error"}`,
       {
+        baseUrl: config.baseUrl,
         endpoint,
         requestPayload: redactedRequestPayload,
       },
     );
   }
 
-  const responsePayload = await readUniPayResponse(response);
+  const rawResponseText = await response.text();
+  const parsedResponse = parseResponseText(rawResponseText);
+
+  console.info("unipay_checkout_response", {
+    baseUrl: config.baseUrl,
+    endpoint,
+    orderId: input.orderId,
+    responseStatus: response.status,
+    rawResponseText,
+    parsedResponse,
+  });
 
   if (!response.ok) {
-    throw new UniPayCheckoutError(`UniPAY checkout request failed with status ${response.status}.`, {
+    throw new UniPayCheckoutError("UniPay checkout request returned a non-2xx response.", {
+      baseUrl: config.baseUrl,
       endpoint,
       requestPayload: redactedRequestPayload,
       responseStatus: response.status,
-      responsePayload,
+      rawResponseText,
+      responsePayload: parsedResponse,
     });
   }
 
-  if (!responsePayload || typeof responsePayload === "string") {
-    throw new UniPayCheckoutError("UniPAY checkout response was not valid JSON.", {
+  if (!parsedResponse) {
+    throw new UniPayCheckoutError("UniPay checkout response was not valid JSON.", {
+      baseUrl: config.baseUrl,
       endpoint,
       requestPayload: redactedRequestPayload,
       responseStatus: response.status,
-      responsePayload,
+      rawResponseText,
     });
   }
 
-  const errorCode = Number(responsePayload.errorcode ?? 0);
+  const errorCode = Number(parsedResponse.errorcode ?? 0);
   if (!Number.isNaN(errorCode) && errorCode !== 0) {
     const message =
-      typeof responsePayload.message === "string" && responsePayload.message
-        ? responsePayload.message
-        : "UniPAY rejected the checkout request.";
+      typeof parsedResponse.message === "string" && parsedResponse.message
+        ? parsedResponse.message
+        : "UniPay rejected the checkout request.";
 
     throw new UniPayCheckoutError(message, {
+      baseUrl: config.baseUrl,
       endpoint,
       requestPayload: redactedRequestPayload,
       responseStatus: response.status,
-      responsePayload,
+      rawResponseText,
+      responsePayload: parsedResponse,
     });
   }
 
-  const paymentIntentId = responsePayload.data?.UnipayOrderHashID;
-  const redirectUrl = responsePayload.data?.Checkout;
+  const paymentIntentId = parsedResponse.data?.UnipayOrderHashID;
+  const redirectUrl = parsedResponse.data?.Checkout;
 
   if (!paymentIntentId || !redirectUrl) {
-    throw new UniPayCheckoutError("UniPAY checkout response missing Checkout or UnipayOrderHashID.", {
+    throw new UniPayCheckoutError("UniPay checkout response missing Checkout or UnipayOrderHashID.", {
+      baseUrl: config.baseUrl,
       endpoint,
       requestPayload: redactedRequestPayload,
       responseStatus: response.status,
-      responsePayload,
+      rawResponseText,
+      responsePayload: parsedResponse,
     });
   }
 
   return {
     paymentIntentId,
     redirectUrl,
+    checkoutUrl: redirectUrl,
     providerPayload: {
+      baseUrl: config.baseUrl,
       endpoint,
       request: redactedRequestPayload,
       responseStatus: response.status,
-      response: responsePayload,
+      rawResponseText,
+      parsedResponse,
     },
     isMock: false,
   };

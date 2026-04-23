@@ -20,13 +20,13 @@ Flow:
 
 ## Required Env Vars
 ```env
-UNIPAY_API_BASE_URL=https://api.unipayment.io
+UNIPAY_API_BASE_URL=https://apiv2.unipay.com
 UNIPAY_MERCHANT_ID=...
 UNIPAY_SECRET_KEY=...
 UNIPAY_PRICE_CURRENCY=GEL
-UNIPAY_LANG=GE
-UNIPAY_NOTIFY_URL=http://localhost:3000/api/webhooks/unipay
-UNIPAY_REDIRECT_URL=http://localhost:3000/checkout/success
+UNIPAY_LANG=ka
+UNIPAY_NOTIFY_URL=https://qey.ge/api/webhooks/unipay
+UNIPAY_REDIRECT_URL=https://qey.ge/checkout/success
 UNIPAY_MOCK_MODE=false
 ```
 

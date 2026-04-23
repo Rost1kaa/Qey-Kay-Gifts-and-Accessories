@@ -34,11 +34,11 @@ Configure in Supabase Dashboard -> Authentication -> Providers -> Google:
 - `http://localhost:3000/auth/callback` (local)
 
 ## UniPAY
-- `UNIPAY_API_BASE_URL`
+- `UNIPAY_API_BASE_URL` = `https://apiv2.unipay.com`
 - `UNIPAY_MERCHANT_ID`
 - `UNIPAY_SECRET_KEY`
-- `UNIPAY_NOTIFY_URL`
-- `UNIPAY_REDIRECT_URL`
+- `UNIPAY_NOTIFY_URL` = `https://qey.ge/api/webhooks/unipay`
+- `UNIPAY_REDIRECT_URL` = `https://qey.ge/checkout/success`
 - `UNIPAY_PRICE_CURRENCY`
 - `UNIPAY_LANG`
 - `UNIPAY_MOCK_MODE=false`

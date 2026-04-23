@@ -19,12 +19,12 @@ const envSchema = z.object({
   ALLOW_LOCAL_ADMIN: z
     .preprocess((value) => value === "true" || value === true, z.boolean())
     .default(false),
-  UNIPAY_API_BASE_URL: z.string().url().default("https://api.unipayment.io"),
+  UNIPAY_API_BASE_URL: z.string().url().default("https://apiv2.unipay.com"),
   UNIPAY_MERCHANT_ID: z.string().optional(),
   UNIPAY_SECRET_KEY: z.string().optional(),
   UNIPAY_REDIRECT_URL: z.string().url().optional(),
   UNIPAY_NOTIFY_URL: z.string().url().optional(),
-  UNIPAY_LANG: z.string().default("GE"),
+  UNIPAY_LANG: z.string().default("ka"),
   UNIPAY_PRICE_CURRENCY: z.string().default("GEL"),
   UNIPAY_MOCK_MODE: z
     .preprocess((value) => value !== "false" && value !== false, z.boolean())

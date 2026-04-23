@@ -23,7 +23,12 @@ UNIPAY_MOCK_MODE=true
 REVALIDATE_SECRET=change-me
 UNIPAY_MERCHANT_ID=
 UNIPAY_SECRET_KEY=
+UNIPAY_API_BASE_URL=https://apiv2.unipay.com
+UNIPAY_NOTIFY_URL=https://qey.ge/api/webhooks/unipay
+UNIPAY_REDIRECT_URL=https://qey.ge/checkout/success
 ```
+
+If you need real UniPAY checkout outside mock mode during local testing, override the last two URLs with your reachable callback and success URLs.
 
 ## 3) Run app
 ```bash
