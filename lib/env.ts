@@ -22,6 +22,7 @@ const envSchema = z.object({
   UNIPAY_API_BASE_URL: z.string().url().default("https://apiv2.unipay.com"),
   UNIPAY_MERCHANT_ID: z.string().optional(),
   UNIPAY_SECRET_KEY: z.string().optional(),
+  UNIPAY_WEBHOOK_SECRET: z.string().optional(),
   UNIPAY_REDIRECT_URL: z.string().url().optional(),
   UNIPAY_NOTIFY_URL: z.string().url().optional(),
   UNIPAY_LANG: z.string().default("ka"),

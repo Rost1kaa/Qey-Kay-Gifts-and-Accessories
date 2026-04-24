@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AppLink } from "@/components/ui/AppLink";
 import { clearPendingCheckoutOrderId, readPendingCheckoutOrderId } from "@/lib/checkout-storage";
@@ -92,17 +92,25 @@ export function CheckoutSuccessStatus({
   source,
   statusHint,
 }: CheckoutSuccessStatusProps) {
+  const normalizedInitialOrderId = normalizeOrderId(initialOrderId);
+
   const [state, setState] = useState<CheckoutStatusState>(() => ({
     phase: "checking",
     message: "გადახდის სტატუსი მოწმდება...",
-    orderId: normalizeOrderId(initialOrderId),
+    orderId: normalizedInitialOrderId,
     productIds: [],
   }));
 
-  const resolvedOrderId = useMemo(
-    () => normalizeOrderId(initialOrderId) ?? normalizeOrderId(readPendingCheckoutOrderId()),
-    [initialOrderId],
-  );
+  const [resolvedOrderId, setResolvedOrderId] = useState<string | null>(normalizedInitialOrderId);
+
+  useEffect(() => {
+    if (normalizedInitialOrderId) {
+      setResolvedOrderId(normalizedInitialOrderId);
+      return;
+    }
+
+    setResolvedOrderId(normalizeOrderId(readPendingCheckoutOrderId()));
+  }, [normalizedInitialOrderId]);
 
   useEffect(() => {
     const verifiedOrderId = resolvedOrderId;

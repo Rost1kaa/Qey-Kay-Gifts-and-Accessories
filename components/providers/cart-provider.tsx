@@ -48,17 +48,23 @@ function readStoredCartItems() {
 }
 
 export function CartProvider({ children }: PropsWithChildren) {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    if (typeof window === "undefined") {
-      return [];
-    }
-
-    return readStoredCartItems();
-  });
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
+    const storedItems = readStoredCartItems();
+
+    setItems((current) => (current.length > 0 ? current : storedItems));
+    setIsHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+
     safeLocalStorageSetItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+  }, [isHydrated, items]);
 
   const addItem = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
     setItems((current) => {
