@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { nanoid } from "nanoid";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -95,16 +95,20 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
   const [error, setError] = useState<string | null>(null);
   const [mockOrderId, setMockOrderId] = useState<string | null>(null);
 
-  const defaultValues: CheckoutFormValues = {
-    full_name: initialCustomer?.full_name ?? "",
-    phone: initialCustomer?.phone ?? "",
-    country: "საქართველო",
-    city: initialCustomer?.city ?? "",
-    address_line1: initialCustomer?.address_line1 ?? "",
-    address_line2: initialCustomer?.address_line2 ?? "",
-    notes: initialCustomer?.notes ?? "",
-    acceptedRules: false,
-  };
+  const defaultValues = useMemo<CheckoutFormValues>(
+    () => ({
+      full_name: initialCustomer?.full_name ?? "",
+      phone: initialCustomer?.phone ?? "",
+      country: "საქართველო",
+      city: initialCustomer?.city ?? "",
+      address_line1: initialCustomer?.address_line1 ?? "",
+      address_line2: initialCustomer?.address_line2 ?? "",
+      notes: initialCustomer?.notes ?? "",
+      acceptedRules: false,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [initialCustomer],
+  );
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),

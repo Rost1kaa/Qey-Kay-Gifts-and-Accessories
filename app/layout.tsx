@@ -85,7 +85,9 @@ export default async function RootLayout({
           <div className="min-h-screen bg-white">
             <SiteHeader categories={categories} accountHref={accountHref} accountLabel={accountLabel} isAdmin={isAdmin} />
             <main className="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-12">
-              <PageTransition>{children}</PageTransition>
+              <Suspense fallback={null}>
+                <PageTransition>{children}</PageTransition>
+              </Suspense>
             </main>
             <SiteFooter />
             <BackToTopButton />
