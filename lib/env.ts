@@ -28,8 +28,8 @@ const envSchema = z.object({
   UNIPAY_LANG: z.string().default("ka"),
   UNIPAY_PRICE_CURRENCY: z.string().default("GEL"),
   UNIPAY_MOCK_MODE: z
-    .preprocess((value) => value !== "false" && value !== false, z.boolean())
-    .default(true),
+    .preprocess((value) => value === "true" || value === true, z.boolean())
+    .default(false),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),

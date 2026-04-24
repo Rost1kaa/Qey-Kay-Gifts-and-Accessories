@@ -4,7 +4,7 @@ import { getRepository } from "@/lib/data/repository";
 import type { Repository } from "@/lib/data/repository-types";
 import { env } from "@/lib/env";
 import { sendOrderConfirmationNotification } from "@/lib/order-notifications";
-import { getUniPayEventId, mapUniPayStatus, type UniPayWebhookPayload } from "@/lib/payments/unipay-signature";
+import { getUniPayEventId, mapUniPayStatus, verifyUniPaySignature, type UniPayWebhookPayload } from "@/lib/payments/unipay-signature";
 
 export const runtime = "nodejs";
 
@@ -107,6 +107,24 @@ export async function POST(request: Request) {
     rawBody: truncateText(trimmedBody),
     parsedBody: payload,
   });
+
+  const webhookSecret = env.UNIPAY_WEBHOOK_SECRET;
+  if (webhookSecret && trimmedBody) {
+    const isValid = verifyUniPaySignature({
+      payload,
+      providedSignature: payload.Hash ?? null,
+      secret: webhookSecret,
+    });
+
+    if (!isValid) {
+      console.warn("unipay_webhook_invalid_signature", { headers: headersSummary });
+      await safeRepositoryLog(repository, "warn", "unipay_webhook_invalid_signature", {
+        headers: headersSummary,
+        parsedBody: payload,
+      });
+      return ok({ ignored: true, reason: "invalid_signature" });
+    }
+  }
 
   try {
     const eventId = getUniPayEventId(payload);
