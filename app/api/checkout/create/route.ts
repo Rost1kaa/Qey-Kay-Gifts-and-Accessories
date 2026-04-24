@@ -58,6 +58,39 @@ function getProductionUniPayUrlErrors(request: Request, notifyUrl: string, redir
   return errors;
 }
 
+function jsonError(error: string, status: number, extra?: Record<string, unknown>) {
+  return NextResponse.json(
+    {
+      ok: false,
+      error,
+      ...(extra ?? {}),
+    },
+    { status },
+  );
+}
+
+function isValidCheckoutUrl(value: string) {
+  try {
+    const url = new URL(value);
+
+    if (url.protocol === "https:") {
+      return true;
+    }
+
+    if (
+      process.env.NODE_ENV !== "production" &&
+      url.protocol === "http:" &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
   const repository = getRepository();
   let orderId: string | null = null;
@@ -68,13 +101,9 @@ export async function POST(request: Request) {
       console.error("unipay_checkout_missing_env", { missingEnvKeys });
       await repository.log("error", "unipay_checkout_missing_env", { missingEnvKeys });
 
-      return NextResponse.json(
-        {
-          error: "Missing UniPay environment variables",
-          missing: missingEnvKeys,
-        },
-        { status: 500 },
-      );
+      return jsonError("UniPay კონფიგურაცია არასრულია.", 500, {
+        missing: missingEnvKeys,
+      });
     }
 
     const checkoutConfig = getCheckoutConfig();
@@ -96,25 +125,21 @@ export async function POST(request: Request) {
         redirectUrl: checkoutConfig.redirectUrl,
       });
 
-      return NextResponse.json(
-        {
-          error: "Invalid UniPay production URL configuration",
-          details: productionUrlErrors,
-        },
-        { status: 500 },
-      );
+      return jsonError("UniPay მისამართების კონფიგურაცია არასწორია.", 500, {
+        details: productionUrlErrors,
+      });
     }
 
     const parsed = checkoutCreateSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ error: "Please fill in the required checkout fields." }, { status: 400 });
+      return jsonError("გთხოვ, შეავსე გადახდისთვის აუცილებელი ველები.", 400);
     }
 
     const payload = parsed.data;
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {
-      return NextResponse.json({ error: "Authentication is required to continue to payment." }, { status: 401 });
+      return jsonError("გადახდის გასაგრძელებლად ავტორიზაცია აუცილებელია.", 401);
     }
 
     const deduped = payload.items.reduce<Record<string, number>>((acc, item) => {
@@ -129,7 +154,7 @@ export async function POST(request: Request) {
 
     const products = await repository.listProductsByIds(normalizedItems);
     if (products.length !== normalizedItems.length) {
-      return NextResponse.json({ error: "One or more products in the cart could not be found." }, { status: 400 });
+      return jsonError("კალათაში არსებული ზოგი პროდუქტი ვერ მოიძებნა.", 400);
     }
 
     const productMap = new Map(products.map((product) => [product.id, product]));
@@ -140,12 +165,12 @@ export async function POST(request: Request) {
     for (const item of normalizedItems) {
       const product = productMap.get(item.productId);
       if (!product) {
-        return NextResponse.json({ error: "A cart product could not be found." }, { status: 400 });
+        return jsonError("კალათაში არსებული პროდუქტი ვერ მოიძებნა.", 400);
       }
 
       const stockMessage = getStockValidationMessage(product.stock, item.qty);
       if (stockMessage) {
-        return NextResponse.json({ error: stockMessage }, { status: 400 });
+        return jsonError(stockMessage, 400);
       }
 
       totalGel += item.qty * Number(product.price_gel);
@@ -190,6 +215,24 @@ export async function POST(request: Request) {
       config: checkoutConfig,
     });
 
+    const checkoutUrl = typeof session.checkoutUrl === "string" ? session.checkoutUrl.trim() : "";
+
+    if (!session.isMock && !isValidCheckoutUrl(checkoutUrl)) {
+      console.error("unipay_checkout_invalid_url", {
+        orderId: order.id,
+        checkoutUrl,
+        providerPayload: session.providerPayload,
+      });
+
+      await repository.log("error", "unipay_checkout_invalid_url", {
+        orderId: order.id,
+        checkoutUrl,
+        providerPayload: session.providerPayload,
+      });
+
+      return jsonError("გადახდის ბმული ვერ შეიქმნა", 502);
+    }
+
     await repository.log("info", "unipay_checkout_request", {
       orderId: order.id,
       baseUrl: session.providerPayload.baseUrl,
@@ -209,16 +252,16 @@ export async function POST(request: Request) {
       responseStatus: session.providerPayload.responseStatus,
       rawResponseText: session.providerPayload.rawResponseText,
       parsedResponse: session.providerPayload.parsedResponse,
+      checkoutUrl,
     });
 
     await repository.updateOrderPaymentIntent(order.id, session.paymentIntentId);
 
     return NextResponse.json({
+      ok: true,
+      checkoutUrl,
       orderId: order.id,
-      paymentIntentId: session.paymentIntentId,
-      redirectUrl: session.redirectUrl,
-      checkoutUrl: session.checkoutUrl,
-      isMock: session.isMock,
+      ...(session.isMock ? { isMock: true } : {}),
     });
   } catch (error) {
     const details =
@@ -261,21 +304,9 @@ export async function POST(request: Request) {
     });
 
     if (error instanceof UniPayCheckoutError) {
-      return NextResponse.json(
-        {
-          error: "Payment session creation failed",
-          details,
-        },
-        { status: 502 },
-      );
+      return jsonError("გადახდის ბმული ვერ შეიქმნა", 502, { details });
     }
 
-    return NextResponse.json(
-      {
-        error: "Payment session creation failed",
-        details,
-      },
-      { status: 500 },
-    );
+    return jsonError("გადახდის სესიის შექმნა ვერ მოხერხდა", 500, { details });
   }
 }

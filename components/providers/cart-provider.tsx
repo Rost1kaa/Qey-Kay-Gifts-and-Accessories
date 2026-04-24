@@ -10,6 +10,7 @@ import {
   type PropsWithChildren,
 } from "react";
 
+import { safeLocalStorageGetItem, safeLocalStorageSetItem } from "@/lib/browser-storage";
 import { safeJsonParse } from "@/lib/utils";
 
 const STORAGE_KEY = "qey_cart_v1";
@@ -36,22 +37,27 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
+function readStoredCartItems() {
+  const raw = safeLocalStorageGetItem(STORAGE_KEY);
+  if (!raw) {
+    return [] as CartItem[];
+  }
+
+  const parsed = safeJsonParse<CartItem[]>(raw, []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
 export function CartProvider({ children }: PropsWithChildren) {
   const [items, setItems] = useState<CartItem[]>(() => {
     if (typeof window === "undefined") {
       return [];
     }
 
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    return safeJsonParse<CartItem[]>(raw, []);
+    return readStoredCartItems();
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    safeLocalStorageSetItem(STORAGE_KEY, JSON.stringify(items));
   }, [items]);
 
   const addItem = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
@@ -84,7 +90,7 @@ export function CartProvider({ children }: PropsWithChildren) {
   }, []);
 
   const clearPurchasedItems = useCallback((productIds: string[]) => {
-    if (productIds.length === 0) {
+    if (!Array.isArray(productIds) || productIds.length === 0) {
       return;
     }
 

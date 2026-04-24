@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   createContext,
@@ -11,6 +11,11 @@ import {
 } from "react";
 
 import type { ProductWithPrimaryImage } from "@/lib/data/products";
+import {
+  safeLocalStorageGetItem,
+  safeLocalStorageKeys,
+  safeLocalStorageSetItem,
+} from "@/lib/browser-storage";
 import { WISHLIST_LOCAL_STORAGE_KEY } from "@/lib/wishlist/constants";
 import { safeJsonParse } from "@/lib/utils";
 
@@ -43,26 +48,15 @@ function readGuestWishlist() {
     return [] as string[];
   }
 
-  const raw = localStorage.getItem(WISHLIST_LOCAL_STORAGE_KEY);
+  const raw = safeLocalStorageGetItem(WISHLIST_LOCAL_STORAGE_KEY);
   if (raw) {
     return uniqIds(safeJsonParse<string[]>(raw, []));
   }
 
-  // Legacy migration: old keys were saved as `qey_wishlist_<productId>=1`.
-  const legacyIds: string[] = [];
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index);
-    if (!key || !key.startsWith("qey_wishlist_")) {
-      continue;
-    }
-
-    const value = localStorage.getItem(key);
-    if (value !== "1") {
-      continue;
-    }
-
-    legacyIds.push(key.replace("qey_wishlist_", ""));
-  }
+  const legacyIds = safeLocalStorageKeys()
+    .filter((key) => key.startsWith("qey_wishlist_"))
+    .filter((key) => safeLocalStorageGetItem(key) === "1")
+    .map((key) => key.replace("qey_wishlist_", ""));
 
   const normalizedLegacyIds = uniqIds(legacyIds);
   if (normalizedLegacyIds.length > 0) {
@@ -77,7 +71,7 @@ function writeGuestWishlist(ids: string[]) {
     return;
   }
 
-  localStorage.setItem(WISHLIST_LOCAL_STORAGE_KEY, JSON.stringify(uniqIds(ids)));
+  safeLocalStorageSetItem(WISHLIST_LOCAL_STORAGE_KEY, JSON.stringify(uniqIds(ids)));
 }
 
 async function fetchGuestProducts(ids: string[]) {

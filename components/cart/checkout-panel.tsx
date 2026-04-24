@@ -10,6 +10,8 @@ import { useCart } from "@/components/providers/cart-provider";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { safeLocalStorageGetItem, safeLocalStorageSetItem } from "@/lib/browser-storage";
+import { rememberPendingCheckoutOrderId } from "@/lib/checkout-storage";
 import { formatGel } from "@/lib/utils";
 
 const ANON_KEY = "qey_anon_id";
@@ -44,15 +46,41 @@ interface CheckoutPanelProps {
   };
 }
 
+interface CheckoutCreateResponse {
+  ok?: boolean;
+  error?: string;
+  orderId?: string;
+  checkoutUrl?: string;
+  isMock?: boolean;
+}
+
 function getAnonId() {
-  const existing = localStorage.getItem(ANON_KEY);
+  const existing = safeLocalStorageGetItem(ANON_KEY);
   if (existing) {
     return existing;
   }
 
   const generated = nanoid(12);
-  localStorage.setItem(ANON_KEY, generated);
+  safeLocalStorageSetItem(ANON_KEY, generated);
   return generated;
+}
+
+function isValidCheckoutUrl(value: string) {
+  try {
+    const url = new URL(value);
+
+    if (url.protocol === "https:") {
+      return true;
+    }
+
+    return (
+      process.env.NODE_ENV !== "production" &&
+      url.protocol === "http:" &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
@@ -61,6 +89,9 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
   const [isConfirmingMock, setIsConfirmingMock] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mockOrderId, setMockOrderId] = useState<string | null>(null);
+
+  const checkoutItems = Array.isArray(items) ? items : [];
+  const checkoutTotal = Number.isFinite(Number(totalGel)) ? Number(totalGel) : 0;
 
   const defaultValues = useMemo<CheckoutFormValues>(
     () => ({
@@ -86,6 +117,11 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
     setError(null);
     setMockOrderId(null);
 
+    console.info("checkout_submit_started", {
+      itemCount: checkoutItems.length,
+      totalGel: checkoutTotal,
+    });
+
     try {
       const response = await fetch("/api/checkout/create", {
         method: "POST",
@@ -93,7 +129,7 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
+          items: checkoutItems.map((item) => ({ productId: item.productId, qty: item.qty })),
           anonId: getAnonId(),
           acceptedRules: values.acceptedRules,
           customer: {
@@ -108,33 +144,50 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
         }),
       });
 
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        orderId?: string;
-        redirectUrl?: string;
-        isMock?: boolean;
-      };
+      const data = (await response.json().catch(() => null)) as CheckoutCreateResponse | null;
 
-      if (!response.ok) {
-        throw new Error(payload.error || "გადახდის სესიის შექმნა ვერ მოხერხდა.");
-      }
+      console.info("checkout_create_response", {
+        httpStatus: response.status,
+        ok: response.ok,
+        payload: data,
+      });
 
-      if (!payload.orderId) {
-        throw new Error("შეკვეთის იდენტიფიკატორი ვერ მიღებულია.");
-      }
-
-      if (payload.isMock) {
-        setMockOrderId(payload.orderId);
+      if (!response.ok || !data?.ok) {
+        console.error("checkout_create_failed_response", data);
+        setError(data?.error || "გადახდის სესიის შექმნა ვერ მოხერხდა");
         return;
       }
 
-      if (!payload.redirectUrl) {
-        throw new Error("გადახდის მისამართი ვერ მოიძებნა.");
+      if (!data.orderId) {
+        console.error("checkout_create_missing_order_id", data);
+        setError("შეკვეთის იდენტიფიკატორი ვერ მოიძებნა");
+        return;
       }
 
-      window.location.assign(payload.redirectUrl);
+      rememberPendingCheckoutOrderId(data.orderId);
+
+      if (data.isMock) {
+        setMockOrderId(data.orderId);
+        return;
+      }
+
+      if (!data.checkoutUrl || !isValidCheckoutUrl(data.checkoutUrl)) {
+        console.error("Invalid checkout response:", data);
+        setError(data.error || "გადახდის სესიის შექმნა ვერ მოხერხდა");
+        return;
+      }
+
+      console.info("checkout_redirect_to_unipay", {
+        orderId: data.orderId,
+        checkoutUrl: data.checkoutUrl,
+      });
+
+      window.location.assign(data.checkoutUrl);
     } catch (checkoutError) {
-      setError(checkoutError instanceof Error ? checkoutError.message : "გადახდის სესიის შექმნა ვერ მოხერხდა.");
+      console.error("checkout_submit_failed", checkoutError);
+      setError(
+        checkoutError instanceof Error ? checkoutError.message : "გადახდის სესიის შექმნა ვერ მოხერხდა",
+      );
     } finally {
       setIsCreating(false);
     }
@@ -148,6 +201,8 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
     setIsConfirmingMock(true);
     setError(null);
 
+    console.info("checkout_mock_confirm_start", { orderId: mockOrderId });
+
     try {
       const response = await fetch("/api/payments/unipay/mock-success", {
         method: "POST",
@@ -157,21 +212,31 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
         body: JSON.stringify({ orderId: mockOrderId }),
       });
 
-      const payload = (await response.json().catch(() => ({}))) as { error?: string; redirectUrl?: string };
+      const payload = (await response.json().catch(() => null)) as { error?: string; redirectUrl?: string } | null;
+
+      console.info("checkout_mock_confirm_response", {
+        orderId: mockOrderId,
+        httpStatus: response.status,
+        payload,
+      });
 
       if (!response.ok) {
-        throw new Error(payload.error || "მოქ გადახდის დადასტურება ვერ შესრულდა.");
+        throw new Error(payload?.error || "მოქ გადახდის დადასტურება ვერ შესრულდა.");
       }
 
-      window.location.assign(payload.redirectUrl ?? `/checkout/success?orderId=${mockOrderId}&source=mock`);
+      const redirectUrl = payload?.redirectUrl ?? `/checkout/success?orderId=${mockOrderId}&source=mock`;
+      window.location.assign(redirectUrl);
     } catch (mockError) {
-      setError(mockError instanceof Error ? mockError.message : "მოქ გადახდის დადასტურება ვერ შესრულდა.");
+      console.error("checkout_mock_confirm_failed", mockError);
+      setError(
+        mockError instanceof Error ? mockError.message : "მოქ გადახდის დადასტურება ვერ შესრულდა.",
+      );
     } finally {
       setIsConfirmingMock(false);
     }
   }
 
-  if (items.length === 0) {
+  if (checkoutItems.length === 0) {
     return (
       <div className="border border-dashed border-[#d7d7d7] bg-white p-12 text-center">
         <p className="text-[#111111]">გადახდაზე გადასასვლელად ჯერ კალათა შეავსე.</p>
@@ -291,7 +356,7 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
       <div className="space-y-5 border border-neutral-200 bg-neutral-50 p-6">
         <h2 className="font-editorial text-3xl text-black">შეკვეთის შეჯამება</h2>
         <div className="space-y-3 text-sm text-neutral-700">
-          {items.map((item) => (
+          {checkoutItems.map((item) => (
             <div key={item.productId} className="flex items-center justify-between border-b border-neutral-200 pb-2">
               <span>
                 {item.name} x {item.qty}
@@ -301,10 +366,12 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
           ))}
         </div>
 
-        <div className="border-t border-neutral-300 pt-4 text-2xl font-semibold text-black">ჯამი: {formatGel(totalGel)}</div>
+        <div className="border-t border-neutral-300 pt-4 text-2xl font-semibold text-black">
+          ჯამი: {formatGel(checkoutTotal)}
+        </div>
         <p className="text-sm leading-7 text-neutral-600">
-          შეკვეთა გადახდილად ჩაითვლება მხოლოდ UniPAY-ის სერვერული დადასტურების (ვებჰუქის ან mock-confirm-ის)
-          შემდეგ.
+          შეკვეთა გადახდილად ჩაითვლება მხოლოდ UniPAY-ის სერვერული დადასტურების შემდეგ. თუ ბანკიდან დაბრუნებისას
+          სტატუსი დაუყოვნებლივ არ გამოჩნდა, გვერდი ავტომატურად შეამოწმებს შეკვეთას.
         </p>
       </div>
     </div>
