@@ -2,11 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { nanoid } from "nanoid";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { useCart } from "@/components/providers/cart-provider";
+import { useCart, type CartItem } from "@/components/providers/cart-provider";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,11 @@ interface CheckoutPanelProps {
   };
 }
 
+interface CheckoutDetailsFormProps extends CheckoutPanelProps {
+  checkoutItems: CartItem[];
+  checkoutTotal: number;
+}
+
 interface CheckoutCreateResponse {
   ok?: boolean;
   error?: string;
@@ -83,29 +88,23 @@ function isValidCheckoutUrl(value: string) {
   }
 }
 
-export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
-  const { items, totalGel } = useCart();
+function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: CheckoutDetailsFormProps) {
+  // Debug hook-order fix (#310): all checkout form hooks live in this mounted-only form component.
   const [isCreating, setIsCreating] = useState(false);
   const [isConfirmingMock, setIsConfirmingMock] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mockOrderId, setMockOrderId] = useState<string | null>(null);
 
-  const checkoutItems = Array.isArray(items) ? items : [];
-  const checkoutTotal = Number.isFinite(Number(totalGel)) ? Number(totalGel) : 0;
-
-  const defaultValues = useMemo<CheckoutFormValues>(
-    () => ({
-      full_name: initialCustomer?.full_name ?? "",
-      phone: initialCustomer?.phone ?? "",
-      country: "საქართველო",
-      city: initialCustomer?.city ?? "",
-      address_line1: initialCustomer?.address_line1 ?? "",
-      address_line2: initialCustomer?.address_line2 ?? "",
-      notes: initialCustomer?.notes ?? "",
-      acceptedRules: false,
-    }),
-    [initialCustomer],
-  );
+  const defaultValues: CheckoutFormValues = {
+    full_name: initialCustomer?.full_name ?? "",
+    phone: initialCustomer?.phone ?? "",
+    country: "საქართველო",
+    city: initialCustomer?.city ?? "",
+    address_line1: initialCustomer?.address_line1 ?? "",
+    address_line2: initialCustomer?.address_line2 ?? "",
+    notes: initialCustomer?.notes ?? "",
+    acceptedRules: false,
+  };
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
@@ -236,17 +235,6 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
     }
   }
 
-  if (checkoutItems.length === 0) {
-    return (
-      <div className="border border-dashed border-[#d7d7d7] bg-white p-12 text-center">
-        <p className="text-[#111111]">გადახდაზე გადასასვლელად ჯერ კალათა შეავსე.</p>
-        <AppLink href="/products" variant="outline" tone="light" className="mt-4 uppercase tracking-[0.12em]">
-          პროდუქტების ნახვა
-        </AppLink>
-      </div>
-    );
-  }
-
   return (
     <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
       <form onSubmit={form.handleSubmit(startCheckout)} className="space-y-5 border border-neutral-200 bg-white p-6">
@@ -375,5 +363,33 @@ export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
         </p>
       </div>
     </div>
+  );
+}
+
+export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
+  const { items, totalGel } = useCart();
+
+  const checkoutItems = Array.isArray(items) ? items : [];
+  const checkoutTotal = Number.isFinite(Number(totalGel)) ? Number(totalGel) : 0;
+
+  // Debug hook-order fix (#310): keep the parent branch hook-free after useCart so cart hydration
+  // cannot change the hook count for the same component between empty and non-empty checkout states.
+  if (checkoutItems.length === 0) {
+    return (
+      <div className="border border-dashed border-[#d7d7d7] bg-white p-12 text-center">
+        <p className="text-[#111111]">გადახდაზე გადასასვლელად ჯერ კალათა შეავსე.</p>
+        <AppLink href="/products" variant="outline" tone="light" className="mt-4 uppercase tracking-[0.12em]">
+          პროდუქტების ნახვა
+        </AppLink>
+      </div>
+    );
+  }
+
+  return (
+    <CheckoutDetailsForm
+      initialCustomer={initialCustomer}
+      checkoutItems={checkoutItems}
+      checkoutTotal={checkoutTotal}
+    />
   );
 }
