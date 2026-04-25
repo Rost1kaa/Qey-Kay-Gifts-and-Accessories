@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { safeLocalStorageGetItem, safeLocalStorageSetItem } from "@/lib/browser-storage";
 import { rememberPendingCheckoutOrderId } from "@/lib/checkout-storage";
-import { formatGel } from "@/lib/utils";
+import { cn, formatGel } from "@/lib/utils";
 
 const ANON_KEY = "qey_anon_id";
 
@@ -114,6 +114,7 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
     resolver: zodResolver(checkoutFormSchema),
     defaultValues,
   });
+  const acceptedRules = form.watch("acceptedRules");
 
   async function startCheckout(values: CheckoutFormValues) {
     setIsCreating(true);
@@ -298,17 +299,23 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
         </div>
 
         <div className="space-y-2 border-t border-neutral-100 pt-4">
-          <label className="flex items-start gap-3 text-sm leading-6 text-neutral-700">
+          <label
+            className={cn(
+              "flex items-start gap-3 text-sm leading-6 text-neutral-700 transition-colors",
+              acceptedRules && "text-neutral-400",
+            )}
+          >
             <input
               type="checkbox"
               {...form.register("acceptedRules")}
               className="mt-1 h-4 w-4 border-neutral-300 text-black focus:ring-black/20"
             />
             <span>
-              ვეთანხმები საიტის წესებს{" "}
-              <AppLink href="/rules" className="font-medium text-black no-underline hover:underline">
-                წესები და პირობები
+              ვეთანხმები საიტის{" "}
+              <AppLink href="/rules" className="font-bold text-inherit underline underline-offset-2">
+                წესებსა და პირობებს
               </AppLink>
+              .
             </span>
           </label>
           {form.formState.errors.acceptedRules ? (

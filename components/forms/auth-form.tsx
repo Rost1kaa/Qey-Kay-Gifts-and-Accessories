@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -169,7 +169,9 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      setSuccess("ანგარიში შეიქმნა. შეამოწმე ელფოსტა დასადასტურებლად.");
+      form.reset();
+      setPasswordValue("");
+      setSuccess("ანგარიში შეიქმნა. შეამოწმეთ ელფოსტა დასადასტურებლად.");
       resetCaptcha();
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "შეცდომა დაფიქსირდა. სცადე ხელახლა.");
@@ -282,7 +284,17 @@ export function AuthForm({ mode }: AuthFormProps) {
       </div>
 
       {serverError ? <p className="text-sm text-red-700">{serverError}</p> : null}
-      {success ? <p className="text-sm text-emerald-700">{success}</p> : null}
+      {success ? (
+        <div
+          role="status"
+          className="flex items-start gap-3 border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-sm ring-1 ring-emerald-100"
+        >
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 animate-pulse items-center justify-center rounded-full bg-emerald-100 text-emerald-700 ring-4 ring-emerald-100/70">
+            <CheckCircle2 size={16} aria-hidden="true" />
+          </span>
+          <span className="font-medium leading-6">{success}</span>
+        </div>
+      ) : null}
 
       <Button type="submit" variant="primary" fullWidth disabled={isSubmitting} className="uppercase tracking-[0.12em]">
         {isSubmitting ? "იტვირთება..." : mode === "login" ? "შესვლა" : "რეგისტრაცია"}
