@@ -356,7 +356,10 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
         <h2 className="font-editorial text-3xl text-black">შეკვეთის შეჯამება</h2>
         <div className="space-y-3 text-sm text-neutral-700">
           {checkoutItems.map((item) => (
-            <div key={item.productId} className="flex items-center justify-between border-b border-neutral-200 pb-2">
+            <div
+              key={item.productId}
+              className="flex items-center justify-between border-b border-neutral-200 pb-2 last:border-b-0"
+            >
               <span>
                 {item.name} x {item.qty}
               </span>
