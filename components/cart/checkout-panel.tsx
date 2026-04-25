@@ -2,19 +2,23 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { nanoid } from "nanoid";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { useAuthSession } from "@/components/providers/auth-session-provider";
 import { useCart, type CartItem } from "@/components/providers/cart-provider";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { buildAuthPageHref } from "@/lib/auth/redirect";
 import { safeLocalStorageGetItem, safeLocalStorageSetItem } from "@/lib/browser-storage";
 import { rememberPendingCheckoutOrderId } from "@/lib/checkout-storage";
 import { cn, formatGel } from "@/lib/utils";
 
 const ANON_KEY = "qey_anon_id";
+const CHECKOUT_REDIRECT_PATH = "/checkout";
 
 const checkoutFormSchema = z.object({
   full_name: z.string().trim().min(2, "სახელი სავალდებულოა."),
@@ -90,10 +94,13 @@ function isValidCheckoutUrl(value: string) {
 
 function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: CheckoutDetailsFormProps) {
   // Debug hook-order fix (#310): all checkout form hooks live in this mounted-only form component.
+  const router = useRouter();
+  const { isLoading: isAuthLoading, session } = useAuthSession();
   const [isCreating, setIsCreating] = useState(false);
   const [isConfirmingMock, setIsConfirmingMock] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mockOrderId, setMockOrderId] = useState<string | null>(null);
+  const authHref = buildAuthPageHref("/auth/login", CHECKOUT_REDIRECT_PATH);
 
   const defaultValues = useMemo<CheckoutFormValues>(
     () => ({
@@ -106,7 +113,6 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
       notes: initialCustomer?.notes ?? "",
       acceptedRules: false,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [initialCustomer],
   );
 
@@ -117,6 +123,16 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
   const acceptedRules = form.watch("acceptedRules");
 
   async function startCheckout(values: CheckoutFormValues) {
+    if (isAuthLoading) {
+      setError("ავტორიზაციის შემოწმება მიმდინარეობს...");
+      return;
+    }
+
+    if (!session) {
+      router.push(authHref);
+      return;
+    }
+
     setIsCreating(true);
     setError(null);
     setMockOrderId(null);
@@ -158,13 +174,18 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
 
       if (!response.ok || !data?.ok) {
         console.error("checkout_create_failed_response", data);
-        setError(data?.error || "გადახდის სესიის შექმნა ვერ მოხერხდა");
+        if (response.status === 401) {
+          router.push(authHref);
+          return;
+        }
+
+        setError(data?.error || "გადახდის სესიის შექმნა ვერ მოხერხდა.");
         return;
       }
 
       if (!data.orderId) {
         console.error("checkout_create_missing_order_id", data);
-        setError("შეკვეთის იდენტიფიკატორი ვერ მოიძებნა");
+        setError("შეკვეთის იდენტიფიკატორი ვერ მოიძებნა.");
         return;
       }
 
@@ -177,7 +198,7 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
 
       if (!data.checkoutUrl || !isValidCheckoutUrl(data.checkoutUrl)) {
         console.error("Invalid checkout response:", data);
-        setError(data.error || "გადახდის სესიის შექმნა ვერ მოხერხდა");
+        setError(data.error || "გადახდის სესიის შექმნა ვერ მოხერხდა.");
         return;
       }
 
@@ -189,9 +210,7 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
       window.location.assign(data.checkoutUrl);
     } catch (checkoutError) {
       console.error("checkout_submit_failed", checkoutError);
-      setError(
-        checkoutError instanceof Error ? checkoutError.message : "გადახდის სესიის შექმნა ვერ მოხერხდა",
-      );
+      setError(checkoutError instanceof Error ? checkoutError.message : "გადახდის სესიის შექმნა ვერ მოხერხდა.");
     } finally {
       setIsCreating(false);
     }
@@ -232,9 +251,7 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
       window.location.assign(redirectUrl);
     } catch (mockError) {
       console.error("checkout_mock_confirm_failed", mockError);
-      setError(
-        mockError instanceof Error ? mockError.message : "მოქ გადახდის დადასტურება ვერ შესრულდა.",
-      );
+      setError(mockError instanceof Error ? mockError.message : "მოქ გადახდის დადასტურება ვერ შესრულდა.");
     } finally {
       setIsConfirmingMock(false);
     }
@@ -345,10 +362,16 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
         <Button
           type="submit"
           variant="primary"
-          disabled={isCreating || Boolean(mockOrderId)}
+          disabled={isAuthLoading || isCreating || Boolean(mockOrderId)}
           className="w-full uppercase tracking-[0.14em]"
         >
-          {isCreating ? "მიმდინარეობს..." : mockOrderId ? "შეკვეთა შექმნილია" : "გადახდა"}
+          {isAuthLoading
+            ? "ავტორიზაციის შემოწმება..."
+            : isCreating
+              ? "მიმდინარეობს..."
+              : mockOrderId
+                ? "შეკვეთა შექმნილია"
+                : "გადახდა"}
         </Button>
       </form>
 
@@ -381,13 +404,41 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
 }
 
 export function CheckoutPanel({ initialCustomer }: CheckoutPanelProps) {
+  const router = useRouter();
   const { items, totalGel } = useCart();
+  const { initialUserId, isLoading, session } = useAuthSession();
 
   const checkoutItems = Array.isArray(items) ? items : [];
   const checkoutTotal = Number.isFinite(Number(totalGel)) ? Number(totalGel) : 0;
+  const authHref = buildAuthPageHref("/auth/login", CHECKOUT_REDIRECT_PATH);
+  const hasPendingSessionRefresh = Boolean(session?.user.id) && session?.user.id !== initialUserId;
 
-  // Debug hook-order fix (#310): keep the parent branch hook-free after useCart so cart hydration
-  // cannot change the hook count for the same component between empty and non-empty checkout states.
+  useEffect(() => {
+    if (isLoading || session) {
+      return;
+    }
+
+    router.replace(authHref);
+  }, [authHref, isLoading, router, session]);
+
+  if (isLoading || hasPendingSessionRefresh) {
+    return (
+      <div className="border border-neutral-200 bg-white p-6 text-sm text-neutral-600">
+        ავტორიზაციის შემოწმება მიმდინარეობს...
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="border border-neutral-200 bg-white p-6 text-sm text-neutral-600">
+        ავტორიზაციის გვერდზე გადამისამართება...
+      </div>
+    );
+  }
+
+  // Debug hook-order fix (#310): keep the parent branch hook-free after auth/cart hooks so conditional
+  // UI states never change the hook count for this component between renders.
   if (checkoutItems.length === 0) {
     return (
       <div className="border border-dashed border-[#d7d7d7] bg-white p-12 text-center">

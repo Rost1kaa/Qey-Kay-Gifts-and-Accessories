@@ -1,9 +1,9 @@
 import type { CurrentUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isSupabaseAdminConfigured } from "@/lib/env";
 
 export async function getIsAdmin(user: CurrentUser | null) {
-  if (!isSupabaseConfigured || !user) {
+  if (!isSupabaseAdminConfigured || !user) {
     return false;
   }
 

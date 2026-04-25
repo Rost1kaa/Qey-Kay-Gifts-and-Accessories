@@ -1,7 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
-import { isSupabaseConfigured } from "@/lib/env";
+import { isSupabaseAdminConfigured, isSupabaseAuthConfigured } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const nextPath = resolveRedirectPath(requestUrl.searchParams.get("next"));
 
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseAuthConfigured) {
     return buildLoginRedirect(requestUrl, "supabase_not_configured");
   }
 
@@ -67,8 +67,8 @@ export async function GET(request: Request) {
     return buildLoginRedirect(requestUrl, "oauth_user_missing");
   }
 
-  const adminClient = createSupabaseAdminClient();
-  if (adminClient && user.email) {
+  if (isSupabaseAdminConfigured && user.email) {
+    const adminClient = createSupabaseAdminClient();
     await adminClient.from("profiles").upsert(
       {
         id: user.id,

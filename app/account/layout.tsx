@@ -1,4 +1,5 @@
-﻿import { AccountSidebar } from "@/components/account/account-sidebar";
+import { AccountSessionBoundary } from "@/components/account/account-session-boundary";
+import { AccountSidebar } from "@/components/account/account-sidebar";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { getRepository } from "@/lib/data/repository";
 
@@ -21,9 +22,11 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const initials = initialsFromLabel(label);
 
   return (
-    <div className="grid gap-6 md:grid-cols-[280px_1fr]">
-      <AccountSidebar userLabel={label} userInitials={initials} />
-      <section className="space-y-6">{children}</section>
-    </div>
+    <AccountSessionBoundary>
+      <div className="grid gap-6 md:grid-cols-[280px_1fr]">
+        <AccountSidebar userLabel={label} userInitials={initials} />
+        <section className="space-y-6">{children}</section>
+      </div>
+    </AccountSessionBoundary>
   );
 }

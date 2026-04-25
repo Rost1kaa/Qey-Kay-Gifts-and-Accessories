@@ -1,10 +1,10 @@
 import { CheckoutPanel } from "@/components/cart/checkout-panel";
-import { requireAuthenticatedUser } from "@/lib/auth/guards";
+import { getCurrentUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
 
 export default async function CheckoutPage() {
-  const user = await requireAuthenticatedUser("/register");
-  const profile = await getRepository().getProfileByUserId(user.id);
+  const user = await getCurrentUser();
+  const profile = user ? await getRepository().getProfileByUserId(user.id) : null;
 
   return (
     <div className="space-y-8">

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore, type PropsWithChildren } from "react";
 
 import {
   clearDismissedConsent,
@@ -28,17 +28,56 @@ interface CookieConsentContextValue {
 }
 
 const CookieConsentContext = createContext<CookieConsentContextValue | null>(null);
+const COOKIE_CONSENT_CHANGE_EVENT = "qey-cookie-consent-change";
+
+function subscribeToCookieConsent(onStoreChange: () => void) {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+
+  const handleChange = () => {
+    onStoreChange();
+  };
+
+  window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, handleChange);
+  window.addEventListener("storage", handleChange);
+
+  return () => {
+    window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, handleChange);
+    window.removeEventListener("storage", handleChange);
+  };
+}
+
+function getCookieConsentSnapshot() {
+  return {
+    consent: getConsent(),
+    isDismissed: isDismissed(),
+    isReady: true,
+  };
+}
+
+function getCookieConsentServerSnapshot() {
+  return {
+    consent: null,
+    isDismissed: false,
+    isReady: false,
+  };
+}
+
+function notifyCookieConsentChange() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.dispatchEvent(new Event(COOKIE_CONSENT_CHANGE_EVENT));
+}
 
 export function CookieConsentProvider({ children }: PropsWithChildren) {
-  const [consent, setConsentState] = useState<CookieConsentState | null>(null);
-  const [isDismissedState, setIsDismissedState] = useState(false);
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => {
-    setConsentState(getConsent());
-    setIsDismissedState(isDismissed());
-    setIsReady(true);
-  }, []);
+  const { consent, isDismissed: isDismissedState, isReady } = useSyncExternalStore(
+    subscribeToCookieConsent,
+    getCookieConsentSnapshot,
+    getCookieConsentServerSnapshot,
+  );
 
   const value = useMemo<CookieConsentContextValue>(
     () => ({
@@ -51,28 +90,25 @@ export function CookieConsentProvider({ children }: PropsWithChildren) {
       acceptAll: () => {
         const nextConsent = createAcceptedConsent();
         setConsent(nextConsent);
-        setConsentState(nextConsent);
-        setIsDismissedState(false);
+        notifyCookieConsentChange();
       },
       acceptNecessaryOnly: () => {
         const nextConsent = createNecessaryOnlyConsent("necessary_only");
         setConsent(nextConsent);
-        setConsentState(nextConsent);
-        setIsDismissedState(false);
+        notifyCookieConsentChange();
       },
       reject: () => {
         const nextConsent = createNecessaryOnlyConsent("rejected");
         setConsent(nextConsent);
-        setConsentState(nextConsent);
-        setIsDismissedState(false);
+        notifyCookieConsentChange();
       },
       dismiss: () => {
         setDismissedConsent();
-        setIsDismissedState(true);
+        notifyCookieConsentChange();
       },
       reopen: () => {
         clearDismissedConsent();
-        setIsDismissedState(false);
+        notifyCookieConsentChange();
       },
     }),
     [consent, isDismissedState, isReady],

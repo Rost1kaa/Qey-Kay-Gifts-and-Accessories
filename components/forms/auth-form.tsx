@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Eye, EyeOff, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import ReCAPTCHA from "react-google-recaptcha";
@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
 import { AppLink } from "@/components/ui/AppLink";
+import { normalizeAuthRedirectPath } from "@/lib/auth/redirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isSupabaseBrowserConfigured, publicEnv } from "@/lib/public-env";
@@ -69,6 +70,7 @@ function GoogleIcon() {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const recaptchaRef = useRef<ReCAPTCHA | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -90,6 +92,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const passwordField = form.register("password");
   const recaptchaSiteKey = publicEnv.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+  const redirectTo = normalizeAuthRedirectPath(searchParams.get("redirect"));
 
   useEffect(() => {
     if (!success) {
@@ -154,7 +157,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
 
-        router.push("/account");
+        router.push(redirectTo);
         router.refresh();
         return;
       }
@@ -164,7 +167,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         email: values.email,
         password: values.password,
         options: {
-          emailRedirectTo: getAuthCallbackUrl("/account"),
+          emailRedirectTo: getAuthCallbackUrl(redirectTo),
           data: {
             full_name: fullName,
             first_name: values.firstName?.trim(),
@@ -205,7 +208,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       const { error } = await client.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: getAuthCallbackUrl("/account"),
+          redirectTo: getAuthCallbackUrl(redirectTo),
         },
       });
 

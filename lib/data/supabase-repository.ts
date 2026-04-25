@@ -11,6 +11,7 @@ import type {
   UpdateCategoryInput,
   UpdateProductInput,
 } from "@/lib/data/repository-types";
+import { getErrorDiagnostics } from "@/lib/error-diagnostics";
 import { normalizeVideoMediaUrl } from "@/lib/media";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
@@ -48,19 +49,6 @@ function isMissingRelationError(error: unknown, relation: string) {
     "message" in error &&
     typeof (error as { message?: string }).message === "string" &&
     (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase())
-  );
-}
-
-function isMissingColumnError(error: unknown, relation: string, column: string) {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: string }).code === "42703" &&
-    "message" in error &&
-    typeof (error as { message?: string }).message === "string" &&
-    (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase()) &&
-    (error as { message: string }).message.toLowerCase().includes(column.toLowerCase())
   );
 }
 
@@ -428,6 +416,12 @@ function getPaymentStatusForOrderStatus(status: OrderStatus): OrderStatus {
   }
 
   return "pending_payment";
+}
+
+function isPendingPaymentEnumError(error: unknown) {
+  const diagnostics = getErrorDiagnostics(error);
+  const haystack = `${diagnostics.message} ${String(diagnostics.details ?? "")} ${diagnostics.hint ?? ""}`.toLowerCase();
+  return haystack.includes("invalid input value for enum") && haystack.includes("pending_payment");
 }
 
 function aggregateOrderQuantities(order: OrderWithItems) {
@@ -832,46 +826,99 @@ export const supabaseRepository: Repository = {
 
   async createOrder(input: CreateOrderInput) {
     const client = getClientOrThrow();
-    const result = await client
+    const orderInsertPayload = {
+      user_id: input.userId,
+      total_gel: input.totalGel,
+      status: input.status,
+      payment_status: "pending_payment",
+      payment_metadata: {},
+      payment_provider: input.paymentProvider,
+      customer_name: input.customer.full_name,
+      customer_phone: input.customer.phone,
+      ship_country: input.customer.country,
+      ship_city: input.customer.city,
+      ship_address1: input.customer.address_line1,
+      ship_address2: input.customer.address_line2 ?? null,
+      ship_notes: input.customer.notes ?? null,
+      fulfillment: "new",
+      paid_at: null,
+      inventory_deducted_at: null,
+      invoice_number: null,
+      invoice_url: null,
+      invoice_generated_at: null,
+      email_status: "pending",
+      email_sent_at: null,
+      email_error: null,
+    };
+
+    console.info("checkout_order_insert_payload", orderInsertPayload);
+
+    let result = await client
       .from("orders")
-      .insert({
-        user_id: input.userId,
-        total_gel: input.totalGel,
-        status: input.status,
-        payment_provider: input.paymentProvider,
-        customer_name: input.customer.full_name,
-        customer_phone: input.customer.phone,
-        ship_country: input.customer.country,
-        ship_city: input.customer.city,
-        ship_address1: input.customer.address_line1,
-        ship_address2: input.customer.address_line2 ?? null,
-        ship_notes: input.customer.notes ?? null,
-        fulfillment: "new",
-      })
+      .insert(orderInsertPayload)
       .select("*")
       .single();
 
+    if (result.error && isPendingPaymentEnumError(result.error)) {
+      const fallbackPayload = { ...orderInsertPayload };
+      delete (fallbackPayload as Partial<typeof orderInsertPayload>).status;
+
+      console.warn("checkout_order_insert_pending_payment_status_retry", {
+        originalPayload: orderInsertPayload,
+        fallbackPayload,
+        supabaseError: getErrorDiagnostics(result.error),
+      });
+
+      result = await client.from("orders").insert(fallbackPayload).select("*").single();
+    }
+
     if (result.error) {
+      console.error("checkout_order_insert_failed", {
+        payload: orderInsertPayload,
+        supabaseError: getErrorDiagnostics(result.error),
+      });
       throw result.error;
     }
+
+    console.info("checkout_order_insert_succeeded", {
+      orderId: result.data.id,
+      status: result.data.status,
+      payment_status: result.data.payment_status,
+      email_status: result.data.email_status,
+    });
 
     return normalizeOrder(result.data as Order);
   },
 
   async addOrderItems(orderId, items) {
     const client = getClientOrThrow();
-    const result = await client.from("order_items").insert(
-      items.map((item) => ({
-        order_id: orderId,
-        product_id: item.productId,
-        qty: item.qty,
-        unit_price_gel: item.unitPrice,
-      })),
-    );
+    const orderItemRows = items.map((item) => ({
+      order_id: orderId,
+      product_id: item.productId,
+      qty: item.qty,
+      unit_price_gel: item.unitPrice,
+    }));
+
+    console.info("checkout_order_items_insert_payload", {
+      orderId,
+      items: orderItemRows,
+    });
+
+    const result = await client.from("order_items").insert(orderItemRows);
 
     if (result.error) {
+      console.error("checkout_order_items_insert_failed", {
+        orderId,
+        items: orderItemRows,
+        supabaseError: getErrorDiagnostics(result.error),
+      });
       throw result.error;
     }
+
+    console.info("checkout_order_items_insert_succeeded", {
+      orderId,
+      itemCount: orderItemRows.length,
+    });
   },
 
   async updateOrderPaymentIntent(orderId, paymentIntentId) {

@@ -49,18 +49,36 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 
-export const isSupabaseConfigured =
+export const isSupabaseAuthConfigured =
   !!env.NEXT_PUBLIC_SUPABASE_URL &&
-  !!env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
+  !!env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+export const isSupabaseAdminConfigured =
+  isSupabaseAuthConfigured &&
   !!env.SUPABASE_SERVICE_ROLE_KEY;
+
+export const isSupabaseConfigured = isSupabaseAdminConfigured;
 
 export const isProduction = env.NODE_ENV === "production";
 
-export const requiredSupabaseEnvKeys = [
+export const requiredSupabaseAuthEnvKeys = [
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+] as const;
+
+export const requiredSupabaseEnvKeys = [
+  ...requiredSupabaseAuthEnvKeys,
   "SUPABASE_SERVICE_ROLE_KEY",
 ] as const;
+
+export function getMissingSupabaseAuthEnvKeys() {
+  return requiredSupabaseAuthEnvKeys.filter((key) => !env[key]);
+}
+
+export function getSupabaseAuthConfigErrorMessage() {
+  const missing = getMissingSupabaseAuthEnvKeys();
+  return `Supabase auth configuration missing. Set: ${missing.join(", ")}.`;
+}
 
 export function getMissingSupabaseEnvKeys() {
   return requiredSupabaseEnvKeys.filter((key) => !env[key]);

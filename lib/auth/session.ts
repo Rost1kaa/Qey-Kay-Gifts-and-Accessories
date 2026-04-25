@@ -1,4 +1,4 @@
-import { isSupabaseConfigured } from "@/lib/env";
+import { isSupabaseAdminConfigured, isSupabaseAuthConfigured } from "@/lib/env";
 import { getRepository } from "@/lib/data/repository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -8,7 +8,7 @@ export interface CurrentUser {
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseAuthConfigured) {
     return null;
   }
 
@@ -29,6 +29,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 }
 
 export async function getCurrentUserRole(): Promise<"customer" | "admin"> {
+  if (!isSupabaseAdminConfigured) {
+    return "customer";
+  }
+
   const user = await getCurrentUser();
 
   if (!user) {
@@ -40,7 +44,7 @@ export async function getCurrentUserRole(): Promise<"customer" | "admin"> {
 }
 
 export async function isAdminRequest(): Promise<boolean> {
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseAdminConfigured) {
     return false;
   }
 

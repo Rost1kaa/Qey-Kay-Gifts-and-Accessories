@@ -1,7 +1,15 @@
-﻿import { AuthForm } from "@/components/forms/auth-form";
+import { AuthForm } from "@/components/forms/auth-form";
 import { AppLink } from "@/components/ui/AppLink";
+import { buildAuthPageHref } from "@/lib/auth/redirect";
 
-export default function SignupPage() {
+interface SignupPageProps {
+  searchParams: Promise<{ redirect?: string }>;
+}
+
+export default async function SignupPage({ searchParams }: SignupPageProps) {
+  const params = await searchParams;
+  const loginHref = buildAuthPageHref("/auth/login", params.redirect);
+
   return (
     <div className="mx-auto w-full max-w-lg space-y-8">
       <div className="space-y-2 text-center">
@@ -15,7 +23,7 @@ export default function SignupPage() {
       <AuthForm mode="signup" />
 
       <p className="text-center text-sm text-[#555555]">
-        უკვე გაქვს ანგარიში? <AppLink href="/auth/login">შესვლა</AppLink>
+        უკვე გაქვს ანგარიში? <AppLink href={loginHref}>შესვლა</AppLink>
       </p>
     </div>
   );

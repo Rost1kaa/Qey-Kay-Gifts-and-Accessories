@@ -4,16 +4,20 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type PropsWithChildren,
 } from "react";
 
-import { safeLocalStorageGetItem, safeLocalStorageSetItem } from "@/lib/browser-storage";
+import {
+  safeLocalStorageGetItem,
+  safeLocalStorageRemoveItem,
+  safeLocalStorageSetItem,
+} from "@/lib/browser-storage";
 import { safeJsonParse } from "@/lib/utils";
 
 const STORAGE_KEY = "qey_cart_v1";
+const CART_STORAGE_EVENT = "qey:cart-storage";
 
 export interface CartItem {
   productId: string;
@@ -47,44 +51,72 @@ function readStoredCartItems() {
   return Array.isArray(parsed) ? parsed : [];
 }
 
-export function CartProvider({ children }: PropsWithChildren) {
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [isHydrated, setIsHydrated] = useState(false);
+function emitCartStorageChange() {
+  if (typeof window === "undefined") {
+    return;
+  }
 
-  useEffect(() => {
-    const storedItems = readStoredCartItems();
+  window.dispatchEvent(new Event(CART_STORAGE_EVENT));
+}
 
-    setItems((current) => (current.length > 0 ? current : storedItems));
-    setIsHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isHydrated) {
-      return;
-    }
-
+function writeStoredCartItems(items: CartItem[]) {
+  if (items.length === 0) {
+    safeLocalStorageRemoveItem(STORAGE_KEY);
+  } else {
     safeLocalStorageSetItem(STORAGE_KEY, JSON.stringify(items));
-  }, [isHydrated, items]);
+  }
+
+  emitCartStorageChange();
+}
+
+function updateStoredCartItems(updater: (current: CartItem[]) => CartItem[]) {
+  const nextItems = updater(readStoredCartItems());
+  writeStoredCartItems(nextItems);
+}
+
+function subscribeToCartStore(onStoreChange: () => void) {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === STORAGE_KEY) {
+      onStoreChange();
+    }
+  };
+  const handleCartChange = () => onStoreChange();
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(CART_STORAGE_EVENT, handleCartChange);
+
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(CART_STORAGE_EVENT, handleCartChange);
+  };
+}
+
+export function CartProvider({ children }: PropsWithChildren) {
+  const items = useSyncExternalStore(subscribeToCartStore, readStoredCartItems, () => [] as CartItem[]);
 
   const addItem = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
-    setItems((current) => {
+    updateStoredCartItems((current) => {
       const existing = current.find((entry) => entry.productId === item.productId);
       if (!existing) {
-        return [...current, { ...item, qty }];
+        return [...current, { ...item, qty: Math.max(1, qty) }];
       }
 
       return current.map((entry) =>
-        entry.productId === item.productId ? { ...entry, qty: entry.qty + qty } : entry,
+        entry.productId === item.productId ? { ...entry, qty: entry.qty + Math.max(1, qty) } : entry,
       );
     });
   }, []);
 
   const removeItem = useCallback((productId: string) => {
-    setItems((current) => current.filter((entry) => entry.productId !== productId));
+    updateStoredCartItems((current) => current.filter((entry) => entry.productId !== productId));
   }, []);
 
   const updateQty = useCallback((productId: string, qty: number) => {
-    setItems((current) =>
+    updateStoredCartItems((current) =>
       current
         .map((entry) => (entry.productId === productId ? { ...entry, qty: Math.max(1, qty) } : entry))
         .filter((entry) => entry.qty > 0),
@@ -92,7 +124,7 @@ export function CartProvider({ children }: PropsWithChildren) {
   }, []);
 
   const clearCart = useCallback(() => {
-    setItems([]);
+    writeStoredCartItems([]);
   }, []);
 
   const clearPurchasedItems = useCallback((productIds: string[]) => {
@@ -101,7 +133,7 @@ export function CartProvider({ children }: PropsWithChildren) {
     }
 
     const purchasedSet = new Set(productIds);
-    setItems((current) => current.filter((entry) => !purchasedSet.has(entry.productId)));
+    updateStoredCartItems((current) => current.filter((entry) => !purchasedSet.has(entry.productId)));
   }, []);
 
   const value = useMemo(

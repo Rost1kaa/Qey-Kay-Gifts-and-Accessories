@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
+import type { Repository } from "@/lib/data/repository-types";
+import { getErrorDiagnostics } from "@/lib/error-diagnostics";
 import {
   buildUniPayCancelUrl,
   buildUniPaySuccessUrl,
@@ -69,6 +71,22 @@ function jsonError(error: string, status: number, extra?: Record<string, unknown
   );
 }
 
+async function safeCheckoutLog(
+  repository: Repository,
+  level: "info" | "warn" | "error",
+  message: string,
+  context: Record<string, unknown>,
+) {
+  try {
+    await repository.log(level, message, context);
+  } catch (logError) {
+    console.error("checkout_create_log_failed", {
+      message,
+      logError: getErrorDiagnostics(logError),
+    });
+  }
+}
+
 function isValidCheckoutUrl(value: string) {
   try {
     const url = new URL(value);
@@ -99,7 +117,7 @@ export async function POST(request: Request) {
     const missingEnvKeys = getMissingUniPayEnvKeys();
     if (missingEnvKeys.length > 0) {
       console.error("unipay_checkout_missing_env", { missingEnvKeys });
-      await repository.log("error", "unipay_checkout_missing_env", { missingEnvKeys });
+      await safeCheckoutLog(repository, "error", "unipay_checkout_missing_env", { missingEnvKeys });
 
       return jsonError("UniPay კონფიგურაცია არასრულია.", 500, {
         missing: missingEnvKeys,
@@ -119,7 +137,7 @@ export async function POST(request: Request) {
         notifyUrl: checkoutConfig.notifyUrl,
         redirectUrl: checkoutConfig.redirectUrl,
       });
-      await repository.log("error", "unipay_checkout_invalid_production_urls", {
+      await safeCheckoutLog(repository, "error", "unipay_checkout_invalid_production_urls", {
         productionUrlErrors,
         notifyUrl: checkoutConfig.notifyUrl,
         redirectUrl: checkoutConfig.redirectUrl,
@@ -130,13 +148,44 @@ export async function POST(request: Request) {
       });
     }
 
-    const parsed = checkoutCreateSchema.safeParse(await request.json().catch(() => null));
+    const incomingPayload = await request.json().catch((parseError) => {
+      console.warn("checkout_create_invalid_json", {
+        error: getErrorDiagnostics(parseError),
+      });
+      return null;
+    });
+
+    console.info("checkout_create_payload_received", {
+      payload: incomingPayload,
+    });
+    await safeCheckoutLog(repository, "info", "checkout_create_payload_received", {
+      payload: incomingPayload,
+    });
+
+    const parsed = checkoutCreateSchema.safeParse(incomingPayload);
     if (!parsed.success) {
+      console.warn("checkout_create_payload_validation_failed", {
+        validationErrors: parsed.error.flatten(),
+      });
+      await safeCheckoutLog(repository, "warn", "checkout_create_payload_validation_failed", {
+        validationErrors: parsed.error.flatten(),
+      });
+
       return jsonError("გთხოვ, შეავსე გადახდისთვის აუცილებელი ველები.", 400);
     }
 
     const payload = parsed.data;
     const currentUser = await getCurrentUser();
+    console.info("checkout_create_user_session", {
+      authenticated: Boolean(currentUser),
+      userId: currentUser?.id ?? null,
+      email: currentUser?.email ?? null,
+    });
+    await safeCheckoutLog(repository, "info", "checkout_create_user_session", {
+      authenticated: Boolean(currentUser),
+      userId: currentUser?.id ?? null,
+      email: currentUser?.email ?? null,
+    });
 
     if (!currentUser) {
       return jsonError("გადახდის გასაგრძელებლად ავტორიზაცია აუცილებელია.", 401);
@@ -152,7 +201,27 @@ export async function POST(request: Request) {
       qty,
     }));
 
+    console.info("checkout_create_items_normalized", {
+      itemCount: normalizedItems.length,
+      items: normalizedItems,
+    });
+    await safeCheckoutLog(repository, "info", "checkout_create_items_normalized", {
+      itemCount: normalizedItems.length,
+      items: normalizedItems,
+    });
+
     const products = await repository.listProductsByIds(normalizedItems);
+    console.info("checkout_create_products_loaded", {
+      requestedCount: normalizedItems.length,
+      foundCount: products.length,
+      productIds: products.map((product) => product.id),
+    });
+    await safeCheckoutLog(repository, "info", "checkout_create_products_loaded", {
+      requestedCount: normalizedItems.length,
+      foundCount: products.length,
+      productIds: products.map((product) => product.id),
+    });
+
     if (products.length !== normalizedItems.length) {
       return jsonError("კალათაში არსებული ზოგი პროდუქტი ვერ მოიძებნა.", 400);
     }
@@ -181,7 +250,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const order = await repository.createOrder({
+    const orderCreateInput = {
       userId: currentUser.id,
       items: orderItems,
       totalGel,
@@ -196,15 +265,81 @@ export async function POST(request: Request) {
         address_line2: payload.customer.address_line2?.trim() || null,
         notes: payload.customer.notes?.trim() || null,
       },
+    } as const;
+
+    const expectedOrderInsertPayload = {
+      user_id: orderCreateInput.userId,
+      total_gel: orderCreateInput.totalGel,
+      status: orderCreateInput.status,
+      payment_status: "pending_payment",
+      payment_metadata: {},
+      payment_provider: orderCreateInput.paymentProvider,
+      customer_name: orderCreateInput.customer.full_name,
+      customer_phone: orderCreateInput.customer.phone,
+      ship_country: orderCreateInput.customer.country,
+      ship_city: orderCreateInput.customer.city,
+      ship_address1: orderCreateInput.customer.address_line1,
+      ship_address2: orderCreateInput.customer.address_line2,
+      ship_notes: orderCreateInput.customer.notes,
+      fulfillment: "new",
+      paid_at: null,
+      inventory_deducted_at: null,
+      invoice_number: null,
+      invoice_url: null,
+      invoice_generated_at: null,
+      email_status: "pending",
+      email_sent_at: null,
+      email_error: null,
+    };
+
+    console.info("checkout_order_create_start", {
+      orderInput: orderCreateInput,
+      insertPayload: expectedOrderInsertPayload,
     });
+    await safeCheckoutLog(repository, "info", "checkout_order_create_start", {
+      orderInput: orderCreateInput,
+      insertPayload: expectedOrderInsertPayload,
+    });
+
+    const order = await repository.createOrder(orderCreateInput);
     orderId = order.id;
+
+    console.info("checkout_order_create_succeeded", {
+      orderId: order.id,
+      status: order.status,
+      paymentStatus: order.payment_status,
+      emailStatus: order.email_status,
+    });
+    await safeCheckoutLog(repository, "info", "checkout_order_create_succeeded", {
+      orderId: order.id,
+      status: order.status,
+      paymentStatus: order.payment_status,
+      emailStatus: order.email_status,
+    });
+
+    console.info("checkout_order_items_create_start", {
+      orderId: order.id,
+      items: orderItems,
+    });
+    await safeCheckoutLog(repository, "info", "checkout_order_items_create_start", {
+      orderId: order.id,
+      items: orderItems,
+    });
 
     await repository.addOrderItems(order.id, orderItems);
 
+    console.info("checkout_order_items_create_succeeded", {
+      orderId: order.id,
+      itemCount: orderItems.length,
+    });
+    await safeCheckoutLog(repository, "info", "checkout_order_items_create_succeeded", {
+      orderId: order.id,
+      itemCount: orderItems.length,
+    });
+
     const successUrl = buildUniPaySuccessUrl(checkoutConfig.redirectUrl, order.id);
     const cancelUrl = buildUniPayCancelUrl(checkoutConfig.redirectUrl, order.id);
-
-    const session = await createUniPayCheckoutSession({
+    const uniPaySessionInput = {
       orderId: order.id,
       totalGel,
       title: `Qey Order ${order.id.slice(0, 8)}`,
@@ -212,6 +347,22 @@ export async function POST(request: Request) {
       successUrl,
       cancelUrl,
       merchantUser: currentUser.email ?? currentUser.id,
+      config: {
+        baseUrl: checkoutConfig.baseUrl,
+        merchantId: checkoutConfig.merchantId,
+        notifyUrl: checkoutConfig.notifyUrl,
+        redirectUrl: checkoutConfig.redirectUrl,
+        currency: checkoutConfig.currency,
+        language: checkoutConfig.language,
+        isMock: checkoutConfig.isMock,
+      },
+    };
+
+    console.info("unipay_checkout_session_start", uniPaySessionInput);
+    await safeCheckoutLog(repository, "info", "unipay_checkout_session_start", uniPaySessionInput);
+
+    const session = await createUniPayCheckoutSession({
+      ...uniPaySessionInput,
       config: checkoutConfig,
     });
 
@@ -224,7 +375,7 @@ export async function POST(request: Request) {
         providerPayload: session.providerPayload,
       });
 
-      await repository.log("error", "unipay_checkout_invalid_url", {
+      await safeCheckoutLog(repository, "error", "unipay_checkout_invalid_url", {
         orderId: order.id,
         checkoutUrl,
         providerPayload: session.providerPayload,
@@ -233,7 +384,7 @@ export async function POST(request: Request) {
       return jsonError("გადახდის ბმული ვერ შეიქმნა", 502);
     }
 
-    await repository.log("info", "unipay_checkout_request", {
+    await safeCheckoutLog(repository, "info", "unipay_checkout_request", {
       orderId: order.id,
       baseUrl: session.providerPayload.baseUrl,
       endpoint: session.providerPayload.endpoint,
@@ -245,7 +396,7 @@ export async function POST(request: Request) {
       payload: session.providerPayload.request,
     });
 
-    await repository.log("info", "unipay_checkout_response", {
+    await safeCheckoutLog(repository, "info", "unipay_checkout_response", {
       orderId: order.id,
       baseUrl: session.providerPayload.baseUrl,
       endpoint: session.providerPayload.endpoint,
@@ -264,16 +415,22 @@ export async function POST(request: Request) {
       ...(session.isMock ? { isMock: true } : {}),
     });
   } catch (error) {
+    const errorDiagnostics = getErrorDiagnostics(error);
     const details =
       error instanceof UniPayCheckoutError
         ? error.responsePayload ?? error.rawResponseText ?? error.message
-        : error instanceof Error
-          ? error.message
-          : "Unknown error";
+        : errorDiagnostics;
 
     console.error("checkout_create_failed", {
       orderId,
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: errorDiagnostics.message,
+      message: errorDiagnostics.message,
+      supabase: {
+        message: errorDiagnostics.message,
+        details: errorDiagnostics.details,
+        hint: errorDiagnostics.hint,
+        code: errorDiagnostics.code,
+      },
       details,
       ...(error instanceof UniPayCheckoutError
         ? {
@@ -287,9 +444,15 @@ export async function POST(request: Request) {
         : {}),
     });
 
-    await repository.log("error", "checkout_create_failed", {
+    await safeCheckoutLog(repository, "error", "checkout_create_failed", {
       orderId,
-      message: error instanceof Error ? error.message : "Unknown error",
+      message: errorDiagnostics.message,
+      supabase: {
+        message: errorDiagnostics.message,
+        details: errorDiagnostics.details,
+        hint: errorDiagnostics.hint,
+        code: errorDiagnostics.code,
+      },
       details,
       ...(error instanceof UniPayCheckoutError
         ? {
@@ -307,6 +470,11 @@ export async function POST(request: Request) {
       return jsonError("გადახდის ბმული ვერ შეიქმნა", 502, { details });
     }
 
-    return jsonError("გადახდის სესიის შექმნა ვერ მოხერხდა", 500, { details });
+    return jsonError("გადახდის სესიის შექმნა ვერ მოხერხდა", 500, {
+      details,
+      message: errorDiagnostics.message,
+      hint: errorDiagnostics.hint,
+      code: errorDiagnostics.code,
+    });
   }
 }

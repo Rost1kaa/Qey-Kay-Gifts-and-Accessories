@@ -1,8 +1,8 @@
-import { isSupabaseConfigured } from "@/lib/env";
+import { isSupabaseAdminConfigured } from "@/lib/env";
 import { getCurrentUserRole } from "@/lib/auth/session";
 
 export async function canAccessAdminPage() {
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseAdminConfigured) {
     return false;
   }
 
