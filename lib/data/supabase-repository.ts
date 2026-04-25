@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 
 import { adminEmailSet } from "@/lib/env";
+import { uploadInvoicePdf } from "@/lib/invoices";
 import type {
   CreateCategoryInput,
   CreateProductInput,
+  EnsureOrderInvoiceResult,
   FinalizePaidOrderResult,
+  OrderEmailStatusInput,
   ProductMediaInput,
   Repository,
   UpsertStaticPageInput,
@@ -47,19 +50,6 @@ function isMissingRelationError(error: unknown, relation: string) {
     "message" in error &&
     typeof (error as { message?: string }).message === "string" &&
     (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase())
-  );
-}
-
-function isMissingColumnError(error: unknown, relation: string, column: string) {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: string }).code === "42703" &&
-    "message" in error &&
-    typeof (error as { message?: string }).message === "string" &&
-    (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase()) &&
-    (error as { message: string }).message.toLowerCase().includes(column.toLowerCase())
   );
 }
 
@@ -261,11 +251,15 @@ function normalizeMediaInputs(media: ProductMediaInput[]): ProductMediaInput[] {
 
 function normalizeOrder(order: Order): Order {
   const paidAtRaw = (order as Partial<Order>).paid_at;
+  const inventoryDeductedAtRaw = (order as Partial<Order>).inventory_deducted_at;
+  const emailSentAtRaw = (order as Partial<Order>).email_sent_at;
 
   return {
     ...order,
     total_gel: Number(order.total_gel),
     fulfillment: ((order as Partial<Order>).fulfillment ?? "new") as FulfillmentStatus,
+    payment_status: (order as Partial<Order>).payment_status ?? null,
+    payment_metadata: (order as Partial<Order>).payment_metadata ?? null,
     customer_name: (order as Partial<Order>).customer_name ?? null,
     customer_phone: (order as Partial<Order>).customer_phone ?? null,
     ship_country: (order as Partial<Order>).ship_country ?? "საქართველო",
@@ -275,7 +269,19 @@ function normalizeOrder(order: Order): Order {
     ship_notes: (order as Partial<Order>).ship_notes ?? null,
     admin_note: (order as Partial<Order>).admin_note ?? null,
     paid_at: typeof paidAtRaw === "string" ? paidAtRaw : null,
+    inventory_deducted_at: typeof inventoryDeductedAtRaw === "string" ? inventoryDeductedAtRaw : null,
+    invoice_number: (order as Partial<Order>).invoice_number ?? null,
+    invoice_url: (order as Partial<Order>).invoice_url ?? null,
+    invoice_pdf_key: (order as Partial<Order>).invoice_pdf_key ?? null,
+    email_status: (order as Partial<Order>).email_status ?? null,
+    email_sent_at: typeof emailSentAtRaw === "string" ? emailSentAtRaw : null,
+    email_error: (order as Partial<Order>).email_error ?? null,
   };
+}
+
+function buildInvoiceNumber(orderId: string, paidAt: string | null) {
+  const date = (paidAt ? new Date(paidAt) : new Date()).toISOString().slice(0, 10).replaceAll("-", "");
+  return `QEY-${date}-${orderId.slice(0, 8).toUpperCase()}`;
 }
 
 type StaticPageRow = Omit<StaticPage, "slug"> & {
@@ -801,6 +807,7 @@ export const supabaseRepository: Repository = {
         user_id: input.userId,
         total_gel: input.totalGel,
         status: input.status,
+        payment_status: input.status === "pending_payment" ? "pending" : input.status,
         payment_provider: input.paymentProvider,
         customer_name: input.customer.full_name,
         customer_phone: input.customer.phone,
@@ -869,6 +876,7 @@ export const supabaseRepository: Repository = {
       .from("orders")
       .update({
         status: "paid",
+        payment_status: "paid",
         paid_at: existing.data?.paid_at ?? new Date().toISOString(),
         fulfillment: "packing",
       })
@@ -892,7 +900,7 @@ export const supabaseRepository: Repository = {
       };
     }
 
-    if (currentOrder.status === "paid" || currentOrder.paid_at) {
+    if (currentOrder.status === "paid" || currentOrder.paid_at || currentOrder.inventory_deducted_at) {
       return {
         ok: true,
         alreadyFinalized: true,
@@ -988,11 +996,14 @@ export const supabaseRepository: Repository = {
       .from("orders")
       .update({
         status: "paid",
+        payment_status: "paid",
         paid_at: paidAt,
+        inventory_deducted_at: paidAt,
         fulfillment: "packing",
       })
       .eq("id", orderId)
       .is("paid_at", null)
+      .is("inventory_deducted_at", null)
       .select("id")
       .maybeSingle();
 
@@ -1015,6 +1026,96 @@ export const supabaseRepository: Repository = {
       alreadyFinalized: false,
       order: await this.getOrderById(orderId),
     };
+  },
+
+  async saveOrderPaymentMetadata(orderId: string, paymentStatus: string, metadata: Record<string, unknown>) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .update({
+        payment_status: paymentStatus,
+        payment_metadata: metadata,
+      })
+      .eq("id", orderId);
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async ensureOrderInvoice(orderId: string): Promise<EnsureOrderInvoiceResult> {
+    const client = getClientOrThrow();
+    const order = await this.getOrderById(orderId);
+
+    if (!order) {
+      return { ok: false, generated: false, order: null, error: "missing_order" };
+    }
+
+    if (order.invoice_number && order.invoice_url) {
+      return { ok: true, generated: false, order };
+    }
+
+    if (order.status !== "paid" && !order.paid_at) {
+      return { ok: false, generated: false, order, error: "order_not_paid" };
+    }
+
+    const invoiceNumber = order.invoice_number ?? buildInvoiceNumber(order.id, order.paid_at);
+    const profile = order.user_id ? await this.getProfileByUserId(order.user_id) : null;
+
+    let uploaded: { key: string; url: string };
+    try {
+      uploaded = await uploadInvoicePdf({
+        order,
+        invoiceNumber,
+        customerEmail: profile?.email ?? null,
+        profile,
+      });
+    } catch (error) {
+      return {
+        ok: false,
+        generated: false,
+        order,
+        error: error instanceof Error ? error.message : "invoice_upload_failed",
+      };
+    }
+
+    const result = await client
+      .from("orders")
+      .update({
+        invoice_number: invoiceNumber,
+        invoice_url: uploaded.url,
+        invoice_pdf_key: uploaded.key,
+      })
+      .eq("id", orderId)
+      .is("invoice_url", null)
+      .select("id")
+      .maybeSingle();
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    return {
+      ok: true,
+      generated: Boolean(result.data),
+      order: await this.getOrderById(orderId),
+    };
+  },
+
+  async updateOrderEmailStatus(orderId: string, input: OrderEmailStatusInput) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .update({
+        email_status: input.status,
+        email_sent_at: input.sentAt ?? null,
+        email_error: input.error ?? null,
+      })
+      .eq("id", orderId);
+
+    if (result.error) {
+      throw result.error;
+    }
   },
 
   async updateOrderForAdmin(orderId, input) {
@@ -1699,4 +1800,3 @@ export const supabaseRepository: Repository = {
     }
   },
 };
-

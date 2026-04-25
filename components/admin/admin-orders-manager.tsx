@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { FulfillmentStatusBadge } from "@/components/orders/fulfillment-status-badge";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { FulfillmentStatus, OrderWithItems } from "@/lib/types";
@@ -125,6 +126,16 @@ export function AdminOrdersManager({ initialOrders, highlightId }: AdminOrdersMa
               <p className="sm:col-span-2">
                 <span className="text-neutral-500">მისამართი:</span> {shippingAddress || "-"}
               </p>
+              <p className="sm:col-span-2">
+                <span className="text-neutral-500">ინვოისი:</span>{" "}
+                {order.invoice_url ? (
+                  <AppLink href={order.invoice_url} className="font-semibold underline underline-offset-2">
+                    {order.invoice_number ?? "PDF"}
+                  </AppLink>
+                ) : (
+                  "-"
+                )}
+              </p>
             </div>
 
             <ul className="space-y-1 text-sm text-neutral-700">
@@ -185,4 +196,3 @@ export function AdminOrdersManager({ initialOrders, highlightId }: AdminOrdersMa
     </section>
   );
 }
-

@@ -136,6 +136,19 @@ export interface FinalizePaidOrderResult {
   productName?: string;
 }
 
+export interface EnsureOrderInvoiceResult {
+  ok: boolean;
+  generated: boolean;
+  order: OrderWithItems | null;
+  error?: string;
+}
+
+export interface OrderEmailStatusInput {
+  status: "pending" | "sent" | "failed" | "skipped";
+  sentAt?: string | null;
+  error?: string | null;
+}
+
 export interface Repository {
   getCategories(): Promise<Category[]>;
   getCategoryBySlug(slug: string): Promise<Category | null>;
@@ -161,6 +174,9 @@ export interface Repository {
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
   markOrderPaid(orderId: string): Promise<void>;
   finalizePaidOrder(orderId: string): Promise<FinalizePaidOrderResult>;
+  saveOrderPaymentMetadata(orderId: string, paymentStatus: string, metadata: Record<string, unknown>): Promise<void>;
+  ensureOrderInvoice(orderId: string): Promise<EnsureOrderInvoiceResult>;
+  updateOrderEmailStatus(orderId: string, input: OrderEmailStatusInput): Promise<void>;
   updateOrderForAdmin(
     orderId: string,
     input: {

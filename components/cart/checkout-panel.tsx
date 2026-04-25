@@ -106,7 +106,6 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
       notes: initialCustomer?.notes ?? "",
       acceptedRules: false,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [initialCustomer],
   );
 

@@ -33,7 +33,8 @@ function getMerchantOrderId(payload: UniPayWebhookPayload) {
 }
 
 function getUnipayOrderId(payload: UniPayWebhookPayload) {
-  return typeof payload.UnipayOrderID === "string" ? payload.UnipayOrderID : "";
+  const rawValue = payload.UnipayOrderID ?? payload.UnipayOrderHashID;
+  return typeof rawValue === "string" || typeof rawValue === "number" ? String(rawValue) : "";
 }
 
 function getPayloadAmount(payload: UniPayWebhookPayload) {
@@ -135,7 +136,10 @@ export async function POST(request: Request) {
     });
 
     if (!inserted.inserted) {
-      return ok({ duplicate: true, eventId });
+      await safeRepositoryLog(repository, "info", "unipay_webhook_duplicate_event_processing_idempotently", {
+        eventId,
+        parsedBody: payload,
+      });
     }
 
     const unipayOrderId = getUnipayOrderId(payload);
@@ -212,6 +216,7 @@ export async function POST(request: Request) {
     }
 
     const nextStatus = mapUniPayStatus(payload.Status);
+    await repository.saveOrderPaymentMetadata(order.id, nextStatus === "paid" ? "paid" : nextStatus, payload);
 
     if (nextStatus === "paid") {
       const finalized = await repository.finalizePaidOrder(order.id);
@@ -228,11 +233,43 @@ export async function POST(request: Request) {
         return ok({ ignored: true, eventId, orderId: order.id, reason: finalized.reason ?? "stock_unavailable" });
       }
 
-      if (!finalized.alreadyFinalized && finalized.order) {
-        await sendOrderConfirmationNotification(repository, finalized.order);
+      if (finalized.order) {
+        const invoiceResult = await repository.ensureOrderInvoice(order.id);
+
+        if (!invoiceResult.ok) {
+          await repository.updateOrderEmailStatus(order.id, {
+            status: "failed",
+            error: `invoice_generation_failed: ${invoiceResult.error ?? "unknown"}`,
+          });
+          await safeRepositoryLog(repository, "error", "unipay_invoice_generation_failed", {
+            orderId: order.id,
+            eventId,
+            reason: invoiceResult.error,
+          });
+        } else {
+          await safeRepositoryLog(repository, "info", "unipay_invoice_ready", {
+            orderId: order.id,
+            eventId,
+            generated: invoiceResult.generated,
+            invoiceNumber: invoiceResult.order?.invoice_number,
+            invoiceUrl: invoiceResult.order?.invoice_url,
+          });
+
+          const orderForEmail = invoiceResult.order ?? finalized.order;
+
+          if (orderForEmail.email_status === "sent") {
+            await safeRepositoryLog(repository, "info", "unipay_confirmation_email_already_sent", {
+              orderId: order.id,
+              eventId,
+            });
+          } else {
+            await sendOrderConfirmationNotification(repository, orderForEmail);
+          }
+        }
       }
     } else if (nextStatus === "failed" && order.status !== "paid" && !order.paid_at) {
       await repository.updateOrderStatus(order.id, "failed");
+      await repository.saveOrderPaymentMetadata(order.id, "failed", payload);
     }
 
     return ok({ orderId: order.id, status: nextStatus, eventId });

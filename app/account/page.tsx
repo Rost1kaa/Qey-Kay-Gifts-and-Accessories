@@ -5,6 +5,7 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { AppLink } from "@/components/ui/AppLink";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { getRepository } from "@/lib/data/repository";
+import { isPaidOrderStatus } from "@/lib/order-status";
 import { formatGel } from "@/lib/utils";
 
 export default async function AccountOverviewPage() {
@@ -17,7 +18,8 @@ export default async function AccountOverviewPage() {
     repository.getProfileByUserId(user.id),
   ]);
 
-  const totalSpent = orders.reduce((acc, order) => acc + Number(order.total_gel), 0);
+  const paidOrders = orders.filter((order) => isPaidOrderStatus(order.status));
+  const totalSpent = paidOrders.reduce((acc, order) => acc + Number(order.total_gel), 0);
 
   return (
     <div className="space-y-6">
@@ -29,7 +31,7 @@ export default async function AccountOverviewPage() {
       <section className="grid gap-4 sm:grid-cols-3">
         <article className="border border-neutral-200 bg-white p-4 shadow-sm">
           <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">შეკვეთები</p>
-          <p className="mt-2 text-3xl font-semibold text-black">{orders.length}</p>
+          <p className="mt-2 text-3xl font-semibold text-black">{paidOrders.length}</p>
         </article>
         <article className="border border-neutral-200 bg-white p-4 shadow-sm">
           <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">შეფასებები</p>
@@ -87,4 +89,3 @@ export default async function AccountOverviewPage() {
     </div>
   );
 }
-

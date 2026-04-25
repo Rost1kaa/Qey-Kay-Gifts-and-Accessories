@@ -69,8 +69,29 @@ export async function POST(request: Request) {
     },
   });
 
-  if (!finalized.alreadyFinalized && finalized.order) {
-    await sendOrderConfirmationNotification(repository, finalized.order);
+  if (finalized.order) {
+    await repository.saveOrderPaymentMetadata(order.id, "paid", {
+      mock: true,
+      type: "payment.succeeded",
+      order_id: order.id,
+      user_id: user.id,
+      status: "paid",
+    });
+
+    const invoiceResult = await repository.ensureOrderInvoice(order.id);
+    if (!invoiceResult.ok) {
+      await repository.updateOrderEmailStatus(order.id, {
+        status: "failed",
+        error: `invoice_generation_failed: ${invoiceResult.error ?? "unknown"}`,
+      });
+      await repository.log("error", "mock_invoice_generation_failed", {
+        orderId: order.id,
+        reason: invoiceResult.error,
+      });
+    } else if ((invoiceResult.order ?? finalized.order).email_status !== "sent") {
+      const orderForEmail = invoiceResult.order ?? finalized.order;
+      await sendOrderConfirmationNotification(repository, orderForEmail);
+    }
   }
 
   return NextResponse.json({

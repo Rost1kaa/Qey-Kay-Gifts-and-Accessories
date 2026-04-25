@@ -19,7 +19,11 @@ interface CheckoutStatusSuccessPayload {
   ok: true;
   orderId: string;
   status: string;
+  paymentStatus?: string | null;
   paid: boolean;
+  paidAt?: string | null;
+  invoiceNumber?: string | null;
+  invoiceUrl?: string | null;
   productIds: string[];
   totalGel: number;
 }
@@ -36,6 +40,8 @@ interface CheckoutStatusState {
   phase: CheckoutStatusPhase;
   message: string;
   orderId: string | null;
+  invoiceNumber: string | null;
+  invoiceUrl: string | null;
   productIds: string[];
 }
 
@@ -56,6 +62,8 @@ function getStateFromPayload(payload: CheckoutStatusSuccessPayload): CheckoutSta
       phase: "paid",
       message: "გადახდა წარმატებით დადასტურდა. შეკვეთა მიღებულია და დამუშავება დაწყებულია.",
       orderId: payload.orderId,
+      invoiceNumber: payload.invoiceNumber ?? null,
+      invoiceUrl: payload.invoiceUrl ?? null,
       productIds,
     };
   }
@@ -65,14 +73,18 @@ function getStateFromPayload(payload: CheckoutStatusSuccessPayload): CheckoutSta
       phase: "failed",
       message: "გადახდა ვერ დადასტურდა. საჭიროების შემთხვევაში სცადეთ თავიდან.",
       orderId: payload.orderId,
+      invoiceNumber: payload.invoiceNumber ?? null,
+      invoiceUrl: payload.invoiceUrl ?? null,
       productIds,
     };
   }
 
   return {
     phase: "pending",
-    message: "გადახდის სტატუსი ჯერ დამუშავების პროცესშია. სცადეთ რამდენიმე წუთში ხელახლა გადამოწმება.",
+    message: "გადახდის სტატუსი მოწმდება...",
     orderId: payload.orderId,
+    invoiceNumber: payload.invoiceNumber ?? null,
+    invoiceUrl: payload.invoiceUrl ?? null,
     productIds,
   };
 }
@@ -98,35 +110,36 @@ export function CheckoutSuccessStatus({
     phase: "checking",
     message: "გადახდის სტატუსი მოწმდება...",
     orderId: normalizedInitialOrderId,
+    invoiceNumber: invoiceId,
+    invoiceUrl: null,
     productIds: [],
   }));
 
-  const [resolvedOrderId, setResolvedOrderId] = useState<string | null>(normalizedInitialOrderId);
-
-  useEffect(() => {
-    if (normalizedInitialOrderId) {
-      setResolvedOrderId(normalizedInitialOrderId);
-      return;
-    }
-
-    setResolvedOrderId(normalizeOrderId(readPendingCheckoutOrderId()));
-  }, [normalizedInitialOrderId]);
+  const [resolvedOrderId] = useState<string | null>(
+    () => normalizedInitialOrderId ?? normalizeOrderId(readPendingCheckoutOrderId()),
+  );
 
   useEffect(() => {
     const verifiedOrderId = resolvedOrderId;
 
     if (!verifiedOrderId) {
-      setState({
-        phase: "missing",
-        message: "გადახდის სტატუსის ავტომატურად შემოწმება ვერ მოხერხდა.",
-        orderId: null,
-        productIds: [],
-      });
-      return;
+      const timeoutId = window.setTimeout(() => {
+        setState({
+          phase: "missing",
+          message: "გადახდის სტატუსის ავტომატურად შემოწმება ვერ მოხერხდა.",
+          orderId: null,
+          invoiceNumber: null,
+          invoiceUrl: null,
+          productIds: [],
+        });
+      }, 0);
+
+      return () => window.clearTimeout(timeoutId);
     }
 
     let cancelled = false;
     const orderIdToVerify = verifiedOrderId;
+    let intervalId: number | null = null;
 
     async function verifyStatus() {
       console.info("checkout_success_verify_start", {
@@ -163,6 +176,8 @@ export function CheckoutSuccessStatus({
             phase: response.status === 404 ? "missing" : "error",
             message: getCheckoutStatusError(payload) || "გადახდის სტატუსის შემოწმება ვერ მოხერხდა.",
             orderId: orderIdToVerify,
+            invoiceNumber: null,
+            invoiceUrl: null,
             productIds: [],
           });
           return;
@@ -173,6 +188,9 @@ export function CheckoutSuccessStatus({
 
         if (nextState.phase === "paid" || nextState.phase === "failed") {
           clearPendingCheckoutOrderId();
+          if (intervalId) {
+            window.clearInterval(intervalId);
+          }
         }
       } catch (error) {
         console.error("checkout_success_verify_failed", {
@@ -188,15 +206,25 @@ export function CheckoutSuccessStatus({
           phase: "error",
           message: "გადახდის სტატუსის შემოწმება ვერ მოხერხდა.",
           orderId: orderIdToVerify,
+          invoiceNumber: null,
+          invoiceUrl: null,
           productIds: [],
         });
       }
     }
 
     void verifyStatus();
+    intervalId = window.setInterval(() => {
+      if (!cancelled) {
+        void verifyStatus();
+      }
+    }, 3000);
 
     return () => {
       cancelled = true;
+      if (intervalId) {
+        window.clearInterval(intervalId);
+      }
     };
   }, [paymentId, resolvedOrderId, source, statusHint]);
 
@@ -216,7 +244,7 @@ export function CheckoutSuccessStatus({
         </div>
         <div>
           <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">ინვოისი</dt>
-          <dd className="mt-1 text-black">{invoiceId ?? "-"}</dd>
+          <dd className="mt-1 text-black">{state.invoiceNumber ?? invoiceId ?? "-"}</dd>
         </div>
         <div>
           <dt className="text-xs uppercase tracking-[0.12em] text-neutral-500">სტატუსი</dt>
@@ -242,6 +270,11 @@ export function CheckoutSuccessStatus({
         <AppLink href="/account/orders" variant="pill" tone="light" className="uppercase tracking-[0.12em]">
           ჩემი შეკვეთები
         </AppLink>
+        {state.invoiceUrl ? (
+          <AppLink href={state.invoiceUrl} variant="pill" tone="light" className="uppercase tracking-[0.12em]">
+            ინვოისის ჩამოტვირთვა
+          </AppLink>
+        ) : null}
         <AppLink href="/" variant="outline" tone="light" className="uppercase tracking-[0.12em]">
           მთავარზე დაბრუნება
         </AppLink>

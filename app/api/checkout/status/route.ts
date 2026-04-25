@@ -46,7 +46,11 @@ export async function GET(request: Request) {
       ok: true,
       orderId: order.id,
       status: order.status,
+      paymentStatus: order.payment_status,
       paid: Boolean(order.status === "paid" || order.paid_at),
+      paidAt: order.paid_at,
+      invoiceNumber: order.invoice_number,
+      invoiceUrl: order.invoice_url,
       totalGel: Number.isFinite(totalGel) ? totalGel : 0,
       productIds,
     });

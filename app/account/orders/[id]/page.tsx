@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { FulfillmentStatusBadge } from "@/components/orders/fulfillment-status-badge";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { AppLink } from "@/components/ui/AppLink";
 import { ReviewSubmitForm } from "@/components/reviews/review-submit-form";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { getRepository } from "@/lib/data/repository";
@@ -117,6 +118,11 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
           ))}
         </ul>
         <p className="pt-2 text-lg font-semibold text-black">სულ: {formatGel(Number(order.total_gel))}</p>
+        {order.invoice_url ? (
+          <AppLink href={order.invoice_url} variant="outline" tone="light" className="uppercase tracking-[0.12em]">
+            ინვოისის ჩამოტვირთვა
+          </AppLink>
+        ) : null}
       </section>
 
       {existingReview ? (
@@ -133,4 +139,3 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
     </div>
   );
 }
-

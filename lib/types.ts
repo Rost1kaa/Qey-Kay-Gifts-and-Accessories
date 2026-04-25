@@ -71,6 +71,8 @@ export interface Order {
   fulfillment: FulfillmentStatus;
   payment_provider: string;
   payment_intent_id: string | null;
+  payment_status: string | null;
+  payment_metadata: Record<string, unknown> | null;
   customer_name: string | null;
   customer_phone: string | null;
   ship_country: string;
@@ -80,6 +82,13 @@ export interface Order {
   ship_notes: string | null;
   admin_note: string | null;
   paid_at: string | null;
+  inventory_deducted_at: string | null;
+  invoice_number: string | null;
+  invoice_url: string | null;
+  invoice_pdf_key: string | null;
+  email_status: string | null;
+  email_sent_at: string | null;
+  email_error: string | null;
   created_at: string;
 }
 

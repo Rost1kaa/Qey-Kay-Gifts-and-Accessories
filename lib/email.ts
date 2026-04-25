@@ -16,6 +16,8 @@ export interface SendOrderConfirmationEmailInput {
   orderId: string;
   items: OrderEmailItem[];
   totalGel: number;
+  invoiceNumber?: string | null;
+  invoiceUrl?: string | null;
 }
 
 export interface SendOrderStatusEmailInput {
@@ -44,6 +46,12 @@ interface EmailContent {
   subject: string;
   html: string;
   text: string;
+  attachments?: Array<{
+    filename: string;
+    path?: string;
+    content?: Buffer;
+    contentType?: string;
+  }>;
 }
 
 interface DeliverEmailOptions {
@@ -283,6 +291,7 @@ async function sendWithTransporter(
     subject: content.subject,
     html: content.html,
     text: content.text,
+    attachments: content.attachments,
     replyTo,
   });
 }
@@ -354,7 +363,14 @@ export async function sendOrderConfirmationEmail(input: SendOrderConfirmationEma
   const statusLabel = "შეკვეთა მიღებულია";
   const intro =
     "თქვენი შეკვეთა წარმატებით დადასტურდა. შეკვეთა მიღებულია და დამუშავდება უახლოეს პერიოდში.";
-  const summary = buildOrderSummary(input.orderId, input.items, input.totalGel, statusLabel);
+  const invoiceLine = input.invoiceNumber
+    ? `<p style="margin: 16px 0 0; font-size: 14px; color: #555555;">ინვოისი: <strong style="color: #111111;">${escapeHtml(input.invoiceNumber)}</strong>${
+        input.invoiceUrl
+          ? ` · <a href="${escapeHtml(input.invoiceUrl)}" style="color: #111111; text-decoration: underline;">PDF ჩამოტვირთვა</a>`
+          : ""
+      }</p>`
+    : "";
+  const summary = `${buildOrderSummary(input.orderId, input.items, input.totalGel, statusLabel)}${invoiceLine}`;
   const closing =
     "გმადლობთ, რომ აირჩიეთ Qey. საჭიროების შემთხვევაში მალე დაგიკავშირდებით.";
 
@@ -369,6 +385,8 @@ export async function sendOrderConfirmationEmail(input: SendOrderConfirmationEma
         "თქვენი შეკვეთა წარმატებით დადასტურდა.",
         `შეკვეთის ნომერი: #${formatOrderCode(input.orderId)}`,
         `სტატუსი: ${statusLabel}`,
+        ...(input.invoiceNumber ? [`ინვოისი: ${input.invoiceNumber}`] : []),
+        ...(input.invoiceUrl ? [`ინვოისის ბმული: ${input.invoiceUrl}`] : []),
         "",
         "პროდუქტები:",
         ...input.items.map((item) => `- ${item.name} x ${item.quantity} — ${formatGel(item.unitPriceGel * item.quantity)}`),
