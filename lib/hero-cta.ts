@@ -1,0 +1,2 @@
+export const HERO_CTA_CLASS =
+  "inline-flex h-11 items-center justify-center border border-current bg-transparent px-6 text-base text-current no-underline [text-shadow:none] transition-transform duration-300 ease-out hover:-translate-y-px hover:scale-[1.03] hover:bg-transparent hover:text-current hover:border-current hover:no-underline active:scale-[0.99] active:bg-transparent active:text-current";

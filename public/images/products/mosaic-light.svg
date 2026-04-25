@@ -1,0 +1,14 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1400" viewBox="0 0 1200 1400" fill="none">
+  <defs>
+    <linearGradient id="g4" x1="0" y1="0" x2="0" y2="1400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF9F0"/>
+      <stop offset="1" stop-color="#E8D2B2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#g4)"/>
+  <rect x="130" y="160" width="280" height="280" fill="#E7C99D"/>
+  <rect x="450" y="160" width="620" height="280" fill="#F5E6CE"/>
+  <rect x="130" y="480" width="620" height="760" fill="#F1DEBF"/>
+  <rect x="790" y="480" width="280" height="760" fill="#DDB98A"/>
+  <text x="170" y="1320" fill="#664414" font-size="74" font-family="serif">Mosaic Light</text>
+</svg>

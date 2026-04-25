@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "BPG Nino";
+  src: url("/fonts/bpg_nino_medium.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BPG Nino Mkhedruli";
+  src: url("/fonts/bpg_nino_mkhedruli_bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --color-bg: #ffffff;
+  --color-text: #111111;
+  --color-muted: #555555;
+  --text-base: 1rem;
+  --scrollbar-track: #f3f3f3;
+  --scrollbar-thumb: rgba(17, 17, 17, 0.28);
+  --scrollbar-thumb-hover: rgba(17, 17, 17, 0.46);
+}
+
+@theme inline {
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-text);
+  --font-sans: "BPG Nino", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "BPG Nino Mkhedruli", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid var(--scrollbar-track);
+  transition: background-color 220ms ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html {
+  font-size: 16px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: "BPG Nino", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  font-synthesis: none;
+}
+
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  p,
+  .text-body {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 0.9em;
+  }
+
+  p:last-child,
+  .text-body:last-child {
+    margin-bottom: 0;
+  }
+
+  button,
+  a,
+  label {
+    font-size: 1rem;
+  }
+
+  :where(button, a, label, [role="button"], input, select, textarea) {
+    letter-spacing: normal;
+  }
+}
+
+.footer-heading {
+  font-family: "BPG Nino Mkhedruli", Georgia, serif;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 2px;
+}
+
+@keyframes subtle-badge-pulse {
+  0%,
+  88%,
+  100% {
+    transform: scale(1);
+  }
+
+  93% {
+    transform: scale(1.04);
+  }
+}
+
+.badge-pulse {
+  animation: subtle-badge-pulse 3s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.premium-fill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.premium-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #111111;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: -1;
+}
+
+.premium-fill:hover::before,
+.premium-fill:focus-visible::before {
+  transform: scaleX(1);
+}
+
+@keyframes testimonials-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.testimonial-marquee-track {
+  animation: testimonials-marquee var(--testimonials-marquee-duration, 45s) linear infinite;
+  will-change: transform;
+}
+
+.testimonial-marquee:hover .testimonial-marquee-track,
+.testimonial-marquee:focus-within .testimonial-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .testimonial-marquee-track {
+    animation: none;
+    transform: none;
+  }
+}

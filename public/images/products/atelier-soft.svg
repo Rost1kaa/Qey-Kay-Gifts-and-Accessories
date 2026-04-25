@@ -1,0 +1,12 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1400" viewBox="0 0 1200 1400" fill="none">
+  <defs>
+    <linearGradient id="g3" x1="1200" y1="0" x2="0" y2="1400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF9EF"/>
+      <stop offset="1" stop-color="#DFC2A1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#g3)"/>
+  <path d="M80 1160C280 980 500 1020 670 1140C840 1260 1030 1230 1120 1140" stroke="#B88D53" stroke-width="18" stroke-linecap="round"/>
+  <rect x="230" y="290" width="740" height="740" rx="370" fill="#EFD7B3" fill-opacity="0.75"/>
+  <text x="250" y="690" fill="#6F4C1E" font-size="78" font-family="serif">Atelier Soft</text>
+</svg>
