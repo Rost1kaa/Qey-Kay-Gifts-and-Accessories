@@ -1,9 +1,9 @@
 ﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import ReCAPTCHA from "react-google-recaptcha";
 import { z } from "zod";
@@ -91,6 +91,16 @@ export function AuthForm({ mode }: AuthFormProps) {
   const passwordField = form.register("password");
   const recaptchaSiteKey = publicEnv.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
 
+  useEffect(() => {
+    if (!success) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => setSuccess(null), 6000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [success]);
+
   function resetCaptcha() {
     recaptchaRef.current?.reset();
     setCaptchaToken(null);
@@ -171,7 +181,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       form.reset();
       setPasswordValue("");
-      setSuccess("ანგარიში შეიქმნა. შეამოწმეთ ელფოსტა დასადასტურებლად.");
+      setSuccess("შეამოწმეთ ელფოსტა დასადასტურებლად.");
       resetCaptcha();
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "შეცდომა დაფიქსირდა. სცადე ხელახლა.");
@@ -287,12 +297,33 @@ export function AuthForm({ mode }: AuthFormProps) {
       {success ? (
         <div
           role="status"
-          className="flex items-start gap-3 border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-sm ring-1 ring-emerald-100"
+          aria-live="polite"
+          className="fixed right-4 top-4 z-[80] w-[calc(100vw-2rem)] max-w-sm border border-neutral-200 bg-white p-4 text-sm text-neutral-700 shadow-[0_18px_45px_rgba(15,23,42,0.14)] ring-1 ring-black/5 sm:right-6 sm:top-6"
+          style={{ animation: "registration-toast-in 240ms ease-out" }}
         >
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 animate-pulse items-center justify-center rounded-full bg-emerald-100 text-emerald-700 ring-4 ring-emerald-100/70">
-            <CheckCircle2 size={16} aria-hidden="true" />
-          </span>
-          <span className="font-medium leading-6">{success}</span>
+          <style>
+            {`@keyframes registration-toast-in {
+              from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+              to { opacity: 1; transform: translateY(0) scale(1); }
+            }`}
+          </style>
+          <div className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 animate-pulse items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <CheckCircle2 size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-neutral-950">ანგარიში შეიქმნა</p>
+              <p className="mt-1 leading-6">{success}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSuccess(null)}
+              className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center text-neutral-400 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
+              aria-label="შეტყობინების დახურვა"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       ) : null}
 
