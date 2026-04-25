@@ -242,7 +242,7 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
-      <form onSubmit={form.handleSubmit(startCheckout)} className="space-y-5 border border-neutral-200 bg-white p-6">
+      <form onSubmit={form.handleSubmit(startCheckout)} className="space-y-5 bg-white p-6">
         <h2 className="font-editorial text-3xl text-black">მიწოდების ინფორმაცია</h2>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -352,7 +352,7 @@ function CheckoutDetailsForm({ initialCustomer, checkoutItems, checkoutTotal }: 
         </Button>
       </form>
 
-      <div className="space-y-5 border border-neutral-200 bg-neutral-50 p-6">
+      <div className="space-y-5 bg-neutral-50 p-6">
         <h2 className="font-editorial text-3xl text-black">შეკვეთის შეჯამება</h2>
         <div className="space-y-3 text-sm text-neutral-700">
           {checkoutItems.map((item) => (
