@@ -69,6 +69,14 @@ function jsonError(error: string, status: number, extra?: Record<string, unknown
   );
 }
 
+function extractErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    return String((error as { message: unknown }).message);
+  }
+  return "Unknown error";
+}
+
 function isValidCheckoutUrl(value: string) {
   try {
     const url = new URL(value);
@@ -267,13 +275,11 @@ export async function POST(request: Request) {
     const details =
       error instanceof UniPayCheckoutError
         ? error.responsePayload ?? error.rawResponseText ?? error.message
-        : error instanceof Error
-          ? error.message
-          : "Unknown error";
+        : extractErrorMessage(error);
 
     console.error("checkout_create_failed", {
       orderId,
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: extractErrorMessage(error),
       details,
       ...(error instanceof UniPayCheckoutError
         ? {
@@ -284,12 +290,12 @@ export async function POST(request: Request) {
             rawResponseText: error.rawResponseText,
             responsePayload: error.responsePayload,
           }
-        : {}),
+        : { rawError: error }),
     });
 
     await repository.log("error", "checkout_create_failed", {
       orderId,
-      message: error instanceof Error ? error.message : "Unknown error",
+      message: extractErrorMessage(error),
       details,
       ...(error instanceof UniPayCheckoutError
         ? {
