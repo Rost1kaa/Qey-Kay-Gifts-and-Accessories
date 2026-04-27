@@ -822,6 +822,7 @@ export const supabaseRepository: Repository = {
         ship_address2: input.customer.address_line2 ?? null,
         ship_notes: input.customer.notes ?? null,
         fulfillment: "new",
+        payment_status: "pending_payment",
       })
       .select("*")
       .single();
