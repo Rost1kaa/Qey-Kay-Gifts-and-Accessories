@@ -1017,7 +1017,9 @@ export const supabaseRepository: Repository = {
     }
 
     if (!markPaidResult.data) {
-      await rollbackStockAdjustments(client, completedAdjustments);
+      // Concurrent finalization: another webhook call already marked the order paid
+      // and set inventory_deducted_at. Rolling back stock here would undo correct
+      // deduction by that other call. Just return alreadyFinalized.
       return {
         ok: true,
         alreadyFinalized: true,
@@ -1030,6 +1032,60 @@ export const supabaseRepository: Repository = {
       alreadyFinalized: false,
       order: await this.getOrderById(orderId),
     };
+  },
+
+  async deductInventoryForOrder(orderId) {
+    const client = getClientOrThrow();
+
+    const itemsResult = await client
+      .from("order_items")
+      .select("product_id, qty")
+      .eq("order_id", orderId);
+
+    if (itemsResult.error) {
+      throw itemsResult.error;
+    }
+
+    const items = (itemsResult.data ?? []) as Array<{ product_id: string; qty: number }>;
+    const results: Array<{ productId: string; qty: number; stockBefore: number; stockAfter: number }> = [];
+
+    for (const item of items) {
+      const productResult = await client
+        .from("products")
+        .select("stock")
+        .eq("id", item.product_id)
+        .maybeSingle();
+
+      if (productResult.error) {
+        throw productResult.error;
+      }
+
+      const stockBefore = normalizeStock(productResult.data?.stock);
+      const stockAfter = Math.max(stockBefore - Number(item.qty), 0);
+
+      const updateResult = await client
+        .from("products")
+        .update({ stock: stockAfter })
+        .eq("id", item.product_id);
+
+      if (updateResult.error) {
+        throw updateResult.error;
+      }
+
+      results.push({ productId: item.product_id, qty: Number(item.qty), stockBefore, stockAfter });
+    }
+
+    const markResult = await client
+      .from("orders")
+      .update({ inventory_deducted_at: new Date().toISOString() })
+      .eq("id", orderId)
+      .is("inventory_deducted_at", null);
+
+    if (markResult.error) {
+      throw markResult.error;
+    }
+
+    return results;
   },
 
   async updateOrderForAdmin(orderId, input) {

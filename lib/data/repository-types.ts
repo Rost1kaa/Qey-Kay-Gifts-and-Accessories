@@ -136,6 +136,13 @@ export interface FinalizePaidOrderResult {
   productName?: string;
 }
 
+export interface DeductInventoryItem {
+  productId: string;
+  qty: number;
+  stockBefore: number;
+  stockAfter: number;
+}
+
 export interface SaveOrderInvoiceInput {
   invoice_number: string;
   invoice_url: string;
@@ -173,6 +180,7 @@ export interface Repository {
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
   markOrderPaid(orderId: string): Promise<void>;
   finalizePaidOrder(orderId: string): Promise<FinalizePaidOrderResult>;
+  deductInventoryForOrder(orderId: string): Promise<DeductInventoryItem[]>;
   updateOrderForAdmin(
     orderId: string,
     input: {

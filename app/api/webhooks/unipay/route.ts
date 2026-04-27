@@ -253,6 +253,37 @@ export async function POST(request: Request) {
         return ok({ orderId: order.id, status: nextStatus, eventId });
       }
 
+      // ── STEP 6: Deduct inventory (idempotent — guard on inventory_deducted_at) ─
+      if (finalizedOrder.inventory_deducted_at) {
+        console.log("STOCK_ALREADY_DEDUCTED", {
+          orderId: order.id,
+          inventory_deducted_at: finalizedOrder.inventory_deducted_at,
+        });
+      } else {
+        const itemsForLog = finalizedOrder.items.map((i) => ({
+          productId: i.product_id,
+          qty: Number(i.qty),
+        }));
+        console.log("STOCK_DEDUCT_START", { orderId: order.id, items: itemsForLog });
+
+        try {
+          const deducted = await repository.deductInventoryForOrder(order.id);
+          console.log("STOCK_DEDUCT_RESULT", { orderId: order.id, deducted });
+          await safeRepositoryLog(repository, "info", "unipay_webhook_inventory_deducted", {
+            orderId: order.id,
+            deducted,
+          });
+        } catch (stockError) {
+          const stockErrMsg = stockError instanceof Error ? stockError.message : String(stockError);
+          console.error("STOCK_DEDUCT_ERROR", { orderId: order.id, error: stockErrMsg });
+          await safeRepositoryLog(repository, "error", "unipay_webhook_inventory_deduct_failed", {
+            orderId: order.id,
+            error: stockErrMsg,
+          });
+          // Non-fatal: order is paid, stock deduction failure must not block the response
+        }
+      }
+
       // ── STEP 7: Generate invoice (idempotent — skip if already exists) ────────
       let orderWithInvoice = finalizedOrder;
 
