@@ -1,13 +1,87 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
 import { Button } from "@/components/ui/button";
 import { AppLink } from "@/components/ui/AppLink";
 import { SmartImage } from "@/components/ui/smart-image";
 import { useCart } from "@/components/providers/cart-provider";
+import { isSupabaseBrowserConfigured } from "@/lib/public-env";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { formatGel } from "@/lib/utils";
 
+// ─── Auth session hook ────────────────────────────────────────────────────────
+// Called unconditionally at the top of CartTable — hook order is always stable.
+// Uses the Supabase browser client to determine if the visitor is signed in.
+// Never throws: all errors fall back to isAuthed=false (safe: sends guest to login).
+
+function useCartAuthGuard() {
+  const [isAuthed, setIsAuthed] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!isSupabaseBrowserConfigured) {
+      // Supabase keys absent (e.g. local dev without .env.local) — treat visitor as guest
+      setAuthLoading(false);
+      return;
+    }
+
+    let client: ReturnType<typeof createSupabaseBrowserClient>;
+    try {
+      client = createSupabaseBrowserClient();
+    } catch {
+      // Should not happen given the guard above, but handle defensively
+      if (!cancelled) setAuthLoading(false);
+      return () => { cancelled = true; };
+    }
+
+    client.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!cancelled) {
+          setIsAuthed(!!data.session?.user);
+          setAuthLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAuthLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { isAuthed, authLoading };
+}
+
+// ─── CartTable ────────────────────────────────────────────────────────────────
+
 export function CartTable() {
+  // All hooks called unconditionally at the top — order never changes regardless of cart state
   const { items, removeItem, updateQty, totalGel } = useCart();
+  const router = useRouter();
+  const { isAuthed, authLoading } = useCartAuthGuard();
+
+  function handleCheckout(event: React.MouseEvent<HTMLAnchorElement>) {
+    // Auth not yet resolved — prevent navigation, button shows loading state
+    if (authLoading) {
+      event.preventDefault();
+      return;
+    }
+
+    // Guest user: intercept and send to login with redirect param
+    if (!isAuthed) {
+      event.preventDefault();
+      router.push("/auth/login?redirect=/checkout");
+      return;
+    }
+
+    // Authenticated: let the Link navigate to /checkout as normal
+  }
 
   if (items.length === 0) {
     return (
@@ -84,8 +158,15 @@ export function CartTable() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white p-5">
         <p className="font-editorial text-3xl text-black">{formatGel(totalGel)}</p>
-        <AppLink href="/checkout" variant="pill" tone="light" className="uppercase tracking-[0.12em]">
-          გადახდაზე გადასვლა
+        <AppLink
+          href="/checkout"
+          variant="pill"
+          tone="light"
+          className="uppercase tracking-[0.12em]"
+          onClick={handleCheckout}
+          aria-disabled={authLoading || undefined}
+        >
+          {authLoading ? "..." : "გადახდაზე გადასვლა"}
         </AppLink>
       </div>
     </div>
