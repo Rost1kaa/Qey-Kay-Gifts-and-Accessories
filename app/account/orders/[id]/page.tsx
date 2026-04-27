@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { FulfillmentStatusBadge } from "@/components/orders/fulfillment-status-badge";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { ReviewSubmitForm } from "@/components/reviews/review-submit-form";
-import { AppLink } from "@/components/ui/AppLink";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { getRepository } from "@/lib/data/repository";
 import { getFulfillmentStep, getFulfillmentStatusLabel, getFulfillmentTimeline, isFulfillmentDelivered } from "@/lib/fulfillment-status";
@@ -120,18 +119,6 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
         <p className="pt-2 text-lg font-semibold text-black">სულ: {formatGel(Number(order.total_gel))}</p>
       </section>
 
-      {order.status === "paid" && order.invoice_number && order.invoice_url ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white p-5 shadow-sm">
-          <div>
-            <h2 className="font-editorial text-2xl text-black">Invoice</h2>
-            <p className="mt-1 text-sm text-neutral-600">{order.invoice_number}</p>
-          </div>
-          <AppLink href={order.invoice_url} target="_blank" rel="noreferrer" variant="outline" tone="light">
-            Download PDF
-          </AppLink>
-        </section>
-      ) : null}
-
       {existingReview ? (
         <section className="border border-neutral-200 bg-white p-5 shadow-sm">
           <h2 className="font-editorial text-2xl text-black">შენი შეფასება</h2>
@@ -146,3 +133,4 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
     </div>
   );
 }
+

@@ -138,20 +138,6 @@ export function AdminOrdersManager({ initialOrders, highlightId }: AdminOrdersMa
               ))}
             </ul>
 
-            {order.status === "paid" && order.invoice_number && order.invoice_url ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 border border-neutral-100 bg-neutral-50 px-3 py-2 text-sm">
-                <span className="font-medium text-black">Invoice {order.invoice_number}</span>
-                <a
-                  href={order.invoice_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs font-semibold uppercase tracking-[0.12em] text-black underline underline-offset-4"
-                >
-                  Download PDF
-                </a>
-              </div>
-            ) : null}
-
             <div className="grid gap-3 sm:grid-cols-[220px_1fr_auto] sm:items-end">
               <label className="space-y-1 text-sm text-black">
                 <span>მიტანის სტატუსი</span>
@@ -199,3 +185,4 @@ export function AdminOrdersManager({ initialOrders, highlightId }: AdminOrdersMa
     </section>
   );
 }
+

@@ -136,13 +136,16 @@ export interface FinalizePaidOrderResult {
   productName?: string;
 }
 
-export interface FinalizePaidOrderOptions {
-  paymentMetadata?: Record<string, unknown>;
+export interface SaveOrderInvoiceInput {
+  invoice_number: string;
+  invoice_url: string;
+  invoice_generated_at: string;
 }
 
-export interface BeginOrderEmailResult {
-  reserved: boolean;
-  order: OrderWithItems | null;
+export interface UpdateOrderEmailStatusInput {
+  email_status: "pending" | "sending" | "sent" | "skipped" | "failed";
+  email_sent_at?: string;
+  email_error?: string | null;
 }
 
 export interface Repository {
@@ -169,20 +172,7 @@ export interface Repository {
   updateOrderPaymentIntent(orderId: string, paymentIntentId: string): Promise<void>;
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
   markOrderPaid(orderId: string): Promise<void>;
-  finalizePaidOrder(orderId: string, options?: FinalizePaidOrderOptions): Promise<FinalizePaidOrderResult>;
-  reserveOrderInvoiceNumber(orderId: string, invoiceNumber: string): Promise<OrderWithItems | null>;
-  saveOrderInvoice(
-    orderId: string,
-    input: {
-      invoiceNumber: string;
-      invoiceUrl: string;
-      invoiceGeneratedAt: string;
-    },
-  ): Promise<OrderWithItems | null>;
-  beginOrderConfirmationEmail(orderId: string): Promise<BeginOrderEmailResult>;
-  markOrderConfirmationEmailSent(orderId: string, messageId?: string): Promise<void>;
-  markOrderConfirmationEmailSkipped(orderId: string, reason: string): Promise<void>;
-  markOrderConfirmationEmailFailed(orderId: string, message: string): Promise<void>;
+  finalizePaidOrder(orderId: string): Promise<FinalizePaidOrderResult>;
   updateOrderForAdmin(
     orderId: string,
     input: {
@@ -194,10 +184,13 @@ export interface Repository {
   getOrderByPaymentIntent(paymentIntentId: string): Promise<OrderWithItems | null>;
   listOrdersByUser(userId: string): Promise<OrderWithItems[]>;
   listRecentOrders(limit?: number): Promise<OrderWithItems[]>;
-  listRecentPaidOrders(limit?: number): Promise<OrderWithItems[]>;
 
   insertPaymentEvent(event: Omit<PaymentEvent, "id" | "created_at">): Promise<{ inserted: boolean; record?: PaymentEvent }>;
   listRecentPaymentEvents(limit?: number): Promise<PaymentEvent[]>;
+
+  saveOrderPaymentMetadata(orderId: string, metadata: Record<string, unknown>): Promise<void>;
+  saveOrderInvoice(orderId: string, input: SaveOrderInvoiceInput): Promise<void>;
+  updateOrderEmailStatus(orderId: string, input: UpdateOrderEmailStatusInput): Promise<void>;
 
   trackPageView(view: Omit<PageView, "id" | "ts">): Promise<void>;
   listDailyPageViews(days: number): Promise<DailyPageView[]>;

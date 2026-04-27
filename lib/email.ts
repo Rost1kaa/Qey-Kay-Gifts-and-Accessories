@@ -16,8 +16,7 @@ export interface SendOrderConfirmationEmailInput {
   orderId: string;
   items: OrderEmailItem[];
   totalGel: number;
-  invoiceNumber?: string | null;
-  invoiceUrl?: string | null;
+  invoiceUrl?: string;
 }
 
 export interface SendOrderStatusEmailInput {
@@ -225,25 +224,7 @@ function renderLayout(title: string, intro: string, summaryTitle: string, summar
   `;
 }
 
-function buildOrderSummary(
-  orderId: string,
-  items: OrderEmailItem[],
-  totalGel: number,
-  statusLabel: string,
-  invoice?: { number?: string | null; url?: string | null },
-) {
-  const invoiceRows =
-    invoice?.number && invoice.url
-      ? `
-      <tr>
-        <td style="padding: 0 0 10px; font-size: 14px; color: #555555;">Invoice</td>
-        <td style="padding: 0 0 10px; font-size: 14px; text-align: right; color: #111111; font-weight: 600;">
-          <a href="${escapeHtml(invoice.url)}" style="color: #111111; text-decoration: underline;">${escapeHtml(invoice.number)}</a>
-        </td>
-      </tr>
-    `
-      : "";
-
+function buildOrderSummary(orderId: string, items: OrderEmailItem[], totalGel: number, statusLabel: string) {
   return `
     <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" style="border-collapse: collapse;">
       <tr>
@@ -258,7 +239,6 @@ function buildOrderSummary(
           ${escapeHtml(statusLabel)}
         </td>
       </tr>
-      ${invoiceRows}
       <tr>
         <td colSpan="2" style="padding: 12px 0 6px; font-size: 14px; color: #111111; font-weight: 600;">პროდუქტები</td>
       </tr>
@@ -375,36 +355,115 @@ export async function sendOrderConfirmationEmail(input: SendOrderConfirmationEma
   const statusLabel = "შეკვეთა მიღებულია";
   const intro =
     "თქვენი შეკვეთა წარმატებით დადასტურდა. შეკვეთა მიღებულია და დამუშავდება უახლოეს პერიოდში.";
-  const summary = buildOrderSummary(input.orderId, input.items, input.totalGel, statusLabel, {
-    number: input.invoiceNumber,
-    url: input.invoiceUrl,
-  });
+  const summary = buildOrderSummary(input.orderId, input.items, input.totalGel, statusLabel);
   const closing =
     "გმადლობთ, რომ აირჩიეთ Qey. საჭიროების შემთხვევაში მალე დაგიკავშირდებით.";
 
-  const invoiceText =
-    input.invoiceNumber && input.invoiceUrl ? [`Invoice: ${input.invoiceNumber}`, `Invoice link: ${input.invoiceUrl}`, ""] : [];
+  const invoiceSection = input.invoiceUrl
+    ? `
+        <tr>
+          <td style="padding: 24px 32px 0;">
+            <a
+              href="${escapeHtml(input.invoiceUrl)}"
+              style="
+                display: inline-block;
+                padding: 12px 28px;
+                background: #111111;
+                color: #ffffff;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 600;
+                letter-spacing: 0.04em;
+              "
+            >ინვოისის გადმოწერა / Download Invoice</a>
+          </td>
+        </tr>
+      `
+    : "";
+
+  const htmlBody = `
+    <!doctype html>
+    <html lang="ka">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>შეკვეთა დადასტურდა – Qey</title>
+      </head>
+      <body style="margin: 0; padding: 24px 12px; background: #f5f5f5; font-family: Arial, sans-serif; color: #111111;">
+        <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" style="border-collapse: collapse;">
+          <tr>
+            <td align="center">
+              <table
+                role="presentation"
+                width="100%"
+                cellPadding="0"
+                cellSpacing="0"
+                style="max-width: 640px; border-collapse: collapse; background: #ffffff; border: 1px solid #e8e8e8;"
+              >
+                <tr>
+                  <td style="padding: 40px 32px 24px; text-align: center;">
+                    <p style="margin: 0 0 12px; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #777777;">
+                      Qey
+                    </p>
+                    <h1 style="margin: 0; font-size: 30px; line-height: 1.2; font-weight: 600; color: #111111;">
+                      ${escapeHtml("მადლობა თქვენი შეკვეთისთვის")}
+                    </h1>
+                    <p style="margin: 16px auto 0; max-width: 480px; font-size: 15px; line-height: 1.8; color: #555555;">
+                      ${escapeHtml(intro)}
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 0 32px 32px;">
+                    <div style="border: 1px solid #ececec; background: #fafafa; padding: 24px;">
+                      <h2 style="margin: 0 0 16px; font-size: 18px; font-weight: 600; color: #111111;">
+                        ${escapeHtml("შეკვეთის დეტალები")}
+                      </h2>
+                      ${summary}
+                    </div>
+                  </td>
+                </tr>
+                ${invoiceSection}
+                <tr>
+                  <td style="padding: 24px 32px 32px;">
+                    <p style="margin: 0; font-size: 14px; line-height: 1.8; color: #555555;">
+                      ${escapeHtml(closing)}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+  `;
+
+  const textLines = [
+    "მადლობა თქვენი შეკვეთისთვის",
+    "",
+    "თქვენი შეკვეთა წარმატებით დადასტურდა.",
+    `შეკვეთის ნომერი: #${formatOrderCode(input.orderId)}`,
+    `სტატუსი: ${statusLabel}`,
+    "",
+    "პროდუქტები:",
+    ...input.items.map((item) => `- ${item.name} x ${item.quantity} — ${formatGel(item.unitPriceGel * item.quantity)}`),
+    "",
+    `ჯამური თანხა: ${formatGel(input.totalGel)}`,
+  ];
+
+  if (input.invoiceUrl) {
+    textLines.push("", `ინვოისი: ${input.invoiceUrl}`);
+  }
+
+  textLines.push("", closing);
 
   return deliverEmail(
     input.to,
     {
       subject: "შეკვეთა დადასტურდა – Qey",
-      html: renderLayout("მადლობა თქვენი შეკვეთისთვის", intro, "შეკვეთის დეტალები", summary, closing),
-      text: [
-        "მადლობა თქვენი შეკვეთისთვის",
-        "",
-        "თქვენი შეკვეთა წარმატებით დადასტურდა.",
-        `შეკვეთის ნომერი: #${formatOrderCode(input.orderId)}`,
-        `სტატუსი: ${statusLabel}`,
-        ...invoiceText,
-        "",
-        "პროდუქტები:",
-        ...input.items.map((item) => `- ${item.name} x ${item.quantity} — ${formatGel(item.unitPriceGel * item.quantity)}`),
-        "",
-        `ჯამური თანხა: ${formatGel(input.totalGel)}`,
-        "",
-        closing,
-      ].join("\n"),
+      html: htmlBody,
+      text: textLines.join("\n"),
     },
     { fromAddress: getOrdersFromAddress() },
   );

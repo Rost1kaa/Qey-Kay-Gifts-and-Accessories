@@ -74,7 +74,7 @@ export default async function RootLayout({
   return (
     <html lang="ka" suppressHydrationWarning>
       <body suppressHydrationWarning className="bg-white font-sans text-[#111111] antialiased">
-        <AppProviders initialUserId={currentUser?.id ?? null}>
+        <AppProviders>
           <AnalyticsScripts measurementId={gaMeasurementId} />
 
           <Suspense fallback={null}>

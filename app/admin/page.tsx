@@ -8,7 +8,7 @@ export default async function AdminDashboardPage() {
   const repository = getRepository();
   const [counters, recentOrders, reviews] = await Promise.all([
     repository.getCounters(),
-    repository.listRecentPaidOrders(6),
+    repository.listRecentOrders(6),
     repository.listRecentReviews(6),
   ]);
 
@@ -90,3 +90,4 @@ export default async function AdminDashboardPage() {
     </div>
   );
 }
+

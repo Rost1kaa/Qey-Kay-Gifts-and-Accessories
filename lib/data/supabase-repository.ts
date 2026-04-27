@@ -7,11 +7,12 @@ import type {
   FinalizePaidOrderResult,
   ProductMediaInput,
   Repository,
-  UpsertStaticPageInput,
+  SaveOrderInvoiceInput,
   UpdateCategoryInput,
+  UpdateOrderEmailStatusInput,
   UpdateProductInput,
+  UpsertStaticPageInput,
 } from "@/lib/data/repository-types";
-import { getErrorDiagnostics } from "@/lib/error-diagnostics";
 import { normalizeVideoMediaUrl } from "@/lib/media";
 import { CDN_MEDIA_DEFAULTS, resolveMediaUrl } from "@/lib/media-url";
 import { normalizeImageUrl } from "@/lib/normalizeImageUrl";
@@ -26,7 +27,6 @@ import type {
   FulfillmentStatus,
   Order,
   OrderItem,
-  OrderStatus,
   OrderWithItems,
   Profile,
   Product,
@@ -49,6 +49,19 @@ function isMissingRelationError(error: unknown, relation: string) {
     "message" in error &&
     typeof (error as { message?: string }).message === "string" &&
     (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase())
+  );
+}
+
+function isMissingColumnError(error: unknown, relation: string, column: string) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "42703" &&
+    "message" in error &&
+    typeof (error as { message?: string }).message === "string" &&
+    (error as { message: string }).message.toLowerCase().includes(relation.toLowerCase()) &&
+    (error as { message: string }).message.toLowerCase().includes(column.toLowerCase())
   );
 }
 
@@ -250,21 +263,10 @@ function normalizeMediaInputs(media: ProductMediaInput[]): ProductMediaInput[] {
 
 function normalizeOrder(order: Order): Order {
   const paidAtRaw = (order as Partial<Order>).paid_at;
-  const inventoryDeductedAtRaw = (order as Partial<Order>).inventory_deducted_at;
-  const invoiceGeneratedAtRaw = (order as Partial<Order>).invoice_generated_at;
-  const emailSentAtRaw = (order as Partial<Order>).email_sent_at;
-  const paymentMetadataRaw = (order as Partial<Order>).payment_metadata;
 
   return {
     ...order,
     total_gel: Number(order.total_gel),
-    payment_status:
-      ((order as Partial<Order>).payment_status as OrderStatus | null | undefined) ??
-      getPaymentStatusForOrderStatus(order.status),
-    payment_metadata:
-      paymentMetadataRaw && typeof paymentMetadataRaw === "object" && !Array.isArray(paymentMetadataRaw)
-        ? (paymentMetadataRaw as Record<string, unknown>)
-        : {},
     fulfillment: ((order as Partial<Order>).fulfillment ?? "new") as FulfillmentStatus,
     customer_name: (order as Partial<Order>).customer_name ?? null,
     customer_phone: (order as Partial<Order>).customer_phone ?? null,
@@ -275,12 +277,15 @@ function normalizeOrder(order: Order): Order {
     ship_notes: (order as Partial<Order>).ship_notes ?? null,
     admin_note: (order as Partial<Order>).admin_note ?? null,
     paid_at: typeof paidAtRaw === "string" ? paidAtRaw : null,
-    inventory_deducted_at: typeof inventoryDeductedAtRaw === "string" ? inventoryDeductedAtRaw : null,
+    // New tracking columns — default-safe for rows that predate the migration
+    payment_status: (order as Partial<Order>).payment_status ?? "pending_payment",
+    payment_metadata: (order as Partial<Order>).payment_metadata ?? {},
+    inventory_deducted_at: (order as Partial<Order>).inventory_deducted_at ?? null,
     invoice_number: (order as Partial<Order>).invoice_number ?? null,
     invoice_url: (order as Partial<Order>).invoice_url ?? null,
-    invoice_generated_at: typeof invoiceGeneratedAtRaw === "string" ? invoiceGeneratedAtRaw : null,
+    invoice_generated_at: (order as Partial<Order>).invoice_generated_at ?? null,
     email_status: (order as Partial<Order>).email_status ?? "pending",
-    email_sent_at: typeof emailSentAtRaw === "string" ? emailSentAtRaw : null,
+    email_sent_at: (order as Partial<Order>).email_sent_at ?? null,
     email_error: (order as Partial<Order>).email_error ?? null,
   };
 }
@@ -398,30 +403,6 @@ interface StockAdjustment {
   productName: string;
   previousStock: number;
   nextStock: number;
-}
-
-const PAID_ORDER_STATUSES: OrderStatus[] = ["paid", "shipped", "delivered"];
-
-function getPaymentStatusForOrderStatus(status: OrderStatus): OrderStatus {
-  if (status === "paid" || status === "shipped" || status === "delivered") {
-    return "paid";
-  }
-
-  if (status === "failed") {
-    return "failed";
-  }
-
-  if (status === "canceled") {
-    return "canceled";
-  }
-
-  return "pending_payment";
-}
-
-function isPendingPaymentEnumError(error: unknown) {
-  const diagnostics = getErrorDiagnostics(error);
-  const haystack = `${diagnostics.message} ${String(diagnostics.details ?? "")} ${diagnostics.hint ?? ""}`.toLowerCase();
-  return haystack.includes("invalid input value for enum") && haystack.includes("pending_payment");
 }
 
 function aggregateOrderQuantities(order: OrderWithItems) {
@@ -826,99 +807,46 @@ export const supabaseRepository: Repository = {
 
   async createOrder(input: CreateOrderInput) {
     const client = getClientOrThrow();
-    const orderInsertPayload = {
-      user_id: input.userId,
-      total_gel: input.totalGel,
-      status: input.status,
-      payment_status: "pending_payment",
-      payment_metadata: {},
-      payment_provider: input.paymentProvider,
-      customer_name: input.customer.full_name,
-      customer_phone: input.customer.phone,
-      ship_country: input.customer.country,
-      ship_city: input.customer.city,
-      ship_address1: input.customer.address_line1,
-      ship_address2: input.customer.address_line2 ?? null,
-      ship_notes: input.customer.notes ?? null,
-      fulfillment: "new",
-      paid_at: null,
-      inventory_deducted_at: null,
-      invoice_number: null,
-      invoice_url: null,
-      invoice_generated_at: null,
-      email_status: "pending",
-      email_sent_at: null,
-      email_error: null,
-    };
-
-    console.info("checkout_order_insert_payload", orderInsertPayload);
-
-    let result = await client
+    const result = await client
       .from("orders")
-      .insert(orderInsertPayload)
+      .insert({
+        user_id: input.userId,
+        total_gel: input.totalGel,
+        status: input.status,
+        payment_provider: input.paymentProvider,
+        customer_name: input.customer.full_name,
+        customer_phone: input.customer.phone,
+        ship_country: input.customer.country,
+        ship_city: input.customer.city,
+        ship_address1: input.customer.address_line1,
+        ship_address2: input.customer.address_line2 ?? null,
+        ship_notes: input.customer.notes ?? null,
+        fulfillment: "new",
+      })
       .select("*")
       .single();
 
-    if (result.error && isPendingPaymentEnumError(result.error)) {
-      const fallbackPayload = { ...orderInsertPayload };
-      delete (fallbackPayload as Partial<typeof orderInsertPayload>).status;
-
-      console.warn("checkout_order_insert_pending_payment_status_retry", {
-        originalPayload: orderInsertPayload,
-        fallbackPayload,
-        supabaseError: getErrorDiagnostics(result.error),
-      });
-
-      result = await client.from("orders").insert(fallbackPayload).select("*").single();
-    }
-
     if (result.error) {
-      console.error("checkout_order_insert_failed", {
-        payload: orderInsertPayload,
-        supabaseError: getErrorDiagnostics(result.error),
-      });
       throw result.error;
     }
-
-    console.info("checkout_order_insert_succeeded", {
-      orderId: result.data.id,
-      status: result.data.status,
-      payment_status: result.data.payment_status,
-      email_status: result.data.email_status,
-    });
 
     return normalizeOrder(result.data as Order);
   },
 
   async addOrderItems(orderId, items) {
     const client = getClientOrThrow();
-    const orderItemRows = items.map((item) => ({
-      order_id: orderId,
-      product_id: item.productId,
-      qty: item.qty,
-      unit_price_gel: item.unitPrice,
-    }));
-
-    console.info("checkout_order_items_insert_payload", {
-      orderId,
-      items: orderItemRows,
-    });
-
-    const result = await client.from("order_items").insert(orderItemRows);
+    const result = await client.from("order_items").insert(
+      items.map((item) => ({
+        order_id: orderId,
+        product_id: item.productId,
+        qty: item.qty,
+        unit_price_gel: item.unitPrice,
+      })),
+    );
 
     if (result.error) {
-      console.error("checkout_order_items_insert_failed", {
-        orderId,
-        items: orderItemRows,
-        supabaseError: getErrorDiagnostics(result.error),
-      });
       throw result.error;
     }
-
-    console.info("checkout_order_items_insert_succeeded", {
-      orderId,
-      itemCount: orderItemRows.length,
-    });
   },
 
   async updateOrderPaymentIntent(orderId, paymentIntentId) {
@@ -935,13 +863,7 @@ export const supabaseRepository: Repository = {
 
   async updateOrderStatus(orderId, status) {
     const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .update({
-        status,
-        payment_status: getPaymentStatusForOrderStatus(status),
-      })
-      .eq("id", orderId);
+    const result = await client.from("orders").update({ status }).eq("id", orderId);
 
     if (result.error) {
       throw result.error;
@@ -959,7 +881,6 @@ export const supabaseRepository: Repository = {
       .from("orders")
       .update({
         status: "paid",
-        payment_status: "paid",
         paid_at: existing.data?.paid_at ?? new Date().toISOString(),
         fulfillment: "packing",
       })
@@ -970,7 +891,7 @@ export const supabaseRepository: Repository = {
     }
   },
 
-  async finalizePaidOrder(orderId, options = {}): Promise<FinalizePaidOrderResult> {
+  async finalizePaidOrder(orderId): Promise<FinalizePaidOrderResult> {
     const client = getClientOrThrow();
     const currentOrder = await this.getOrderById(orderId);
 
@@ -983,7 +904,7 @@ export const supabaseRepository: Repository = {
       };
     }
 
-    if (currentOrder.status === "paid" || currentOrder.paid_at || currentOrder.inventory_deducted_at) {
+    if (currentOrder.status === "paid" || currentOrder.paid_at) {
       return {
         ok: true,
         alreadyFinalized: true,
@@ -1079,15 +1000,13 @@ export const supabaseRepository: Repository = {
       .from("orders")
       .update({
         status: "paid",
-        payment_status: "paid",
         paid_at: paidAt,
-        inventory_deducted_at: paidAt,
         fulfillment: "packing",
-        payment_metadata: options.paymentMetadata ?? currentOrder.payment_metadata ?? {},
+        payment_status: "paid",
+        inventory_deducted_at: paidAt,
       })
       .eq("id", orderId)
       .is("paid_at", null)
-      .is("inventory_deducted_at", null)
       .select("id")
       .maybeSingle();
 
@@ -1110,116 +1029,6 @@ export const supabaseRepository: Repository = {
       alreadyFinalized: false,
       order: await this.getOrderById(orderId),
     };
-  },
-
-  async reserveOrderInvoiceNumber(orderId, invoiceNumber) {
-    const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .update({ invoice_number: invoiceNumber })
-      .eq("id", orderId)
-      .is("invoice_number", null)
-      .select("id")
-      .maybeSingle();
-
-    if (result.error) {
-      throw result.error;
-    }
-
-    return this.getOrderById(orderId);
-  },
-
-  async saveOrderInvoice(orderId, input) {
-    const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .update({
-        invoice_number: input.invoiceNumber,
-        invoice_url: input.invoiceUrl,
-        invoice_generated_at: input.invoiceGeneratedAt,
-      })
-      .eq("id", orderId)
-      .is("invoice_url", null)
-      .select("id")
-      .maybeSingle();
-
-    if (result.error) {
-      throw result.error;
-    }
-
-    return this.getOrderById(orderId);
-  },
-
-  async beginOrderConfirmationEmail(orderId) {
-    const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .update({
-        email_status: "sending",
-        email_error: null,
-      })
-      .eq("id", orderId)
-      .is("email_sent_at", null)
-      .or("email_status.is.null,email_status.in.(pending,skipped,failed)")
-      .select("id")
-      .maybeSingle();
-
-    if (result.error) {
-      throw result.error;
-    }
-
-    return {
-      reserved: Boolean(result.data),
-      order: await this.getOrderById(orderId),
-    };
-  },
-
-  async markOrderConfirmationEmailSent(orderId) {
-    const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .update({
-        email_status: "sent",
-        email_sent_at: new Date().toISOString(),
-        email_error: null,
-      })
-      .eq("id", orderId);
-
-    if (result.error) {
-      throw result.error;
-    }
-  },
-
-  async markOrderConfirmationEmailSkipped(orderId, reason) {
-    const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .update({
-        email_status: "skipped",
-        email_error: reason.slice(0, 2000),
-      })
-      .eq("id", orderId)
-      .is("email_sent_at", null);
-
-    if (result.error) {
-      throw result.error;
-    }
-  },
-
-  async markOrderConfirmationEmailFailed(orderId, message) {
-    const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .update({
-        email_status: "failed",
-        email_error: message.slice(0, 2000),
-      })
-      .eq("id", orderId)
-      .is("email_sent_at", null);
-
-    if (result.error) {
-      throw result.error;
-    }
   },
 
   async updateOrderForAdmin(orderId, input) {
@@ -1317,23 +1126,6 @@ export const supabaseRepository: Repository = {
     return mapped;
   },
 
-  async listRecentPaidOrders(limit = 20) {
-    const client = getClientOrThrow();
-    const result = await client
-      .from("orders")
-      .select("*")
-      .in("status", PAID_ORDER_STATUSES)
-      .order("created_at", { ascending: false })
-      .limit(limit);
-
-    if (result.error) {
-      throw result.error;
-    }
-
-    const mapped = await Promise.all(((result.data ?? []) as Order[]).map((order) => mapOrder(order)));
-    return mapped;
-  },
-
   async insertPaymentEvent(event) {
     const client = getClientOrThrow();
     const eventId = randomUUID();
@@ -1372,6 +1164,53 @@ export const supabaseRepository: Repository = {
     }
 
     return result.data ?? [];
+  },
+
+  async saveOrderPaymentMetadata(orderId, metadata) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .update({ payment_metadata: metadata })
+      .eq("id", orderId);
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async saveOrderInvoice(orderId, input: SaveOrderInvoiceInput) {
+    const client = getClientOrThrow();
+    const result = await client
+      .from("orders")
+      .update({
+        invoice_number: input.invoice_number,
+        invoice_url: input.invoice_url,
+        invoice_generated_at: input.invoice_generated_at,
+      })
+      .eq("id", orderId)
+      .is("invoice_number", null);
+
+    if (result.error) {
+      throw result.error;
+    }
+  },
+
+  async updateOrderEmailStatus(orderId, input: UpdateOrderEmailStatusInput) {
+    const client = getClientOrThrow();
+    const payload: Record<string, unknown> = { email_status: input.email_status };
+
+    if (input.email_sent_at !== undefined) {
+      payload.email_sent_at = input.email_sent_at;
+    }
+    if (input.email_error !== undefined) {
+      payload.email_error = input.email_error;
+    }
+
+    const result = await client.from("orders").update(payload).eq("id", orderId);
+
+    if (result.error) {
+      throw result.error;
+    }
   },
 
   async trackPageView(view) {
@@ -1549,7 +1388,7 @@ export const supabaseRepository: Repository = {
     const [productsCount, categoriesCount, paidOrders] = await Promise.all([
       client.from("products").select("id", { count: "exact", head: true }),
       client.from("categories").select("id", { count: "exact", head: true }),
-      client.from("orders").select("total_gel", { count: "exact" }).in("status", PAID_ORDER_STATUSES),
+      client.from("orders").select("total_gel", { count: "exact" }).eq("status", "paid"),
     ]);
 
     if (productsCount.error) {
@@ -1921,3 +1760,4 @@ export const supabaseRepository: Repository = {
     }
   },
 };
+

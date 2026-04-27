@@ -4,7 +4,6 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
 import { env } from "@/lib/env";
-import { ensureOrderInvoice } from "@/lib/invoices";
 import { sendOrderConfirmationNotification } from "@/lib/order-notifications";
 
 export const runtime = "nodejs";
@@ -42,15 +41,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "წვდომა აკრძალულია." }, { status: 403 });
   }
 
-  const finalized = await repository.finalizePaidOrder(order.id, {
-    paymentMetadata: {
-      provider: "unipay",
-      mock: true,
-      order_id: order.id,
-      user_id: user.id,
-      status: "paid",
-    },
-  });
+  const finalized = await repository.finalizePaidOrder(order.id);
   if (!finalized.ok) {
     await repository.log("warn", "mock_paid_stock_unavailable", {
       orderId: order.id,
@@ -78,18 +69,8 @@ export async function POST(request: Request) {
     },
   });
 
-  if (finalized.order) {
-    try {
-      const invoiceResult = await ensureOrderInvoice(repository, finalized.order);
-      if (invoiceResult.invoiceReady) {
-        await sendOrderConfirmationNotification(repository, invoiceResult.order);
-      }
-    } catch (error) {
-      await repository.log("error", "mock_paid_side_effects_failed", {
-        orderId: order.id,
-        message: error instanceof Error ? error.message : "Unknown error",
-      });
-    }
+  if (!finalized.alreadyFinalized && finalized.order) {
+    await sendOrderConfirmationNotification(repository, finalized.order);
   }
 
   return NextResponse.json({

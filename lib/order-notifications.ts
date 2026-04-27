@@ -2,7 +2,6 @@ import "server-only";
 
 import type { Repository } from "@/lib/data/repository-types";
 import { sendOrderConfirmationEmail, sendOrderStatusEmail } from "@/lib/email";
-import { toAbsoluteInvoiceUrl } from "@/lib/invoices";
 import type { FulfillmentStatus, OrderWithItems } from "@/lib/types";
 
 function buildOrderEmailItems(order: OrderWithItems) {
@@ -13,12 +12,7 @@ function buildOrderEmailItems(order: OrderWithItems) {
   }));
 }
 
-async function safeLog(
-  repository: Repository,
-  level: "info" | "warn" | "error",
-  message: string,
-  context: Record<string, unknown>,
-) {
+async function safeLog(repository: Repository, level: "warn" | "error", message: string, context: Record<string, unknown>) {
   try {
     await repository.log(level, message, context);
   } catch (logError) {
@@ -35,82 +29,53 @@ async function resolveOrderRecipientEmail(repository: Repository, order: OrderWi
   return profile?.email?.trim() || null;
 }
 
-export async function sendOrderConfirmationNotification(repository: Repository, order: OrderWithItems) {
-  if (!order.invoice_number || !order.invoice_url) {
-    await safeLog(repository, "warn", "order_confirmation_email_invoice_missing", {
-      orderId: order.id,
-      invoiceNumber: order.invoice_number,
-      invoiceUrl: order.invoice_url,
-    });
-    return;
-  }
+export interface OrderConfirmationNotificationResult {
+  sent: boolean;
+  skipped: boolean;
+  failed: boolean;
+  reason?: string;
+  error?: string;
+}
 
-  const emailReservation = await repository.beginOrderConfirmationEmail(order.id);
-  if (!emailReservation.reserved) {
-    await safeLog(repository, "info", "order_confirmation_email_already_handled", {
-      orderId: order.id,
-      emailStatus: emailReservation.order?.email_status,
-      emailSentAt: emailReservation.order?.email_sent_at,
-    });
-    return;
-  }
-
-  const reservedOrder = emailReservation.order ?? order;
-  if (!reservedOrder.invoice_number || !reservedOrder.invoice_url) {
-    await safeLog(repository, "warn", "order_confirmation_email_invoice_missing_after_reserve", {
-      orderId: reservedOrder.id,
-      invoiceNumber: reservedOrder.invoice_number,
-      invoiceUrl: reservedOrder.invoice_url,
-    });
-    await repository.markOrderConfirmationEmailSkipped(reservedOrder.id, "missing_invoice");
-    return;
-  }
-
-  const recipientEmail = await resolveOrderRecipientEmail(repository, reservedOrder);
+export async function sendOrderConfirmationNotification(
+  repository: Repository,
+  order: OrderWithItems,
+): Promise<OrderConfirmationNotificationResult> {
+  const recipientEmail = await resolveOrderRecipientEmail(repository, order);
 
   if (!recipientEmail) {
     await safeLog(repository, "warn", "order_confirmation_email_recipient_missing", {
-      orderId: reservedOrder.id,
-      userId: reservedOrder.user_id,
+      orderId: order.id,
+      userId: order.user_id,
     });
-    await repository.markOrderConfirmationEmailSkipped(reservedOrder.id, "missing_recipient");
-    return;
+    return { sent: false, skipped: true, failed: false, reason: "missing_recipient" };
   }
 
   try {
     const result = await sendOrderConfirmationEmail({
       to: recipientEmail,
-      orderId: reservedOrder.id,
-      items: buildOrderEmailItems(reservedOrder),
-      totalGel: Number(reservedOrder.total_gel),
-      invoiceNumber: reservedOrder.invoice_number,
-      invoiceUrl: toAbsoluteInvoiceUrl(reservedOrder.invoice_url),
+      orderId: order.id,
+      items: buildOrderEmailItems(order),
+      totalGel: Number(order.total_gel),
+      invoiceUrl: order.invoice_url ?? undefined,
     });
 
     if (!result.sent) {
       await safeLog(repository, "warn", "order_confirmation_email_skipped", {
-        orderId: reservedOrder.id,
+        orderId: order.id,
         reason: result.reason,
       });
-      await repository.markOrderConfirmationEmailSkipped(reservedOrder.id, result.reason ?? "not_sent");
-      return;
+      return { sent: false, skipped: true, failed: false, reason: result.reason };
     }
 
-    await repository.markOrderConfirmationEmailSent(reservedOrder.id, result.messageId);
-    await safeLog(repository, "info", "order_confirmation_email_sent", {
-      orderId: reservedOrder.id,
-      messageId: result.messageId,
-      invoiceNumber: reservedOrder.invoice_number,
-    });
+    return { sent: true, skipped: false, failed: false };
   } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
     await safeLog(repository, "error", "order_confirmation_email_failed", {
-      orderId: reservedOrder.id,
-      message: error instanceof Error ? error.message : "Unknown error",
+      orderId: order.id,
+      message,
     });
-    await repository.markOrderConfirmationEmailFailed(
-      reservedOrder.id,
-      error instanceof Error ? error.message : "Unknown error",
-    );
+    return { sent: false, skipped: false, failed: true, error: message };
   }
 }
 

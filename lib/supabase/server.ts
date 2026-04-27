@@ -1,10 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-import { env, isSupabaseAuthConfigured } from "@/lib/env";
+import { env, isSupabaseConfigured } from "@/lib/env";
 
 export async function createSupabaseServerClient() {
-  if (!isSupabaseAuthConfigured) {
+  if (!isSupabaseConfigured) {
     return null;
   }
 

@@ -25,7 +25,7 @@ export interface UniPayWebhookPayload {
   Amount?: number | string;
   Currency?: string;
   OrderCurrency?: string;
-  UnipayOrderID?: string | number;
+  UnipayOrderID?: string;
   ErrorCode?: number | string;
   ErrorMessage?: string;
   Reason?: string;
@@ -45,10 +45,7 @@ export function computeUniPayCheckoutHash(payload: UniPayCheckoutRequestPayload,
 }
 
 export function computeUniPaySignature(payload: UniPayWebhookPayload, secret: string) {
-  const unipayOrderId =
-    typeof payload.UnipayOrderID === "string" || typeof payload.UnipayOrderID === "number"
-      ? String(payload.UnipayOrderID)
-      : "";
+  const unipayOrderId = typeof payload.UnipayOrderID === "string" ? payload.UnipayOrderID : "";
   const merchantOrderId =
     typeof payload.MerchantOrderID === "string" || typeof payload.MerchantOrderID === "number"
       ? String(payload.MerchantOrderID)
@@ -87,7 +84,7 @@ export function mapUniPayStatus(status: string | number | undefined): OrderStatu
         ? status.trim().toLowerCase()
         : "";
 
-  if (["3", "success", "paid", "confirmed", "complete", "completed"].includes(normalized)) {
+  if (["3", "success", "paid", "confirmed", "complete", "completed", "refunded", "partial_refunded"].includes(normalized)) {
     return "paid";
   }
 
@@ -99,10 +96,7 @@ export function mapUniPayStatus(status: string | number | undefined): OrderStatu
 }
 
 export function getUniPayEventId(payload: UniPayWebhookPayload) {
-  const unipayOrderId =
-    typeof payload.UnipayOrderID === "string" || typeof payload.UnipayOrderID === "number"
-      ? String(payload.UnipayOrderID)
-      : "";
+  const unipayOrderId = typeof payload.UnipayOrderID === "string" ? payload.UnipayOrderID : "";
   const merchantOrderId =
     typeof payload.MerchantOrderID === "string" || typeof payload.MerchantOrderID === "number"
       ? String(payload.MerchantOrderID)

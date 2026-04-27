@@ -105,7 +105,6 @@ export function CheckoutSuccessStatus({
 
   useEffect(() => {
     if (normalizedInitialOrderId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setResolvedOrderId(normalizedInitialOrderId);
       return;
     }
@@ -117,7 +116,6 @@ export function CheckoutSuccessStatus({
     const verifiedOrderId = resolvedOrderId;
 
     if (!verifiedOrderId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState({
         phase: "missing",
         message: "გადახდის სტატუსის ავტომატურად შემოწმება ვერ მოხერხდა.",

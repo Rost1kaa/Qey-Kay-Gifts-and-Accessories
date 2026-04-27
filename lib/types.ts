@@ -68,11 +68,9 @@ export interface Order {
   user_id: string | null;
   total_gel: number;
   status: OrderStatus;
-  payment_status: OrderStatus | null;
   fulfillment: FulfillmentStatus;
   payment_provider: string;
   payment_intent_id: string | null;
-  payment_metadata: Record<string, unknown>;
   customer_name: string | null;
   customer_phone: string | null;
   ship_country: string;
@@ -82,14 +80,20 @@ export interface Order {
   ship_notes: string | null;
   admin_note: string | null;
   paid_at: string | null;
+  created_at: string;
+  // Payment tracking
+  payment_status: string;
+  payment_metadata: Record<string, unknown>;
+  // Inventory deduction guard
   inventory_deducted_at: string | null;
+  // Invoice
   invoice_number: string | null;
   invoice_url: string | null;
   invoice_generated_at: string | null;
-  email_status: "pending" | "sending" | "sent" | "skipped" | "failed" | null;
+  // Email delivery tracking
+  email_status: string;
   email_sent_at: string | null;
   email_error: string | null;
-  created_at: string;
 }
 
 export interface OrderItem {
