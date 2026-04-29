@@ -62,48 +62,40 @@ function ok(body: Record<string, unknown> = {}) {
   return NextResponse.json({ ok: true, ...body });
 }
 
-// ─── POST Handler ─────────────────────────────────────────────────────────────
+// ─── Core handler (shared by POST and GET) ────────────────────────────────────
 
-export async function POST(request: Request) {
+async function handleWebhook(request: Request) {
   // ── DIAGNOSTIC: always the very first log line — proves webhook arrived ───
-  console.log("WEBHOOK_RECEIVED", new Date().toISOString(), request.url)
+  console.log("WEBHOOK_RECEIVED", new Date().toISOString(), request.url);
 
   const repository = getRepository();
   const headersSummary = summarizeHeaders(request.headers);
-  const rawBody = await request.text();
-  const trimmedBody = rawBody.trim();
 
-  // ── STEP 1: Log raw incoming body ──────────────────────────────────────────
-  console.log("[unipay_webhook] RECEIVED — raw body:", rawBody);
+  // UniPay sends all data as URL query parameters, not as a JSON body.
+  const url = new URL(request.url);
+  const params = Object.fromEntries(url.searchParams.entries());
+  console.log("WEBHOOK_QUERY_PARAMS", JSON.stringify(params));
+
+  // Build a typed payload from the query params.
+  const payload: UniPayWebhookPayload = { ...params };
+
+  const rawParamString = url.search; // e.g. "?MerchantOrderID=...&Status=3&..."
+
+  console.log("[unipay_webhook] RECEIVED — query params:", JSON.stringify(params));
   console.log("[unipay_webhook] RECEIVED — headers:", JSON.stringify(headersSummary));
-
-  // ── STEP 2: Parse JSON ─────────────────────────────────────────────────────
-  let payload: UniPayWebhookPayload = {};
-
-  if (trimmedBody) {
-    try {
-      payload = JSON.parse(trimmedBody) as UniPayWebhookPayload;
-      console.log("[unipay_webhook] Parsed payload:", JSON.stringify(payload));
-    } catch (error) {
-      await safeRepositoryLog(repository, "warn", "unipay_webhook_invalid_json", {
-        headers: headersSummary,
-        rawBody: truncateText(trimmedBody),
-        error: error instanceof Error ? error.message : "Unknown error",
-      });
-      console.warn("[unipay_webhook] Invalid JSON body, ignoring.");
-      return ok({ logged: true, ignored: true, reason: "invalid_json" });
-    }
-  }
+  console.log("[unipay_webhook] Parsed payload:", JSON.stringify(payload));
 
   await safeRepositoryLog(repository, "info", "unipay_webhook_received", {
     headers: headersSummary,
-    rawBody: truncateText(trimmedBody),
+    queryParams: params,
     parsedBody: payload,
   });
 
   // ── Signature verification ─────────────────────────────────────────────────
   const webhookSecret = env.UNIPAY_WEBHOOK_SECRET;
-  if (webhookSecret && trimmedBody) {
+  const hasParams = Object.keys(params).length > 0;
+
+  if (webhookSecret && hasParams) {
     const isValid = verifyUniPaySignature({
       payload,
       providedSignature: payload.Hash ?? null,
@@ -121,11 +113,13 @@ export async function POST(request: Request) {
     }
     console.log("[unipay_webhook] Signature verified OK.");
   } else {
-    console.log("[unipay_webhook] Signature check skipped (no secret configured or empty body).");
+    console.log("[unipay_webhook] Signature check skipped (no secret configured or no query params).");
   }
 
   try {
     // ── Idempotency: deduplicate by event ID ──────────────────────────────────
+    // getUniPayEventId derives the ID from UnipayOrderID/MerchantOrderID + Status,
+    // so it is now stable and unique because the payload is correctly populated.
     const eventId = getUniPayEventId(payload);
     console.log(`[unipay_webhook] Event ID: ${eventId}`);
 
@@ -140,7 +134,7 @@ export async function POST(request: Request) {
       return ok({ duplicate: true, eventId });
     }
 
-    // ── STEP 2 (continued): Identify the order ────────────────────────────────
+    // ── Identify the order ────────────────────────────────────────────────────
     const unipayOrderId = getUnipayOrderId(payload);
     const merchantOrderId = getMerchantOrderId(payload);
 
@@ -183,7 +177,8 @@ export async function POST(request: Request) {
       return ok({ ignored: true, eventId, orderId: order.id, reason: "order_mismatch" });
     }
 
-    // ── STEP 3: Verify payment is successful ───────────────────────────────────
+    // ── Verify payment status ─────────────────────────────────────────────────
+    // Status=3 + ErrorCode=0 is a confirmed successful payment from UniPay.
     const nextStatus = mapUniPayStatus(payload.Status);
     console.log(`[unipay_webhook] Mapped UniPay status "${payload.Status}" → "${nextStatus}"`);
 
@@ -196,7 +191,6 @@ export async function POST(request: Request) {
         orderId: order.id, unipayOrderId, eventId,
         receivedAmount: amount, expectedAmount: Number(order.total_gel), parsedBody: payload,
       });
-      // Non-fatal: UniPay may send amounts in tetri or with rounding differences — log and continue.
       console.warn(`[unipay_webhook] AMOUNT_MISMATCH (non-fatal): received=${amount} expected=${order.total_gel} — continuing`);
     }
 
@@ -206,11 +200,10 @@ export async function POST(request: Request) {
         receivedCurrency: currency, expectedCurrency: env.UNIPAY_PRICE_CURRENCY.toUpperCase(),
         parsedBody: payload,
       });
-      // Non-fatal: log and continue rather than silently drop a confirmed payment.
       console.warn(`[unipay_webhook] CURRENCY_MISMATCH (non-fatal): received=${currency} expected=${env.UNIPAY_PRICE_CURRENCY} — continuing`);
     }
 
-    // ── STEP 4: Early idempotency guard — inventory already deducted ───────────
+    // ── Early idempotency guard — inventory already deducted ──────────────────
     if (nextStatus === "paid" && order.inventory_deducted_at) {
       console.log(`[unipay_webhook] Order ${order.id} already finalized (inventory_deducted_at=${order.inventory_deducted_at}), returning 200.`);
       await safeRepositoryLog(repository, "info", "unipay_webhook_already_finalized", {
@@ -220,7 +213,7 @@ export async function POST(request: Request) {
     }
 
     if (nextStatus === "paid") {
-      // ── STEPS 5 & 6: Finalize order (status→paid, inventory deducted, inventory_deducted_at set) ──
+      // ── Finalize order (status→paid, inventory deducted, inventory_deducted_at set) ──
       console.log(`[unipay_webhook] Calling finalizePaidOrder for order ${order.id}`);
       const finalized = await repository.finalizePaidOrder(order.id);
 
@@ -230,7 +223,6 @@ export async function POST(request: Request) {
         const isStockRelated = ["sold_out", "insufficient_stock", "concurrency_conflict"].includes(finalized.reason ?? "");
 
         if (!isStockRelated) {
-          // Truly unrecoverable (e.g. missing_order).
           await safeRepositoryLog(repository, "warn", "unipay_paid_finalize_failed", {
             orderId: order.id, unipayOrderId, eventId, reason: finalized.reason, productName: finalized.productName,
           });
@@ -239,7 +231,6 @@ export async function POST(request: Request) {
         }
 
         // UniPay confirmed payment but stock check failed — force-mark order as paid and continue.
-        // Stock deduction (Step 6 below) will clamp to 0.
         console.warn(`[unipay_webhook] STOCK_ISSUE_FORCE_PAID: reason=${finalized.reason} product=${finalized.productName ?? "?"} order=${order.id}`);
         await safeRepositoryLog(repository, "warn", "unipay_stock_issue_force_paid", {
           orderId: order.id, unipayOrderId, eventId, reason: finalized.reason, productName: finalized.productName,
@@ -250,7 +241,6 @@ export async function POST(request: Request) {
         } catch (forceErr) {
           console.error("[unipay_webhook] markOrderPaid (force) failed:", forceErr);
         }
-        // alreadyFinalized stays false → email will be sent below
       } else {
         alreadyFinalized = finalized.alreadyFinalized;
         if (alreadyFinalized) {
@@ -260,7 +250,7 @@ export async function POST(request: Request) {
         }
       }
 
-      // ── STEP 5 (cont.): Save payment_metadata ────────────────────────────────
+      // ── Save payment_metadata ─────────────────────────────────────────────
       console.log(`[unipay_webhook] Saving payment_metadata for order ${order.id}`);
       try {
         await repository.saveOrderPaymentMetadata(order.id, payload as Record<string, unknown>);
@@ -278,7 +268,7 @@ export async function POST(request: Request) {
         return ok({ orderId: order.id, status: nextStatus, eventId });
       }
 
-      // ── STEP 6: Deduct inventory (idempotent — guard on inventory_deducted_at) ─
+      // ── Deduct inventory (idempotent — guard on inventory_deducted_at) ────────
       if (finalizedOrder.inventory_deducted_at) {
         console.log("STOCK_ALREADY_DEDUCTED", {
           orderId: order.id,
@@ -305,11 +295,10 @@ export async function POST(request: Request) {
             orderId: order.id,
             error: stockErrMsg,
           });
-          // Non-fatal: order is paid, stock deduction failure must not block the response
         }
       }
 
-      // ── STEP 7: Generate invoice (idempotent — skip if already exists) ────────
+      // ── Generate invoice (idempotent — skip if already exists) ───────────────
       let orderWithInvoice = finalizedOrder;
 
       if (!finalizedOrder.invoice_number) {
@@ -324,7 +313,6 @@ export async function POST(request: Request) {
           });
 
           console.log(`[unipay_webhook] Invoice saved: ${invoiceResult.invoiceNumber} → ${invoiceResult.invoiceUrl}`);
-          // Rebuild order object in memory with invoice fields so the email gets the URL
           orderWithInvoice = {
             ...finalizedOrder,
             invoice_number: invoiceResult.invoiceNumber,
@@ -343,7 +331,7 @@ export async function POST(request: Request) {
         orderWithInvoice = finalizedOrder;
       }
 
-      // ── STEP 8: Send confirmation email ──────────────────────────────────────
+      // ── Send confirmation email ───────────────────────────────────────────────
       if (!alreadyFinalized) {
         console.log(`[unipay_webhook] Sending order confirmation email for order ${order.id}`);
 
@@ -399,18 +387,29 @@ export async function POST(request: Request) {
       console.log(`[unipay_webhook] No action taken: nextStatus=${nextStatus}, order.status=${order.status}`);
     }
 
-    // ── STEP 9: Always return 200 ─────────────────────────────────────────────
+    // ── Always return 200 ─────────────────────────────────────────────────────
     console.log(`[unipay_webhook] Done. Returning 200 for order ${order.id}.`);
     return ok({ orderId: order.id, status: nextStatus, eventId });
 
   } catch (error) {
     await safeRepositoryLog(repository, "error", "unipay_webhook_processing_failed", {
       headers: headersSummary,
-      rawBody: truncateText(trimmedBody),
+      queryParams: params,
       parsedBody: payload,
       error: error instanceof Error ? error.message : "Unknown error",
     });
     console.error("[unipay_webhook] Unhandled error (returning 200 to prevent UniPay retries):", error);
     return ok({ logged: true, ignored: true, reason: "processing_failed" });
   }
+}
+
+// ─── Route Handlers ───────────────────────────────────────────────────────────
+
+export async function POST(request: Request) {
+  return handleWebhook(request);
+}
+
+// UniPay may call the webhook URL via GET with query params.
+export async function GET(request: Request) {
+  return handleWebhook(request);
 }
