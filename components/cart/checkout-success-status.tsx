@@ -149,7 +149,7 @@ export function CheckoutSuccessStatus({
       });
 
       try {
-        const response = await fetch(`/api/checkout/status?orderId=${encodeURIComponent(verifiedOrderId)}`, {
+        const response = await fetch(`/api/checkout/status?orderId=${encodeURIComponent(verifiedOrderId ?? "")}`, {
           method: "GET",
           cache: "no-store",
         });
