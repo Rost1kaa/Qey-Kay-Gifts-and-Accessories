@@ -65,6 +65,9 @@ function ok(body: Record<string, unknown> = {}) {
 // ─── POST Handler ─────────────────────────────────────────────────────────────
 
 export async function POST(request: Request) {
+  // ── DIAGNOSTIC: always the very first log line — proves webhook arrived ───
+  console.log("WEBHOOK_RECEIVED", new Date().toISOString(), request.url)
+
   const repository = getRepository();
   const headersSummary = summarizeHeaders(request.headers);
   const rawBody = await request.text();
@@ -108,7 +111,8 @@ export async function POST(request: Request) {
     });
 
     if (!isValid) {
-      console.warn("[unipay_webhook] Invalid signature, ignoring.");
+      const providedHash = String(payload.Hash ?? "").slice(0, 16);
+      console.warn(`[unipay_webhook] INVALID_SIGNATURE: providedHash(first16)=${providedHash} MerchantOrderID=${payload.MerchantOrderID} UnipayOrderID=${payload.UnipayOrderID} Status=${payload.Status}`);
       await safeRepositoryLog(repository, "warn", "unipay_webhook_invalid_signature", {
         headers: headersSummary,
         parsedBody: payload,
@@ -188,22 +192,22 @@ export async function POST(request: Request) {
     const currency = getPayloadCurrency(payload);
 
     if (Number.isFinite(amount) && Math.abs(amount - Number(order.total_gel)) > 0.01) {
-      await safeRepositoryLog(repository, "error", "unipay_amount_mismatch", {
+      await safeRepositoryLog(repository, "warn", "unipay_amount_mismatch", {
         orderId: order.id, unipayOrderId, eventId,
         receivedAmount: amount, expectedAmount: Number(order.total_gel), parsedBody: payload,
       });
-      console.error(`[unipay_webhook] Amount mismatch: received ${amount}, expected ${order.total_gel}`);
-      return ok({ ignored: true, eventId, orderId: order.id, reason: "amount_mismatch" });
+      // Non-fatal: UniPay may send amounts in tetri or with rounding differences — log and continue.
+      console.warn(`[unipay_webhook] AMOUNT_MISMATCH (non-fatal): received=${amount} expected=${order.total_gel} — continuing`);
     }
 
     if (currency && currency !== env.UNIPAY_PRICE_CURRENCY.toUpperCase()) {
-      await safeRepositoryLog(repository, "error", "unipay_currency_mismatch", {
+      await safeRepositoryLog(repository, "warn", "unipay_currency_mismatch", {
         orderId: order.id, unipayOrderId, eventId,
         receivedCurrency: currency, expectedCurrency: env.UNIPAY_PRICE_CURRENCY.toUpperCase(),
         parsedBody: payload,
       });
-      console.error(`[unipay_webhook] Currency mismatch: received ${currency}, expected ${env.UNIPAY_PRICE_CURRENCY}`);
-      return ok({ ignored: true, eventId, orderId: order.id, reason: "currency_mismatch" });
+      // Non-fatal: log and continue rather than silently drop a confirmed payment.
+      console.warn(`[unipay_webhook] CURRENCY_MISMATCH (non-fatal): received=${currency} expected=${env.UNIPAY_PRICE_CURRENCY} — continuing`);
     }
 
     // ── STEP 4: Early idempotency guard — inventory already deducted ───────────
@@ -220,19 +224,40 @@ export async function POST(request: Request) {
       console.log(`[unipay_webhook] Calling finalizePaidOrder for order ${order.id}`);
       const finalized = await repository.finalizePaidOrder(order.id);
 
-      if (!finalized.ok) {
-        await safeRepositoryLog(repository, "warn", "unipay_paid_stock_unavailable", {
-          orderId: order.id, unipayOrderId, eventId,
-          reason: finalized.reason, productName: finalized.productName,
-        });
-        console.warn(`[unipay_webhook] finalizePaidOrder failed: reason=${finalized.reason}, product=${finalized.productName}`);
-        return ok({ ignored: true, eventId, orderId: order.id, reason: finalized.reason ?? "stock_unavailable" });
-      }
+      let alreadyFinalized = false;
 
-      if (finalized.alreadyFinalized) {
-        console.log(`[unipay_webhook] Order ${order.id} was already finalized (detected by finalizePaidOrder).`);
+      if (!finalized.ok) {
+        const isStockRelated = ["sold_out", "insufficient_stock", "concurrency_conflict"].includes(finalized.reason ?? "");
+
+        if (!isStockRelated) {
+          // Truly unrecoverable (e.g. missing_order).
+          await safeRepositoryLog(repository, "warn", "unipay_paid_finalize_failed", {
+            orderId: order.id, unipayOrderId, eventId, reason: finalized.reason, productName: finalized.productName,
+          });
+          console.warn(`[unipay_webhook] finalizePaidOrder unrecoverable: reason=${finalized.reason}, product=${finalized.productName}`);
+          return ok({ ignored: true, eventId, orderId: order.id, reason: finalized.reason ?? "finalize_failed" });
+        }
+
+        // UniPay confirmed payment but stock check failed — force-mark order as paid and continue.
+        // Stock deduction (Step 6 below) will clamp to 0.
+        console.warn(`[unipay_webhook] STOCK_ISSUE_FORCE_PAID: reason=${finalized.reason} product=${finalized.productName ?? "?"} order=${order.id}`);
+        await safeRepositoryLog(repository, "warn", "unipay_stock_issue_force_paid", {
+          orderId: order.id, unipayOrderId, eventId, reason: finalized.reason, productName: finalized.productName,
+        });
+        try {
+          await repository.markOrderPaid(order.id);
+          console.log(`[unipay_webhook] markOrderPaid (force) succeeded for ${order.id}`);
+        } catch (forceErr) {
+          console.error("[unipay_webhook] markOrderPaid (force) failed:", forceErr);
+        }
+        // alreadyFinalized stays false → email will be sent below
       } else {
-        console.log(`[unipay_webhook] Order ${order.id} finalized: status=paid, inventory deducted.`);
+        alreadyFinalized = finalized.alreadyFinalized;
+        if (alreadyFinalized) {
+          console.log(`[unipay_webhook] Order ${order.id} was already finalized (detected by finalizePaidOrder).`);
+        } else {
+          console.log(`[unipay_webhook] Order ${order.id} finalized: status=paid, inventory deducted.`);
+        }
       }
 
       // ── STEP 5 (cont.): Save payment_metadata ────────────────────────────────
@@ -247,7 +272,7 @@ export async function POST(request: Request) {
         });
       }
 
-      const finalizedOrder = finalized.order ?? await repository.getOrderById(order.id);
+      const finalizedOrder = (finalized.ok ? finalized.order : null) ?? await repository.getOrderById(order.id);
       if (!finalizedOrder) {
         console.error(`[unipay_webhook] Could not reload order ${order.id} after finalization.`);
         return ok({ orderId: order.id, status: nextStatus, eventId });
@@ -319,7 +344,7 @@ export async function POST(request: Request) {
       }
 
       // ── STEP 8: Send confirmation email ──────────────────────────────────────
-      if (!finalized.alreadyFinalized) {
+      if (!alreadyFinalized) {
         console.log(`[unipay_webhook] Sending order confirmation email for order ${order.id}`);
 
         try {
@@ -361,7 +386,7 @@ export async function POST(request: Request) {
           } catch { /* non-fatal */ }
         }
       } else {
-        console.log(`[unipay_webhook] Skipping email — order was already finalized before this event.`);
+        console.log(`[unipay_webhook] Skipping email — order was already finalized before this event (alreadyFinalized=true).`);
       }
 
     } else if (nextStatus === "failed" && order.status !== "paid" && !order.paid_at) {

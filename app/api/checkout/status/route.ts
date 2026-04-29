@@ -46,9 +46,12 @@ export async function GET(request: Request) {
       ok: true,
       orderId: order.id,
       status: order.status,
+      payment_status: order.payment_status,
       paid: Boolean(order.status === "paid" || order.paid_at),
       totalGel: Number.isFinite(totalGel) ? totalGel : 0,
       productIds,
+      invoice_url: order.invoice_url ?? null,
+      invoice_number: order.invoice_number ?? null,
     });
   } catch (error) {
     console.error("checkout_status_failed", {
