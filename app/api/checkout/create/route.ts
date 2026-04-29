@@ -47,12 +47,20 @@ function getProductionUniPayUrlErrors(request: Request, notifyUrl: string, redir
 
   const errors: string[] = [];
 
-  if (notifyUrl !== "https://qey.ge/api/webhooks/unipay") {
-    errors.push("UNIPAY_NOTIFY_URL must be https://qey.ge/api/webhooks/unipay");
+  const validNotifyUrls = [
+    "https://www.qey.ge/api/webhooks/unipay",
+    "https://qey.ge/api/webhooks/unipay",
+  ];
+  if (!validNotifyUrls.includes(notifyUrl)) {
+    errors.push("UNIPAY_NOTIFY_URL must be https://www.qey.ge/api/webhooks/unipay");
   }
 
-  if (redirectUrl !== "https://qey.ge/checkout/success") {
-    errors.push("UNIPAY_REDIRECT_URL must be https://qey.ge/checkout/success");
+  const validRedirectUrls = [
+    "https://www.qey.ge/checkout/success",
+    "https://qey.ge/checkout/success",
+  ];
+  if (!validRedirectUrls.includes(redirectUrl)) {
+    errors.push("UNIPAY_REDIRECT_URL must be https://www.qey.ge/checkout/success");
   }
 
   return errors;
@@ -115,6 +123,15 @@ export async function POST(request: Request) {
     }
 
     const checkoutConfig = getCheckoutConfig();
+
+    console.log("CHECKOUT_CREATE_ENV", {
+      UNIPAY_API_BASE_URL: process.env.UNIPAY_API_BASE_URL,
+      UNIPAY_MERCHANT_ID: process.env.UNIPAY_MERCHANT_ID ? "SET" : "MISSING",
+      UNIPAY_SECRET_KEY: process.env.UNIPAY_SECRET_KEY ? "SET" : "MISSING",
+      UNIPAY_NOTIFY_URL: process.env.UNIPAY_NOTIFY_URL,
+      UNIPAY_REDIRECT_URL: process.env.UNIPAY_REDIRECT_URL,
+    });
+
     const productionUrlErrors = getProductionUniPayUrlErrors(
       request,
       checkoutConfig.notifyUrl,

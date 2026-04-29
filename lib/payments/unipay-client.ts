@@ -172,6 +172,17 @@ function buildCheckoutPayload(
   };
 
   payload.Hash = computeUniPayCheckoutHash(payload, config.secretKey);
+
+  console.log("CHECKOUT_CREATE_PAYLOAD", JSON.stringify({
+    ...payload,
+    Hash: payload.Hash ? "[redacted]" : undefined,
+    _decoded: {
+      CallBackUrl: payload.CallBackUrl ? Buffer.from(payload.CallBackUrl, "base64").toString("utf8") : "(missing)",
+      SuccessRedirectUrl: payload.SuccessRedirectUrl ? Buffer.from(payload.SuccessRedirectUrl, "base64").toString("utf8") : "(missing)",
+      CancelRedirectUrl: payload.CancelRedirectUrl ? Buffer.from(payload.CancelRedirectUrl, "base64").toString("utf8") : "(missing)",
+    },
+  }, null, 2));
+
   return payload;
 }
 
@@ -273,6 +284,9 @@ export async function createUniPayCheckoutSession(
 
   const rawResponseText = await response.text();
   const parsedResponse = parseResponseText(rawResponseText);
+
+  console.log("UNIPAY_RESPONSE_STATUS", response.status);
+  console.log("UNIPAY_RESPONSE_BODY", JSON.stringify(parsedResponse ?? rawResponseText, null, 2));
 
   console.info("unipay_checkout_response", {
     baseUrl: config.baseUrl,
