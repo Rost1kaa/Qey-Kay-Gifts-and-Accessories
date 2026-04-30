@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 
+import { ShoppingCart } from "lucide-react";
+
 import { useCart } from "@/components/providers/cart-provider";
 import { Button } from "@/components/ui/button";
 import { animateImageToCart } from "@/lib/animations/fly-to-cart";
@@ -57,6 +59,7 @@ export function AddToCartButton({
         setTimeout(() => setAdded(false), 1200);
       }}
     >
+      <ShoppingCart className="w-5 h-5 mr-2" />
       {disabled ? disabledLabel : added ? "დამატებულია" : "კალათაში დამატება"}
     </Button>
   );

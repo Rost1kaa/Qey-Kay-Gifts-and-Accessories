@@ -1,6 +1,10 @@
 import "server-only";
 
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import fs from "fs";
+import path from "path";
+
+import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, rgb } from "pdf-lib";
 
 import { uploadToR2 } from "@/lib/r2";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -47,13 +51,6 @@ function formatGel(amount: number): string {
   return `${amount.toFixed(2)} ${CURRENCY_LABEL}`;
 }
 
-// Georgian characters (U+10D0–U+10FF) cannot render in embedded standard Latin fonts.
-// We substitute them with '?' so the PDF structure remains valid and all numbers are correct.
-// Customers still get full Georgian details in their HTML confirmation email.
-function safeLatinText(value: string): string {
-  return value.replace(/[^\x00-\x7E]/g, "?");
-}
-
 function drawHRule(
   page: ReturnType<PDFDocument["addPage"]>,
   y: number,
@@ -72,14 +69,17 @@ function drawHRule(
 
 export async function buildInvoicePdf(order: OrderWithItems, invoiceNumber: string): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
+  pdfDoc.registerFontkit(fontkit);
   pdfDoc.setTitle(`Invoice ${invoiceNumber}`);
   pdfDoc.setAuthor(SHOP_NAME);
   pdfDoc.setCreator(SHOP_NAME);
   pdfDoc.setProducer(SHOP_NAME);
   pdfDoc.setCreationDate(new Date());
 
-  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const fontBytes = fs.readFileSync(path.join(process.cwd(), "public", "fonts", "bpg_nino_medium.otf"));
+  const boldFontBytes = fs.readFileSync(path.join(process.cwd(), "public", "fonts", "bpg_nino_mkhedruli_bold.ttf"));
+  const font = await pdfDoc.embedFont(fontBytes);
+  const boldFont = await pdfDoc.embedFont(boldFontBytes);
 
   const page = pdfDoc.addPage([595.28, 841.89]); // A4 portrait (pts)
   const { width, height } = page.getSize();
@@ -156,7 +156,7 @@ export async function buildInvoicePdf(order: OrderWithItems, invoiceNumber: stri
   y -= 15;
 
   if (order.customer_name) {
-    page.drawText(safeLatinText(order.customer_name), {
+    page.drawText(order.customer_name, {
       x: margin,
       y,
       size: 10,
@@ -169,7 +169,7 @@ export async function buildInvoicePdf(order: OrderWithItems, invoiceNumber: stri
   if (order.ship_city || order.ship_country) {
     const addressParts = [order.ship_address1, order.ship_city, order.ship_country]
       .filter(Boolean)
-      .map((s) => safeLatinText(s as string));
+      .map((s) => s as string);
     page.drawText(addressParts.join(", "), {
       x: margin,
       y,
@@ -205,13 +205,12 @@ export async function buildInvoicePdf(order: OrderWithItems, invoiceNumber: stri
     if (y < margin + 80) break; // avoid overflow; multi-page not implemented
 
     const rawName = item.product.name_ka;
-    const safeName = safeLatinText(rawName);
     const qty = Number(item.qty);
     const unitPrice = Number(item.unit_price_gel);
     const lineTotal = qty * unitPrice;
 
     // Naive word-wrap for item name
-    const words = safeName.split(" ");
+    const words = rawName.split(" ");
     const nameLines: string[] = [];
     let currentLine = "";
 

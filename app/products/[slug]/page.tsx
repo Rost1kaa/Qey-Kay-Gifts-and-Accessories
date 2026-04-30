@@ -8,6 +8,8 @@ import { ProductBadges } from "@/components/products/product-badges";
 import { ProductGrid } from "@/components/products/product-grid";
 import { WishlistButton } from "@/components/products/wishlist-button";
 import { ProductPageView } from "@/components/providers/product-page-view";
+import { ShoppingBag } from "lucide-react";
+
 import { AppLink } from "@/components/ui/AppLink";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { SITE_FULL_NAME } from "@/lib/brand";
@@ -246,6 +248,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
             />
             <WishlistButton productId={product.id} />
             <AppLink href="/cart" variant="outline" tone="light">
+              <ShoppingBag className="w-5 h-5 mr-2" />
               კალათის ნახვა
             </AppLink>
           </div>
